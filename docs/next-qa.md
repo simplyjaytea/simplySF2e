@@ -31,3 +31,4 @@ Appended by the coordinator when a batch lands on `next`; copied into the PR bod
 | UI revamp slice 6 (2026-11-14) | 22.1-22.15 (all listening checks) | 2026-11-14-interface-sounds |
 | Rollable abilities and Recall Knowledge (2026-11-14) | 26.1-26.12 | 2026-11-14-targeted-actions |
 | UI pop round (2026-11-14) | 23.1-23.18 (all live looks); 14e.1 reworded | 2026-11-14-pop |
+| Marketplace generation fixes (2026-12-08) | 27m.1-27m.3 | 2026-12-08-marketplace-fixes |

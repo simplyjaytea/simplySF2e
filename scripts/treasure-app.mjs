@@ -8,12 +8,13 @@ import { SHOP_CATEGORIES, shopTypesFor } from "./shop.mjs";
 import {
   TREASURE_AMOUNTS, TREASURE_PICKS, TREASURE_RARITIES, TREASURE_MIN_LEVEL, TREASURE_MAX_LEVEL,
   TREASURE_MIN_PARTY, TREASURE_MAX_PARTY, clampTreasureLevel, clampPartySize, treasureBudgetCredits,
-  creditsEach, normalizeTreasureConcept, resolveIssuedPicks, fillHoard, hoardLeftover, treasureActorData
+  creditsEach, normalizeTreasureConcept, resolveIssuedPicks, fitHoardToBudget, hoardLeftover, treasureActorData
 } from "./treasure.mjs";
 import { verifyCreatedActor } from "./post-create.mjs";
 import { moveToGeneratedFolder } from "./folders.mjs";
 import { SourcesConfigApp } from "./sources-app.mjs";
 import { gpToCredits, assembleCurrency, splitCurrency } from "./currency.mjs";
+import { MARKET_DOCUMENT_CONCURRENCY, runPool } from "./pool.mjs";
 import { activeParty } from "./party.mjs";
 import { SpfApp } from "./app-base.mjs";
 import { CONSOLE_HEIGHT, windowPartsConfig } from "./window-parts.mjs";
@@ -75,7 +76,7 @@ export class TreasureApp extends SpfApp {
   #budget = 0;
   /** The "How much" the shown hoard was filled for (the form may change after). */
   #amount = null;
-  /** Picks dropped: not offered, unpriced, or over budget. */
+  /** Picks dropped: not offered, unavailable, unpriced, or over budget. */
   #dropped = 0;
 
   _onPartRendered(partId, element) {
@@ -294,12 +295,17 @@ export class TreasureApp extends SpfApp {
       // 4. Exact documents: the price is the compendium document's own, read
       // the way the shop does (unitPriceGp, then gpToCredits).
       await this._setStep("prices");
-      const { issued } = resolveIssuedPicks(ids, candidates);
+      const { issued, unknown } = resolveIssuedPicks(ids, candidates);
+      const unique = [...new Map(issued.map((candidate) => [candidate.id, candidate])).values()];
+      const documents = await runPool(unique.length, MARKET_DOCUMENT_CONCURRENCY, (i) => {
+        this._throwIfCancelled();
+        return getCandidateDocument(unique[i]);
+      });
+      this._throwIfCancelled();
       const priced = [];
       const docs = new Map();
-      for (const candidate of issued) {
-        if (docs.has(candidate.id)) continue;
-        const doc = await getCandidateDocument(candidate);
+      for (const [i, candidate] of unique.entries()) {
+        const doc = documents[i];
         if (!doc) {
           console.warn(`${MODULE_ID} | treasure pick "${candidate.name}" did not resolve; dropped`);
           continue;
@@ -307,12 +313,8 @@ export class TreasureApp extends SpfApp {
         docs.set(candidate.id, doc);
         priced.push({ ...candidate, credits: gpToCredits(unitPriceGp(doc)) });
       }
-      const hoard = fillHoard(ids, priced, budget);
-      const offered = new Set(issued.map((candidate) => candidate.id));
-      for (const id of hoard.unknown) {
-        // Issued picks whose document failed to load were warned above.
-        if (!offered.has(id)) console.warn(`${MODULE_ID} | treasure pick "${id}" was not on the offered list; dropped`);
-      }
+      const hoard = fitHoardToBudget(priced, budget);
+      for (const id of unknown) console.warn(`${MODULE_ID} | treasure pick "${id}" was not on the offered list; dropped`);
       for (const name of hoard.overBudget) console.warn(`${MODULE_ID} | treasure pick "${name}" does not fit the budget; dropped`);
       for (const name of hoard.unpriced) console.warn(`${MODULE_ID} | treasure pick "${name}" has no price; dropped`);
 
@@ -332,7 +334,6 @@ export class TreasureApp extends SpfApp {
           itemData
         };
       });
-      this._throwIfCancelled();
       if (!rows.length) throw new Error(game.i18n.localize("SIMPLYSF2E.Treasure.NoItems"));
       this.#concept = concept;
       this.#items = rows;
@@ -340,7 +341,7 @@ export class TreasureApp extends SpfApp {
       this.#partySize = partySize;
       this.#budget = budget;
       this.#amount = amount;
-      this.#dropped = hoard.unknown.length + hoard.overBudget.length + hoard.unpriced.length;
+      this.#dropped = unknown.length + (unique.length - priced.length) + hoard.overBudget.length + hoard.unpriced.length;
       succeeded = true;
     } catch (err) {
       if (err?.cancelled) console.warn(`${MODULE_ID} | treasure generation cancelled`);

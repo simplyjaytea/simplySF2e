@@ -3,9 +3,13 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
+import { test } from "node:test";
 import vm from "node:vm";
-import { priceToGp as realPriceToGp, unitPriceGp as realUnitPriceGp } from "./compendium.mjs";
+import { unitPriceGp as realUnitPriceGp } from "./compendium.mjs";
 import { gpToCredits as realGpToCredits } from "./currency.mjs";
+import { pickShopStock } from "./shop.mjs";
+import { fitHoardToBudget, hoardLeftover, resolveIssuedPicks } from "./treasure.mjs";
+import { MARKET_DOCUMENT_CONCURRENCY, runPool } from "./pool.mjs";
 
 if (!vm.SourceTextModule) {
   const run = spawnSync(process.execPath, ["--experimental-vm-modules", import.meta.filename], { stdio: "inherit" });
@@ -20,10 +24,12 @@ let beginFailure = null;
 let generationCalls = 0;
 let createCalls = 0;
 const CANDIDATE = { id: "item-1", name: "Kit", type: "equipment", level: 1, rarity: "common", quantity: 1 };
-const DOC = { name: "Kit", type: "equipment", system: { level: { value: 1 }, price: { value: 1 } } };
+const DOC = { name: "Kit", type: "equipment", system: { level: { value: 1 }, price: { value: { gp: 1 } } } };
 let currentDoc = DOC;
+let catalog = [CANDIDATE];
+let selectedIds = [CANDIDATE.id];
+let loadDocument = async () => currentDoc;
 let hoardBudget = 680;
-let lastHoard = null;
 const context = vm.createContext({
   console: { log() {}, debug() {}, warn() {}, error() {} },
   game: { i18n: { localize: (key) => key, format: (key, data) => (data ? `${key}:${JSON.stringify(data)}` : key) }, packs: { get: () => ({}) } },
@@ -66,30 +72,31 @@ const mocks = {
   getProviderAuthWarningKey: () => null,
   authorizeApiKeyForCurrentBaseUrl: async () => true,
   getPacksFor: () => ["sf2e.equipment"],
-  getShopCandidates: async () => [CANDIDATE],
-  getCandidateDocument: async () => currentDoc,
+  getShopCandidates: async () => catalog,
+  getCandidateDocument: (candidate) => loadDocument(candidate),
   toItemData: () => ({ name: "Kit", type: "equipment", system: {} }),
-  priceToGp: realPriceToGp,
   unitPriceGp: realUnitPriceGp,
   gpToCredits: realGpToCredits,
+  MARKET_DOCUMENT_CONCURRENCY,
+  runPool,
   verifyCreatedActor: () => { if (verifyFailure) throw verifyFailure; },
   moveToGeneratedFolder: async () => {},
   SourcesConfigApp: class {},
   activeParty: () => null,
   // Shop
   generateShopConcept: async () => { generationCalls++; return { concept: {}, usage: { total: 1 } }; },
-  selectShopStock: async () => ({ ids: [CANDIDATE.id], usage: { total: 1 } }),
-  SHOP_SIZES: { standard: 4 }, SHOP_CATEGORIES: { armor: {} }, SHOP_RARITIES: ["common"],
+  selectShopStock: async () => ({ ids: selectedIds, usage: { total: 1 } }),
+  SHOP_SIZES: { standard: 16 }, SHOP_CATEGORIES: { armor: {} }, SHOP_RARITIES: ["common"],
   SHOP_MIN_LEVEL: 0, SHOP_MAX_LEVEL: 20,
   clampShopLevel: (value, fallback) => Number(value) || fallback,
   normalizeShopConcept: () => ({ categories: ["armor"], keywords: [], name: "Merchant" }),
   shopTypesFor: () => ({ types: ["equipment"] }),
-  pickShopStock: () => ({ stock: [CANDIDATE], unknown: [] }),
+  pickShopStock,
   shopStockValue: () => 10,
   shopActorData: () => ({ name: "Merchant", type: "npc" }),
   // Treasure
   generateTreasureConcept: async () => { generationCalls++; return { concept: {}, usage: { total: 1 } }; },
-  selectTreasureItems: async () => ({ ids: [CANDIDATE.id], usage: { total: 1 } }),
+  selectTreasureItems: async () => ({ ids: selectedIds, usage: { total: 1 } }),
   TREASURE_AMOUNTS: ["encounter"], TREASURE_PICKS: { encounter: 1 }, TREASURE_RARITIES: ["common"],
   TREASURE_MIN_LEVEL: 0, TREASURE_MAX_LEVEL: 20, TREASURE_MIN_PARTY: 1, TREASURE_MAX_PARTY: 8,
   clampTreasureLevel: (value, fallback) => Number(value) || fallback,
@@ -97,12 +104,9 @@ const mocks = {
   treasureBudgetCredits: () => hoardBudget,
   creditsEach: () => 170,
   normalizeTreasureConcept: () => ({ categories: ["armor"], keywords: [] }),
-  resolveIssuedPicks: (ids, candidates) => ({ issued: candidates }),
-  fillHoard: (ids, priced, budget) => {
-    lastHoard = { priced, budget };
-    return { items: priced, unknown: [], overBudget: [], unpriced: [] };
-  },
-  hoardLeftover: () => 0,
+  resolveIssuedPicks,
+  fitHoardToBudget,
+  hoardLeftover,
   splitCurrency: () => [],
   assembleCurrency: () => null,
   treasureActorData: () => ({ name: "Hoard", type: "npc" })
@@ -244,8 +248,125 @@ currentDoc = packAmmo;
 hoardBudget = 4000;
 const hoard = instance(TreasureApp, hoardControls);
 await TreasureApp.DEFAULT_OPTIONS.actions.generate.call(hoard);
-assert.equal(lastHoard.budget, 4000, "the hoard budget is the 4000-credit budget");
-assert.equal(lastHoard.priced[0].credits, 500, "the hoard prices the ammo pick at its unit price (500 credits)");
+const ammoPreview = (await hoard._prepareContext()).preview;
+assert.equal(ammoPreview.budget, (4000).toLocaleString(), "the hoard budget is the 4000-credit budget");
+assert.equal(ammoPreview.rows[0].price, "500", "the hoard prices the ammo pick at its unit price (500 credits)");
 hoardBudget = 680;
+currentDoc = DOC;
+
+function marketCatalog(count) {
+  catalog = Array.from({ length: count }, (_, index) => ({
+    ...CANDIDATE, id: `pick-${index}`, name: `Item ${index}`
+  }));
+  selectedIds = catalog.map(({ id }) => id);
+}
+
+function resetMarket() {
+  catalog = [CANDIDATE];
+  selectedIds = [CANDIDATE.id];
+  loadDocument = async () => currentDoc;
+  hoardBudget = 680;
+}
+
+await test("shop drops stock that has no price when the full document is loaded", async () => {
+  marketCatalog(2);
+  const [unpriced] = catalog;
+  loadDocument = async (pick) => pick.id === unpriced.id
+    ? { ...DOC, name: pick.name, system: { price: { value: {} } } }
+    : { ...DOC, name: pick.name };
+  try {
+    const shop = instance(ShopApp, shopControls);
+    await ShopApp.DEFAULT_OPTIONS.actions.generate.call(shop);
+    const { preview } = await shop._prepareContext();
+    assert.deepEqual(Array.from(preview.rows, ({ name }) => name), ["Item 1"]);
+    assert.equal(preview.dropped, 1);
+  } finally {
+    resetMarket();
+  }
+});
+
+await test("treasure looks up a missing pick once and counts it separately from unknown picks", async () => {
+  marketCatalog(2);
+  const [missing, available] = catalog;
+  selectedIds = [missing.name, missing.id, "Unknown", available.id];
+  const reads = [];
+  loadDocument = async (pick) => {
+    reads.push(pick.id);
+    return pick.id === missing.id ? null : { ...DOC, name: pick.name };
+  };
+  try {
+    const hoard = instance(TreasureApp, hoardControls);
+    await TreasureApp.DEFAULT_OPTIONS.actions.generate.call(hoard);
+    const { preview } = await hoard._prepareContext();
+    assert.deepEqual(reads, [missing.id, available.id]);
+    assert.deepEqual(Array.from(preview.rows, ({ name }) => name), [available.name]);
+    assert.equal(preview.dropped, 2);
+  } finally {
+    resetMarket();
+  }
+});
+
+for (const [label, App, controls] of [["shop", ShopApp, shopControls], ["treasure", TreasureApp, hoardControls]]) {
+  const { generate, cancelGeneration } = App.DEFAULT_OPTIONS.actions;
+
+  await test(`${label} loads at most four stock documents at a time and keeps result order`, async () => {
+    marketCatalog(8);
+    if (label === "treasure") hoardBudget = 45;
+    let inFlight = 0;
+    let peak = 0;
+    let reads = 0;
+    loadDocument = async (pick) => {
+      reads++;
+      peak = Math.max(peak, ++inFlight);
+      await new Promise((resolve) => setTimeout(resolve, pick.id === "pick-0" ? 10 : 0));
+      inFlight--;
+      return { ...DOC, name: pick.name };
+    };
+    try {
+      const app = instance(App, controls);
+      await generate.call(app);
+      const { preview } = await app._prepareContext();
+      assert.equal(reads, 8);
+      assert.equal(peak, 4);
+      const expected = label === "treasure" ? catalog.slice(0, 4) : catalog;
+      assert.deepEqual(Array.from(preview.rows, ({ name }) => name), expected.map(({ name }) => name));
+      if (label === "treasure") assert.equal(preview.leftover, "5");
+    } finally {
+      resetMarket();
+    }
+  });
+
+  await test(`${label} stops scheduling document reads after cancellation`, async () => {
+    const app = instance(App, controls);
+    await generate.call(app);
+    const { preview: previous } = await app._prepareContext();
+    assert.ok(previous, "the first run produced a preview");
+    marketCatalog(8);
+    let reads = 0;
+    const firstRead = Promise.withResolvers();
+    const pendingReads = Promise.withResolvers();
+    loadDocument = async () => {
+      reads++;
+      firstRead.resolve();
+      await pendingReads.promise;
+      return DOC;
+    };
+    try {
+      const run = generate.call(app);
+      await Promise.race([firstRead.promise, run]);
+      const started = reads;
+      cancelGeneration.call(app);
+      pendingReads.resolve();
+      await run;
+      assert.ok(started >= 1 && started < catalog.length);
+      assert.equal(reads, started, "queued documents were never opened");
+      assert.equal(app.recordedFailure?.err.cancelled, true);
+      assert.deepEqual((await app._prepareContext()).preview, previous);
+    } finally {
+      pendingReads.resolve();
+      resetMarket();
+    }
+  });
+}
 
 console.log("shop-treasure.lifecycle.test.mjs: survivor report, progress-start recovery, escaped names and unit pricing passed");
