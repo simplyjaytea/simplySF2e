@@ -436,6 +436,8 @@ Things the preview harness cannot show: real Foundry fonts, tooltips and a scree
 | 12l.2 | Open the Item Forge. | A "Compendium Content" row sits under the provider row with a gear that opens Compendium Sources; Generate stands alone in its row. | Item Forge | | |
 | 12l.3 | Generate an item, then look at the primary button. | It still reads **Generate**, not Regenerate; pressing it again makes a new version. | Item Forge | | |
 | 12l.4 | Forge a weapon or armor at item level 8, then Generate until the preview grade is Advanced (the AI picks among the offered grades: at level 8 a weapon offers commercial, tactical, advanced; armor the same). Look at the statline and the Upgrades list. | The statline reads "Price … credits" then "Grade Advanced". The Upgrades list has no grade bullet. Grade source: `GRADE_LEVELS` (runes.mjs:70 weapon `advanced: 4`, runes.mjs:74 armor `advanced: 8`); `getGradeTiers` (runes.mjs:300) offers each grade whose level is at most the item level. | Forge preview | | |
+| 12l.5 | In a scratch world, select an equipment pack with two priced items. Set one to 10 credits for one item and the other to 300 credits per bundle of ten. Forge a common wondrous item. | The estimate is 20 credits, the median of 10 and 30 credits per item. | Forge preview | | |
+| 12l.6 | With sf2e 1.7.0, forge an uncommon level 2 weapon using the Caramel Cannon as the base, with no upgrades. Create it and compare its price with the preview. | The preview and the item sheet both show 775 credits. The source price contributes 425 credits and Tactical adds 350 credits once. | Forge preview, item sheet | | |
 
 ## 12m. U6 Narrow windows
 

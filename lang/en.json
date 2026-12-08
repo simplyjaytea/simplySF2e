@@ -224,6 +224,13 @@
       "Disable": "Don't show for updates",
       "Earlier": "Earlier changes ({count})",
       "Note": {
+        "ForgePricing": {
+          "Title": "More reliable Item Forge prices",
+          "B1": "Price estimates use per-item prices for equipment sold in packs.",
+          "B2": "Small equipment libraries can still provide a price estimate.",
+          "B3": "If an equipment pack fails to load, Generate can retry it.",
+          "B4": "The weapon and armor preview counts the grade cost once."
+        },
         "ShorterRequests": {
           "Title": "Shorter requests for creature and item generation",
           "B1": "Item Forge sends shorter lists with the same available equipment and effects.",

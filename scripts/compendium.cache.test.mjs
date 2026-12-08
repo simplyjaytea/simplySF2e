@@ -164,20 +164,42 @@ try {
   clearCompendiumCaches();
   const priced = fakePack("sf2e.priced", Array.from({ length: 6 }, (_, i) => equipRow(3, `Item ${i}`, 10 * (i + 1))));
   storedSources = { equipment: ["sf2e.priced"] };
-  // getEquipmentIndex swallows index errors into [], so fail the scan itself via getPacksFor.
-  const realGet = game.settings.get;
-  let boom = true;
-  game.settings.get = () => { if (boom) { boom = false; throw new Error("settings boom"); } return storedSources; };
-  await assert.rejects(builder.priceForLevel(3), /settings boom/, "(f) first scan rejects");
-  game.settings.get = realGet;
+  priced.failIndex = 1;
+  await assert.rejects(builder.priceForLevel(3), /sf2e\.priced/, "(f) failed equipment load names the pack");
   const price = await builder.priceForLevel(3);
-  assert.ok(price > 0, "(f) rejected scan retried");
-  assert.equal(priced.indexCalls, 1);
+  assert.equal(price, 35, "(f) rejected scan retried");
+  assert.equal(priced.indexCalls, 2);
   await builder.priceForLevel(3);
-  assert.equal(priced.indexCalls, 1, "(f) cached");
+  assert.equal(priced.indexCalls, 2, "(f) cached");
   clearCompendiumCaches();
   await builder.priceForLevel(3);
-  assert.equal(priced.indexCalls, 2, "(f) price samples reload after a clear");
+  assert.equal(priced.indexCalls, 3, "(f) price samples reload after a clear");
+
+  // (g) The equipment index requests the batch count, and the benchmark uses unit prices.
+  clearCompendiumCaches();
+  const bulkRows = Array.from({ length: 5 }, (_, i) => equipRow(3, `Pack ${i}`, (i + 1) * 10));
+  for (const row of bulkRows) row.system.price.per = 10;
+  const bulk = fakePack("sf2e.bulk", bulkRows);
+  const getBulkIndex = bulk.getIndex;
+  bulk.getIndex = async (options) => {
+    const rows = structuredClone(await getBulkIndex());
+    if (!options.fields.includes("system.price.per")) {
+      for (const row of rows) delete row.system.price.per;
+    }
+    return rows;
+  };
+  storedSources = { equipment: ["sf2e.bulk"] };
+  assert.equal(await builder.priceForLevel(3), 3, "(g) five 10-unit packs have a median of 3 gp per unit");
+
+  // (h) A smaller pack still gives a benchmark when it has real prices.
+  clearCompendiumCaches();
+  fakePack("sf2e.sparse", [equipRow(3, "A", 10), equipRow(5, "B", 30)]);
+  storedSources = { equipment: ["sf2e.sparse"] };
+  assert.equal(await builder.priceForLevel(3), 20, "(h) use the median of the two available samples");
+  clearCompendiumCaches();
+  fakePack("sf2e.unpriced", [equipRow(3, "A", 0)]);
+  storedSources = { equipment: ["sf2e.unpriced"] };
+  assert.equal(await builder.priceForLevel(3), 0, "(h) zero only when there are no usable prices");
 
   // registered resets run, and are tolerated when not a function
   let ran = 0;

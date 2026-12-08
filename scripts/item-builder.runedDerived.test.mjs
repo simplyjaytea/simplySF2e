@@ -24,12 +24,26 @@ const potency = makeDoc("potency1", "Weapon Potency (+1)", "equipment", {
 const striking = makeDoc("striking", "Striking", "equipment", {
   price: { value: { gp: 65 } }, level: { value: 4 }, usage: { value: "installed-in-a-weapon" }
 });
-for (const doc of [base, potency, striking]) docs.set(doc.uuid.split(".").at(-1), doc);
+const gradedSource = makeDoc("graded", "Graded Sword", "weapon", {
+  grade: "tactical",
+  price: { value: { gp: 5 }, per: 2 }, level: { value: 0 },
+  traits: { rarity: "common", value: ["analog"] }
+});
+const graded = {
+  ...gradedSource,
+  system: { ...gradedSource.system, price: { value: { gp: 40 }, per: 2 }, level: { value: 2 } }
+};
+const upgradePack = makeDoc("upgrade-pack", "Pack of Upgrades", "equipment", {
+  price: { value: { gp: 20 }, per: 4 }, usage: { value: "installed-in-a-weapon" }
+});
+for (const doc of [base, potency, striking, graded, upgradePack]) docs.set(doc.uuid.split(".").at(-1), doc);
 
 const entries = [
   entry("longsword", "Longsword", "weapon"),
   entry("potency1", "Weapon Potency (+1)", "equipment"),
-  entry("striking", "Striking", "equipment")
+  entry("striking", "Striking", "equipment"),
+  entry("graded", "Graded Sword", "weapon"),
+  entry("upgrade-pack", "Pack of Upgrades", "equipment")
 ];
 globalThis.game = {
   settings: { get: (_moduleId, key) => key === SETTINGS.sourcePacks ? {} : null },
@@ -73,5 +87,13 @@ const mismatched = await buildRunedItem({
   upgrades: ["Weapon Potency (+1)"], rarity: "common", description: ""
 });
 assert.equal(mismatched.itemData.system.subitems.length, 0, "an item without an accepted usage is not installed");
+
+const gradedWithUpgrade = await buildRunedItem({
+  kind: "weapon", baseItemName: "Graded Sword", grade: "tactical",
+  upgrades: ["Pack of Upgrades"], rarity: "common", description: ""
+});
+assert.deepEqual(gradedWithUpgrade.itemData.system.price, { value: { gp: 5 }, per: 2 });
+assert.equal(gradedWithUpgrade.preview.priceCredits, 250,
+  "grade is added once to the source pack price, then both prices are divided by their pack counts");
 
 console.log("runed derived-source/preview split assertions passed");

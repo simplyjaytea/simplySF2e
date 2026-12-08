@@ -9,6 +9,18 @@
 /** Newest first. title and each bullet are i18n keys in lang/en.json; a note has 2 to 5 bullets. */
 export const RELEASE_NOTES = [
   {
+    id: "2026-12-08-forge-pricing",
+    title: "SIMPLYSF2E.WhatsNew.Note.ForgePricing.Title",
+    bullets: [
+      "SIMPLYSF2E.WhatsNew.Note.ForgePricing.B1",
+      "SIMPLYSF2E.WhatsNew.Note.ForgePricing.B2",
+      "SIMPLYSF2E.WhatsNew.Note.ForgePricing.B3",
+      "SIMPLYSF2E.WhatsNew.Note.ForgePricing.B4"
+    ]
+  },
+  {
+  },
+  {
     id: "2026-12-08-ai-requests",
     title: "SIMPLYSF2E.WhatsNew.Note.ShorterRequests.Title",
     bullets: [
