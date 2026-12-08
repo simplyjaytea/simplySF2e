@@ -1126,6 +1126,8 @@ The AI requests are shorter and the replies are asked for as one-line JSON. Offl
 | 23t.8 | Run a three-creature encounter. | All members are built; the total in Token usage is lower than the same encounter before the update. | Generator | | |
 | 23t.9 | Repeat 23t.1 on a local model if you use one. | The run finishes. The console does not show "generation attempt failed, retrying once" more often than before the update. | Generator | | |
 | 23t.10 | Open the browser console during 23t.4. | No error or warning about a compendium index field. | Console | | |
+| 23t.11 | Generate a creature with spellcasting off. Ask for only a fire breath. | The preview has no spells. If the draft contains only the built-in breath template, there is no ability-selection request in Token usage. The breath still rolls from the created sheet. | Generator | | |
+| 23t.12 | Forge high-level armor and a wondrous item on the configured provider. | The chosen armor, grade and upgrades come from the offered catalog. The wondrous item's passive effects match published examples and still follow their investment requirements. | Item Forge | | |
 
 ### 24a. Keep gear you like
 
@@ -1172,9 +1174,6 @@ The AI requests are shorter and the replies are asked for as one-line JSON. Offl
 | 24f.2 | Remove the final row and undo, then create the hoard. | The actor contains the restored item and the Credstick shown in the preview. | Treasure | | |
 | 24f.3 | Run a new generation after removing a row. | Cancel or failure keeps Undo for the previous preview. After success the new preview has an empty undo. | Treasure | | |
 
-| 23t.11 | Generate a creature with spellcasting off. Ask for only a fire breath. | The preview has no spells. If the draft contains only the built-in breath template, there is no ability-selection request in Token usage. The breath still rolls from the created sheet. | Generator | | |
-| 23t.12 | Forge high-level armor and a wondrous item on the configured provider. | The chosen armor, grade and upgrades come from the offered catalog. The wondrous item's passive effects match published examples and still follow their investment requirements. | Item Forge | | |
-
 ### 24g. Save a Monster prep draft
 
 | ID | Step | Expected | Where | Result | Notes |
@@ -1182,3 +1181,11 @@ The AI requests are shorter and the replies are asked for as one-line JSON. Offl
 | 24g.1 | Pin a Monster’s equipment and loot, change a pick, save a named draft and reload the page. | Open restores picks, quantities, pins, and creation controls without an AI call. | Generator | | |
 | 24g.2 | Open a saved Monster while another preview is visible. | The previous preview stays available in Recent generations. | Generator | | |
 | 24g.3 | Disable a compendium source needed by the draft, then try to open it. | The draft stays saved and the current preview stays visible. Restoring the source allows reopening. | Generator | | |
+
+## 27m. Shop and Treasure generation (2026-12-08)
+
+| ID | Step | Expected | Where | Result | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 27m.1 | In a test world, generate a shop using a test compendium with an indexed price that is missing from the returned document. | The unpriced item is skipped and counted in the draft. Every displayed stock item has a positive credit price. | Shop | | |
+| 27m.2 | Generate a hoard with a scripted reply that repeats an offered item whose document is unavailable. | The unavailable item is counted once. The remaining items plus the Credstick match the hoard budget. | Treasure | | |
+| 27m.3 | With a preview on screen, generate again and cancel during **Reading prices**. Repeat in the other window. | The previous preview and its totals remain available. The window is ready for another attempt. | Shop, Treasure | | |

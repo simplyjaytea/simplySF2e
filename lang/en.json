@@ -224,6 +224,12 @@
       "Disable": "Don't show for updates",
       "Earlier": "Earlier changes ({count})",
       "Note": {
+        "MarketplaceFixes": {
+          "Title": "More reliable Shop and Treasure previews",
+          "B1": "Shop skips stock without a usable compendium price.",
+          "B2": "Treasure counts an unavailable item once, even if the AI picks it repeatedly.",
+          "B3": "Cancel while reading prices to keep your previous preview."
+        },
         "ForgePricing": {
           "Title": "More reliable Item Forge prices",
           "B1": "Price estimates use per-item prices for equipment sold in packs.",
@@ -1201,7 +1207,7 @@
       "NoPrompt": "Describe the shop first.",
       "NoEquipmentPack": "No equipment compendium is enabled. Check Compendium Sources.",
       "NoCandidates": "No equipment at this level and rarity was found in your compendiums. Raise Rarest stock or Shop level, or enable more packs in Compendium Sources.",
-      "NoStock": "The AI picked nothing from the offered items. Press Generate again.",
+      "NoStock": "None of the chosen items could be stocked. Press Generate again.",
       "EmptyHint": "Describe the shop, then press Generate shop to stock it from your sf2e equipment compendium.",
       "ProgressConcept": "Naming the shop",
       "ProgressCandidates": "Finding matching items",
@@ -1222,7 +1228,7 @@
       "RemoveItem": "Remove {name} from stock",
       "StockTotal": "Total stock value: {total} credits. Prices are the compendium's own.",
       "AllRemoved": "This preview has no stock.",
-      "Dropped": "Picks left out because they were not on the offered list: {count}.",
+      "Dropped": "Picks left out because they were unavailable or had no price: {count}.",
       "Create": "Create merchant",
       "Created": "Created merchant {name}.",
       "RollbackSurvivor": "Merchant \"{name}\" still exists. The draft was discarded to prevent a duplicate; remove it manually before trying again.",
@@ -1298,7 +1304,7 @@
       "RemoveItem": "Remove {name} from the hoard",
       "CreditsRow": "Credits (Credstick)",
       "AllRemoved": "Every item was removed. The whole budget is now credits.",
-      "Dropped": "Picks left out because they were not offered, had no price, or did not fit the budget: {count}.",
+      "Dropped": "Picks left out because they were unavailable, had no price, or did not fit the budget: {count}.",
       "Create": "Create hoard",
       "Created": "Created hoard {name}.",
       "RollbackSurvivor": "Hoard \"{name}\" still exists. The draft was discarded to prevent a duplicate; remove it manually before trying again.",

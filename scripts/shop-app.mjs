@@ -12,6 +12,7 @@ import { verifyCreatedActor } from "./post-create.mjs";
 import { moveToGeneratedFolder } from "./folders.mjs";
 import { SourcesConfigApp } from "./sources-app.mjs";
 import { gpToCredits } from "./currency.mjs";
+import { MARKET_DOCUMENT_CONCURRENCY, runPool } from "./pool.mjs";
 import { SpfApp } from "./app-base.mjs";
 import { CONSOLE_HEIGHT, windowPartsConfig } from "./window-parts.mjs";
 import { progressView } from "./progress.mjs";
@@ -82,7 +83,7 @@ export class ShopApp extends SpfApp {
   #editing = false;
   /** Shop level the stock was picked at (the form may change after). */
   #level = null;
-  /** Picks dropped because the AI returned an ID that was not offered. */
+  /** Picks dropped because they were not offered, were unavailable, or had no price. */
   #dropped = 0;
 
   _onPartRendered(partId, element) {
@@ -276,11 +277,21 @@ export class ShopApp extends SpfApp {
 
       // 4. Exact documents: price and item data come from the compendium.
       await this._setStep("prices");
+      const docs = await runPool(stock.length, MARKET_DOCUMENT_CONCURRENCY, (i) => {
+        this._throwIfCancelled();
+        return getCandidateDocument(stock[i]);
+      });
+      this._throwIfCancelled();
       const rows = [];
-      for (const pick of stock) {
-        const doc = await getCandidateDocument(pick);
+      for (const [i, pick] of stock.entries()) {
+        const doc = docs[i];
         if (!doc) {
           console.warn(`${MODULE_ID} | shop pick "${pick.name}" did not resolve; dropped`);
+          continue;
+        }
+        const credits = gpToCredits(unitPriceGp(doc));
+        if (!Number.isFinite(credits) || credits <= 0) {
+          console.warn(`${MODULE_ID} | shop pick "${pick.name}" has no price; dropped`);
           continue;
         }
         const itemData = toItemData(doc);
@@ -292,12 +303,11 @@ export class ShopApp extends SpfApp {
           type: doc.type,
           level: doc.system?.level?.value ?? pick.level,
           rarity: doc.system?.traits?.rarity ?? pick.rarity ?? "common",
-          credits: gpToCredits(unitPriceGp(doc)),
+          credits,
           quantity: pick.quantity,
           itemData
         });
       }
-      this._throwIfCancelled();
       if (!rows.length) throw new Error(game.i18n.localize("SIMPLYSF2E.Shop.NoStock"));
       rows.sort((a, b) => a.type.localeCompare(b.type) || a.level - b.level || a.name.localeCompare(b.name));
       this.#concept = concept;
