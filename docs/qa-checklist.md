@@ -1153,3 +1153,11 @@ The AI requests are shorter and the replies are asked for as one-line JSON. Offl
 | --- | --- | --- | --- | --- | --- |
 | 24c.1 | Preview an NPC, switch to a second configured AI connection in the status bar, and click Replay in AI run history. | The original brief and generation settings are reused. The new preview is recorded with the second model. The comparison opens with both runs and differences marked. | Generator | | |
 | 24c.2 | Swap between Generator modes, replay a random brief, and check a provider that did not send price information. | History is separate by mode. The replay uses the original rolled brief. Missing costs read Cost unavailable and reload clears the history. | Generator | | |
+
+## 24d. Place generated actors
+
+| ID | Step | Expected | Where | Result | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 24d.1 | Create a Monster or NPC, then choose **Place on scene** and click the map. | One token appears with the actor’s prototype settings on the current scene level. | Generator | | |
+| 24d.2 | Create a mixed-size encounter with at least three members and place it near the edge of a square or hex map. | One click places the group near the anchor. Tokens fit inside the map and do not overlap each other. | Generator | | |
+| 24d.3 | Start placement and press Escape, then try again after switching scenes. | Escape leaves no tokens. The next placement uses the newly viewed scene and level. | Generator | | |

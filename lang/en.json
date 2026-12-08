@@ -224,6 +224,11 @@
       "Disable": "Don't show for updates",
       "Earlier": "Earlier changes ({count})",
       "Note": {
+        "ScenePlacement": {
+          "Title": "Create and place",
+          "B1": "Place newly created creatures using Foundry’s native token preview.",
+          "B2": "Drop an encounter together with one confirmation on the map."
+        },
         "AIRunComparison": {
           "Title": "Compare AI runs",
           "B1": "Review recent runs with their briefs, models, elapsed time, and available costs.",
@@ -681,7 +686,15 @@
       "ReskinNoRenames": "No strikes or abilities were renamed.",
       "ReskinReadAloud": "Read aloud",
       "ReskinRecall": "Recall Knowledge",
-      "CreateReskin": "Create reskinned copy"
+      "CreateReskin": "Create reskinned copy",
+      "PlaceCreatedActors": "Place on scene",
+      "PlacementNeedsScene": "Open a scene before placing the new actors.",
+      "PlacementMissingActors": "A generated actor is no longer in the world.",
+      "PlacementHint": "Click the map to place the tokens, or press Escape to cancel.",
+      "PlacementNoSpace": "There is not enough room near that spot. Try another position.",
+      "PlacementDone": "Tokens placed: {count}.",
+      "PlacementPartial": "Foundry placed only some of the tokens. Check the scene before adding the rest.",
+      "PlacementFailed": "Foundry could not place the tokens. The actors are still available in the Actors directory."
     },
     "Presets": {
       "None": "(No preset)",

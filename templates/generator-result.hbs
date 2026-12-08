@@ -142,6 +142,11 @@
       </details>
     {{/if}}
     <footer class="spf-actions">
+      {{#if created.placementIds.length}}{{#unless created.placed}}
+      <button type="button" class="spf-secondary" data-action="placeCreatedActors" {{#if placing}}disabled{{/if}}{{#if busy}} disabled{{/if}}>
+        <i aria-hidden="true" class="fa-solid fa-map-location-dot"></i> {{localize "SIMPLYSF2E.Generator.PlaceCreatedActors"}}
+      </button>
+      {{/unless}}{{/if}}
       {{#if created.actorId}}<button type="button" class="spf-primary" data-action="openCreatedActor"><i aria-hidden="true" class="fa-solid fa-arrow-up-right-from-square"></i> {{localize "SIMPLYSF2E.Generator.OpenSheet"}}</button>{{/if}}
       <button type="button" data-action="generateAnother"><i aria-hidden="true" class="fa-solid fa-bolt"></i> {{localize "SIMPLYSF2E.Generator.GenerateAnother"}}</button>
     </footer>

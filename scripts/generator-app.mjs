@@ -1,4 +1,5 @@
 import { monsterDraftStoreKey, readMonsterDrafts, writeMonsterDrafts, captureMonsterDraft, restoreMonsterDraft } from "./monster-prep-drafts.mjs";
+import { placeCreatedActors } from "./scene-placement.mjs";
 import {
   MODULE_ID, SETTINGS, getSetting, getProviderAuthWarningKey, getProviderRequestConfig,
   authorizeApiKeyForCurrentBaseUrl, isLikelyKeylessLocalEndpoint
@@ -96,6 +97,7 @@ export class GeneratorApp extends SpfApp {
       dismissCharacterReview: GeneratorApp.#onDismissCharacterReview,
       openReviewedCharacter: GeneratorApp.#onOpenReviewedCharacter,
       openCreatedActor: GeneratorApp.#onOpenCreatedActor,
+      placeCreatedActors: GeneratorApp.#onPlaceCreatedActors,
       generateAnother: GeneratorApp.#onGenerateAnother,
       managePresets: GeneratorApp.#onManagePresets,
       levelUp: GeneratorApp.#onLevelUp,
@@ -173,6 +175,7 @@ export class GeneratorApp extends SpfApp {
   #characterReview = null;
   /** Successful one-click result; UI-only and never persisted. */
   #created = null;
+  #placing = false;
   /** Validated plan manifest retained only until it is presented after creation. */
   #manifest = null;
   /** Earlier previews the GM moved away from, newest first. In memory only:
@@ -388,6 +391,7 @@ export class GeneratorApp extends SpfApp {
       multiclassPicker: this.#input.mode === "character" && this.#freeArchetypeOn() ? this.#multiclassPickerContext() : null,
       characterReview: this.#characterReview,
       created: this.#created,
+      placing: this.#placing,
       recent: this.#buildRecentContext(),
       monsterDrafts: this.#monsterDraftsContext(),
       canSaveMonsterDraft: Boolean(game.user?.isGM && this.#input.mode === "monster"
@@ -1535,7 +1539,8 @@ export class GeneratorApp extends SpfApp {
       this.#resolved = null;
       this.#manifest = null;
       this.#previewMeta = null;
-      this.#created = { name: actor.name, actorId: actor.id, count: 1, grounding, statCheck: null };
+      this.#created = { name: actor.name, actorId: actor.id, count: 1, grounding, statCheck: null,
+        placementIds: [actor.id] };
       committed = true;
       await moveToGeneratedFolder(actor, createdMode === "npc" ? "npc" : "creature");
       if (createdMode === "npc") {
@@ -1734,6 +1739,47 @@ export class GeneratorApp extends SpfApp {
     await actor.sheet.render(true);
   }
 
+  static async #onPlaceCreatedActors() {
+    const card = this.#created;
+    if (!game.user?.isGM || this.#busy || this.#placing || !card?.placementIds?.length || card.placed) return;
+    const active = globalThis.canvas;
+    const warn = (key) => ui.notifications.warn(game.i18n.localize(key));
+    if (!active?.ready || !active.scene || !active.level || typeof active.tokens?.placeTokens !== "function") {
+      warn("SIMPLYSF2E.Generator.PlacementNeedsScene");
+      return;
+    }
+    const actors = card.placementIds.map((id) => game.actors.get(id));
+    if (actors.some((actor) => !actor)) {
+      warn("SIMPLYSF2E.Generator.PlacementMissingActors");
+      return;
+    }
+    this.#placing = true;
+    try {
+      await this.render({ parts: ["result"] });
+      ui.notifications.info(game.i18n.localize("SIMPLYSF2E.Generator.PlacementHint"));
+      const placed = await placeCreatedActors({
+        canvas: active, actors,
+        isCurrent: () => this.rendered && this.#created === card && !this.#busy && game.user?.isGM
+          && actors.every((actor) => game.actors.has(actor.id))
+      });
+      if (placed === null) warn("SIMPLYSF2E.Generator.PlacementNoSpace");
+      else if (placed.length) {
+        card.placed = true;
+        if (placed.length === actors.length) {
+          ui.notifications.info(game.i18n.format("SIMPLYSF2E.Generator.PlacementDone", { count: placed.length }));
+        } else {
+          warn("SIMPLYSF2E.Generator.PlacementPartial");
+        }
+      }
+    } catch (err) {
+      console.warn(`${MODULE_ID} | scene placement failed`, err);
+      warn("SIMPLYSF2E.Generator.PlacementFailed");
+    } finally {
+      this.#placing = false;
+      if (this.rendered) await this.render({ parts: ["result"] });
+    }
+  }
+
   static async #onGenerateAnother() {
     this.#created = null;
     this.#characterReview = null;
@@ -1796,7 +1842,8 @@ export class GeneratorApp extends SpfApp {
       ));
       this.#encounter = null;
       this.#previewMeta = null;
-      this.#created = { name: folder.name, actorId: actors[0]?.id ?? null, count: created, inFolder: true, grounding, statCheck: null };
+      this.#created = { name: folder.name, actorId: actors[0]?.id ?? null, count: created, inFolder: true, grounding, statCheck: null,
+        placementIds: actors.map(({ id }) => id) };
       committed = true;
       this.#created.statCheck = GeneratorApp.#statCheckContext(checked);
       try {

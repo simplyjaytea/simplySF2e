@@ -107,6 +107,7 @@ export function generatorContext(mode, patch = {}) {
     multiclassPicker: null,
     characterReview: null,
     created: null,
+    placing: false,
     recent: null,
     monsterDrafts: [],
     canSaveMonsterDraft: false,
@@ -529,8 +530,9 @@ export default [
     context: generatorContext("monster", {
       showEmptyState: false, tokenReport: TOKEN_REPORT,
       created: {
+        placed: false,
         inFolder: false,
-        name: "Rift-Scarred Vanguard", actorId: "x1", count: 1,
+        name: "Rift-Scarred Vanguard", actorId: "x1", count: 1, placementIds: ["x1"],
         grounding: { total: 9, rows: [{ text: "6 from the compendium" }, { text: "2 built by the module" }, { text: "1 narrative only" }] },
         statCheck: statCheck([["Rift-Scarred Vanguard", concept({ level: 4 })]])
       }
@@ -542,8 +544,9 @@ export default [
     context: generatorContext("encounter", {
       showEmptyState: false, tokenReport: TOKEN_REPORT,
       created: {
+        placed: false,
         inFolder: true,
-        name: "Ambush at the Failing Lattice", actorId: "x1", count: 3,
+        name: "Ambush at the Failing Lattice", actorId: "x1", count: 3, placementIds: ["x1", "x2", "x3"],
         grounding: { total: 18, rows: [{ text: "15 from the compendium" }, { text: "3 built by the module" }] },
         statCheck: (() => {
           const boss = concept({ level: 6 });
@@ -563,6 +566,7 @@ export default [
     context: generatorContext("monster", {
       showEmptyState: false, tokenReport: null,
       created: {
+        placed: false, placementIds: [],
         inFolder: false, name: "Rift-Scarred Vanguard", actorId: "x1", count: 1,
         grounding: { total: 0, rows: [] },
         statCheck: { creatures: [], problems: 0, total: 0, failed: localize("SIMPLYSF2E.StatCheck.Failed") }
