@@ -243,15 +243,12 @@
           "B2": "Creature requests skip spell details when spellcasting is turned off.",
           "B3": "The Generator skips the ability catalog when it builds every ability itself."
         },
-        "TreasureUndo": {
-          "Title": "Undo a treasure removal",
-          "B1": "Restore the last removed treasure item to its original place.",
-          "B2": "The hoard budget stays fixed and the Credstick updates automatically."
-        },
         "ShopStockEditing": {
-          "Title": "Edit shop stock",
+          "Title": "Edit Shop stock and undo item removals",
           "B1": "Change quantities or swap a stock item before creating the merchant.",
-          "B2": "Restore the last removed stock item to its original place."
+          "B2": "Restore the last removed stock item to its original place.",
+          "B3": "Restore the last removed treasure item to its original place.",
+          "B4": "The hoard budget stays fixed and the Credstick updates automatically."
         },
         "ScenePlacement": {
           "Title": "Create and place",
@@ -269,15 +266,12 @@
           "B2": "Counts and adjustments update the XP and threat without another AI call."
         },
         "MonsterPrepDrafts": {
-          "Title": "Save Monster prep drafts",
+          "Title": "Keep gear and save Monster drafts",
           "B1": "Name a Monster preview and reopen it after a reload.",
           "B2": "Saved drafts keep your picks, pins, and treasure quantities in this browser.",
-          "B3": "Opening a draft checks compendium picks without another AI request."
-        },
-        "KeepGeneratorPicks": {
-          "Title": "Keep gear you like",
-          "B1": "Pin equipment or loot in a monster or NPC preview to keep those items during rerolls.",
-          "B2": "Swap an unpinned item for a published alternative without using AI."
+          "B3": "Opening a draft checks compendium picks without another AI request.",
+          "B4": "Pin equipment or loot in a monster or NPC preview to keep those items during rerolls.",
+          "B5": "Swap an unpinned item for a published alternative without using AI."
         },
         "Pop": {
           "Title": "Results that arrive with a flourish",

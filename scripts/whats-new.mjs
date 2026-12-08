@@ -28,19 +28,13 @@ export const RELEASE_NOTES = [
     ]
   },
   {
-    id: "2026-12-08-treasure-undo",
-    title: "SIMPLYSF2E.WhatsNew.Note.TreasureUndo.Title",
-    bullets: [
-      "SIMPLYSF2E.WhatsNew.Note.TreasureUndo.B1",
-      "SIMPLYSF2E.WhatsNew.Note.TreasureUndo.B2"
-    ]
-  },
-  {
     id: "2026-12-08-shop-stock-editing",
     title: "SIMPLYSF2E.WhatsNew.Note.ShopStockEditing.Title",
     bullets: [
       "SIMPLYSF2E.WhatsNew.Note.ShopStockEditing.B1",
-      "SIMPLYSF2E.WhatsNew.Note.ShopStockEditing.B2"
+      "SIMPLYSF2E.WhatsNew.Note.ShopStockEditing.B2",
+      "SIMPLYSF2E.WhatsNew.Note.ShopStockEditing.B3",
+      "SIMPLYSF2E.WhatsNew.Note.ShopStockEditing.B4"
     ]
   },
   {
@@ -67,13 +61,10 @@ export const RELEASE_NOTES = [
     bullets: [
       "SIMPLYSF2E.WhatsNew.Note.MonsterPrepDrafts.B1",
       "SIMPLYSF2E.WhatsNew.Note.MonsterPrepDrafts.B2",
-      "SIMPLYSF2E.WhatsNew.Note.MonsterPrepDrafts.B3"
+      "SIMPLYSF2E.WhatsNew.Note.MonsterPrepDrafts.B3",
+      "SIMPLYSF2E.WhatsNew.Note.MonsterPrepDrafts.B4",
+      "SIMPLYSF2E.WhatsNew.Note.MonsterPrepDrafts.B5"
     ]
-  },
-  {
-    id: "2026-12-08-keep-generator-picks",
-    title: "SIMPLYSF2E.WhatsNew.Note.KeepGeneratorPicks.Title",
-    bullets: ["SIMPLYSF2E.WhatsNew.Note.KeepGeneratorPicks.B1", "SIMPLYSF2E.WhatsNew.Note.KeepGeneratorPicks.B2"]
   },
   {
     id: "2026-12-08-marketplace-fixes",
