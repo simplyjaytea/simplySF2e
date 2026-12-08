@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { composeEncounter, encounterBudget, creatureXP, THREATS } from "./encounter.mjs";
+import { composeEncounter, encounterBudget, creatureXP, encounterThreat, rosterXP, THREATS } from "./encounter.mjs";
 
 // GM Core p75, preserved by the real system's Encounter Budget journal page:
 // https://raw.githubusercontent.com/foundryvtt/pf2e/pf2e-8.5.0/packs/pf2e/journals/gm-screen.json
@@ -7,6 +7,14 @@ assert.equal(THREATS.low.perPlayer, 20, "low-threat party adjustment is 20 XP");
 assert.equal(encounterBudget("low", 3), 40);
 assert.equal(encounterBudget("low", 5), 80);
 assert.equal(encounterBudget("low", 1), 0, "an impossible budget must not silently be increased");
+assert.equal(encounterThreat(0, 4), "None");
+assert.equal(encounterThreat(30, 4), "BelowTrivial");
+assert.equal(encounterThreat(40, 4), "Trivial");
+assert.equal(encounterThreat(10, 1), "Trivial", "an impossible zero-XP budget is not a threat band");
+assert.equal(encounterThreat(100, 5), "Moderate");
+assert.equal(encounterThreat(160, 4), "Extreme");
+assert.equal(encounterThreat(170, 4), "AboveExtreme");
+assert.equal(rosterXP([{ count: 2, xpEach: 30 }, { count: 0, xpEach: 160 }]), 60);
 assert.equal(composeEncounter("moderate", 1, 5).spent, 20, "a solo moderate fight cannot spend 60 XP");
 assert.equal(composeEncounter("extreme", 8, 5).spent, 320, "large parties need enough lesser foes to use their budget");
 assert.deepEqual(composeEncounter("moderate", 4, 5).members, [

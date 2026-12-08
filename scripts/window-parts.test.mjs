@@ -272,7 +272,8 @@ const expectParts = (app, signature, parts) => {
   assert.deepEqual(renders, [`this.render({ parts: [${parts.map((id) => `"${id}"`).join(", ")}] })`],
     `${app}: ${signature} renders only ${parts.join(" + ")}`);
 };
-expectParts("generator", "async #refitMemberLoot(member) {", ["result"]);
+expectParts("generator", "async #refitMemberLoot(encounter, member, delta) {", ["result"]);
+expectParts("generator", "async #setMemberAdjustment(select) {", ["result"]);
 expectParts("generator", "static async #onForgetRecent(event, target) {", ["result"]);
 expectParts("generator", "static async #onUseParty() {", ["brief"]);
 expectParts("generator", "#stepReskinLevel(delta) {", ["brief", "result"]);
@@ -295,7 +296,7 @@ assert.match(fnBody(source, "async _setStep(key) {"), /await this\.render\(this\
 {
   const generator = sources.generator;
   const starts = [...generator.matchAll(/^    this\.#beginBusy\(\);\n/gm)];
-  assert.equal(starts.length, 10, "ten Generator runs take the busy flag");
+  assert.equal(starts.length, 11, "eleven Generator runs take the busy flag");
   for (const start of starts) {
     const line = generator.slice(0, start.index).split("\n").length;
     const tryAt = generator.indexOf("\n    try {\n", start.index);
@@ -304,7 +305,7 @@ assert.match(fnBody(source, "async _setStep(key) {"), /await this\.render\(this\
     assert.ok(gap.split("\n").length <= 16, `generator-app.mjs:${line} the try follows the busy start`);
     assert.doesNotMatch(gap, /\bawait\b/, `generator-app.mjs:${line} nothing awaits between the busy start and its try`);
     const finallyAt = generator.indexOf("\n    } finally {\n", tryAt);
-    assert.match(generator.slice(finallyAt, finallyAt + 400), /this\.#endBusy\((?:\{ finishRun: true \})?\);/,
+    assert.match(generator.slice(finallyAt, finallyAt + 400), /this\.#endBusy\((?:\{ finishRun: (?:true|aiReroll) \})?\);/,
       `generator-app.mjs:${line} the run's finally leaves the busy state`);
   }
   assert.equal((generator.match(/this\.#busy = (?:true|false);/g) ?? []).length, 2,
@@ -352,8 +353,9 @@ assert.match(fnBody(source, "async _setStep(key) {"), /await this\.render\(this\
   // Flash: set only on a successful reroll, played once by the result part, never while busy.
   assert.match(sources.generator, /this\.#manifest = manifest;\s*this\.#flashPick = '\[data-section="loot"\]';\s*\} catch/);
   assert.match(sources.generator, /this\.#manifest = manifest;\s*this\.#flashPick = `\[data-action="rerollPick"\]\[data-kind="\$\{kind\}"\]\[data-index="\$\{index\}"\]`;\s*\} catch/);
-  assert.equal(sources.generator.match(/this\.#flashPick = [^n]/g).length, 2, "nothing else starts a flash");
-  assert.match(sources.generator, /if \(partId === "result"\) this\.#playFlash\(element\);/);
+  assert.match(sources.generator, /this\.#manifest = manifest;\s*this\.#flashPick = `\[data-section="\$\{category\}"\]`;/);
+  assert.equal(sources.generator.match(/this\.#flashPick = [^n]/g).length, 3, "only successful replacements start a flash");
+  assert.match(sources.generator, /if \(partId === "result"\) \{\s*this\.#playFlash\(element\);/);
   assert.match(sources.generator, /#playFlash\(element\) \{\s*if \(this\.#busy \|\| !this\.#flashPick\) return;\s*const selector = this\.#flashPick;\s*this\.#flashPick = null;/);
 
   // Every tool window opens at the shared fixed height.

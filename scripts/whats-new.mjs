@@ -9,6 +9,73 @@
 /** Newest first. title and each bullet are i18n keys in lang/en.json; a note has 2 to 5 bullets. */
 export const RELEASE_NOTES = [
   {
+    id: "2026-12-08-forge-pricing",
+    title: "SIMPLYSF2E.WhatsNew.Note.ForgePricing.Title",
+    bullets: [
+      "SIMPLYSF2E.WhatsNew.Note.ForgePricing.B1",
+      "SIMPLYSF2E.WhatsNew.Note.ForgePricing.B2",
+      "SIMPLYSF2E.WhatsNew.Note.ForgePricing.B3",
+      "SIMPLYSF2E.WhatsNew.Note.ForgePricing.B4"
+    ]
+  },
+  {
+    id: "2026-12-08-ai-requests",
+    title: "SIMPLYSF2E.WhatsNew.Note.ShorterRequests.Title",
+    bullets: [
+      "SIMPLYSF2E.WhatsNew.Note.ShorterRequests.B1",
+      "SIMPLYSF2E.WhatsNew.Note.ShorterRequests.B2",
+      "SIMPLYSF2E.WhatsNew.Note.ShorterRequests.B3"
+    ]
+  },
+  {
+    id: "2026-12-08-shop-stock-editing",
+    title: "SIMPLYSF2E.WhatsNew.Note.ShopStockEditing.Title",
+    bullets: [
+      "SIMPLYSF2E.WhatsNew.Note.ShopStockEditing.B1",
+      "SIMPLYSF2E.WhatsNew.Note.ShopStockEditing.B2",
+      "SIMPLYSF2E.WhatsNew.Note.ShopStockEditing.B3",
+      "SIMPLYSF2E.WhatsNew.Note.ShopStockEditing.B4"
+    ]
+  },
+  {
+    id: "2026-12-08-create-and-place",
+    title: "SIMPLYSF2E.WhatsNew.Note.ScenePlacement.Title",
+    bullets: [
+      "SIMPLYSF2E.WhatsNew.Note.ScenePlacement.B1",
+      "SIMPLYSF2E.WhatsNew.Note.ScenePlacement.B2"
+    ]
+  },
+  {
+    id: "2026-12-08-ai-run-comparison",
+    title: "SIMPLYSF2E.WhatsNew.Note.AIRunComparison.Title",
+    bullets: ["SIMPLYSF2E.WhatsNew.Note.AIRunComparison.B1", "SIMPLYSF2E.WhatsNew.Note.AIRunComparison.B2"]
+  },
+  {
+    id: "2026-12-08-encounter-rebalancing",
+    title: "SIMPLYSF2E.WhatsNew.Note.EncounterRebalancing.Title",
+    bullets: ["SIMPLYSF2E.WhatsNew.Note.EncounterRebalancing.B1", "SIMPLYSF2E.WhatsNew.Note.EncounterRebalancing.B2"]
+  },
+  {
+    id: "2026-12-08-monster-prep-drafts",
+    title: "SIMPLYSF2E.WhatsNew.Note.MonsterPrepDrafts.Title",
+    bullets: [
+      "SIMPLYSF2E.WhatsNew.Note.MonsterPrepDrafts.B1",
+      "SIMPLYSF2E.WhatsNew.Note.MonsterPrepDrafts.B2",
+      "SIMPLYSF2E.WhatsNew.Note.MonsterPrepDrafts.B3",
+      "SIMPLYSF2E.WhatsNew.Note.MonsterPrepDrafts.B4",
+      "SIMPLYSF2E.WhatsNew.Note.MonsterPrepDrafts.B5"
+    ]
+  },
+  {
+    id: "2026-12-08-marketplace-fixes",
+    title: "SIMPLYSF2E.WhatsNew.Note.MarketplaceFixes.Title",
+    bullets: [
+      "SIMPLYSF2E.WhatsNew.Note.MarketplaceFixes.B1",
+      "SIMPLYSF2E.WhatsNew.Note.MarketplaceFixes.B2",
+      "SIMPLYSF2E.WhatsNew.Note.MarketplaceFixes.B3"
+    ]
+  },
+  {
     id: "2026-11-14-pop",
     title: "SIMPLYSF2E.WhatsNew.Note.Pop.Title",
     bullets: [

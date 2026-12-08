@@ -55,11 +55,12 @@ if (process.env.TOKENIZER) {
 
 // ------------------------------------------------------------ provider stub
 let calls = [];
+let forgeReply = null;
 globalThis.fetch = async (_url, options) => {
   const body = JSON.parse(options.body);
   const system = body.messages[0].content;
   const user = body.messages[1].content;
-  const content = replyFor({ system, user });
+  const content = forgeReply ? JSON.stringify(forgeReply) : replyFor({ system, user });
   calls.push({
     call: classify(system),
     prompt: countTokens(system) + countTokens(user),
@@ -81,6 +82,8 @@ const compendium = await load("compendium.mjs");
 const encounter = await load("encounter.mjs");
 const shop = await load("shop.mjs");
 const treasure = await load("treasure.mjs");
+const forge = await load("item-builder.mjs");
+const forgeRules = await load("rule-templates.mjs");
 
 const LABELS = {
   concept: "concept", spellFocus: "spellFocus", spells: "spells", abilities: "abilities", feats: "feats",
@@ -130,16 +133,48 @@ const SCENARIOS = {
     const { types } = shop.shopTypesFor(concept.categories);
     const candidates = await compendium.getShopCandidates(6, concept.keywords, { types, maxRarity: "uncommon" });
     await ai.selectTreasureItems({ concept, candidates, count: 8, amount: "encounter", gmPrompt: prompt });
+  },
+  "Item Forge, level 18 wondrous item": async () => {
+    const level = 18;
+    const rarity = "uncommon";
+    const [effectCatalog, usageOptions] = await Promise.all([
+      forgeRules.getForgeEffectCatalog(level, rarity), forge.getUsageOptions("wondrous")
+    ]);
+    const availableKinds = [...new Set(effectCatalog.map((effect) => effect.kind))];
+    forgeReply = {
+      name: "Surveyor's Wake", description: "This keepsake hums beside a nav chart.",
+      rarity, usage: usageOptions[0], traits: ["magical"], bulk: "light", invested: false, effects: []
+    };
+    await ai.generateMagicItemConcept({
+      prompt: "A surveyor's keepsake for a shipboard navigator", level, rarity, effectCatalog, usageOptions, availableKinds
+    });
+  },
+  "Item Forge, level 18 armor": async () => {
+    const kind = "armor";
+    const level = 18;
+    const [baseCandidates, runeCandidates] = await Promise.all([
+      forge.getBaseItemCandidates(kind, level), forge.getPropertyRuneCandidates(kind, level)
+    ]);
+    forgeReply = {
+      baseItemName: baseCandidates[0].name, grade: "commercial", upgrades: [],
+      description: "The plates are polished by years of use."
+    };
+    await ai.generateRunedItemConcept({
+      prompt: "A practical suit of armor for a salvage foreman", kind, level, rarity: "common",
+      baseCandidates, runeCandidates, grades: forge.getGradeTiers(kind, level).grades
+    });
   }
 };
 
 const results = {};
 for (const [name, run] of Object.entries(SCENARIOS)) {
   calls = [];
+  forgeReply = null;
   try {
     await run();
   } catch (err) {
     warn(`! ${name} stopped: ${err?.message ?? err}`);
+    process.exitCode = 1;
   }
   results[name] = calls;
 }

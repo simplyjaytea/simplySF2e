@@ -224,6 +224,55 @@
       "Disable": "Don't show for updates",
       "Earlier": "Earlier changes ({count})",
       "Note": {
+        "MarketplaceFixes": {
+          "Title": "More reliable Shop and Treasure previews",
+          "B1": "Shop skips stock without a usable compendium price.",
+          "B2": "Treasure counts an unavailable item once, even if the AI picks it repeatedly.",
+          "B3": "Cancel while reading prices to keep your previous preview."
+        },
+        "ForgePricing": {
+          "Title": "More reliable Item Forge prices",
+          "B1": "Price estimates use per-item prices for equipment sold in packs.",
+          "B2": "Small equipment libraries can still provide a price estimate.",
+          "B3": "If an equipment pack fails to load, Generate can retry it.",
+          "B4": "The weapon and armor preview counts the grade cost once."
+        },
+        "ShorterRequests": {
+          "Title": "Shorter requests for creature and item generation",
+          "B1": "Item Forge sends shorter lists with the same available equipment and effects.",
+          "B2": "Creature requests skip spell details when spellcasting is turned off.",
+          "B3": "The Generator skips the ability catalog when it builds every ability itself."
+        },
+        "ShopStockEditing": {
+          "Title": "Edit Shop stock and undo item removals",
+          "B1": "Change quantities or swap a stock item before creating the merchant.",
+          "B2": "Restore the last removed stock item to its original place.",
+          "B3": "Restore the last removed treasure item to its original place.",
+          "B4": "The hoard budget stays fixed and the Credstick updates automatically."
+        },
+        "ScenePlacement": {
+          "Title": "Create and place",
+          "B1": "Place newly created creatures using Foundry’s native token preview.",
+          "B2": "Drop an encounter together with one confirmation on the map."
+        },
+        "AIRunComparison": {
+          "Title": "Compare AI runs",
+          "B1": "Review recent runs with their briefs, models, elapsed time, and available costs.",
+          "B2": "Replay a brief on your active model and compare the picks side by side."
+        },
+        "EncounterRebalancing": {
+          "Title": "Rebalance encounters in the preview",
+          "B1": "Set each encounter member to Normal, Elite, or Weak in the preview.",
+          "B2": "Counts and adjustments update the XP and threat without another AI call."
+        },
+        "MonsterPrepDrafts": {
+          "Title": "Keep gear and save Monster drafts",
+          "B1": "Name a Monster preview and reopen it after a reload.",
+          "B2": "Saved drafts keep your picks, pins, and treasure quantities in this browser.",
+          "B3": "Opening a draft checks compendium picks without another AI request.",
+          "B4": "Pin equipment or loot in a monster or NPC preview to keep those items during rerolls.",
+          "B5": "Swap an unpinned item for a published alternative without using AI."
+        },
         "Pop": {
           "Title": "Results that arrive with a flourish",
           "B1": "A new result sweeps in: a line of light, then each section in turn.",
@@ -541,6 +590,15 @@
       "AdjustmentNormal": "Normal",
       "AdjustmentElite": "Elite (+1 Level)",
       "AdjustmentWeak": "Weak (-1 Level)",
+      "KeepGear": "Keep {name} when rerolling",
+      "SwapGear": "Swap item",
+      "SwapGearLabel": "Swap {name}",
+      "ReplaceGear": "Replacement item",
+      "RerollEquipment": "Reroll unpinned equipment",
+      "NoGearReplacement": "No eligible replacement was found. The preview stayed the same.",
+      "MemberAdjustment": "Adjustment for {name}",
+      "MemberElite": "Elite",
+      "MemberWeak": "Weak",
       "Advanced": "Advanced options",
       "RarityCap": "Rarity cap",
       "RarityCapTooltip": "Excludes ancestries, backgrounds, and heritages rarer than this from what the AI can pick, e.g. capping at Uncommon rules out Rare/Unique options",
@@ -651,7 +709,15 @@
       "ReskinNoRenames": "No strikes or abilities were renamed.",
       "ReskinReadAloud": "Read aloud",
       "ReskinRecall": "Recall Knowledge",
-      "CreateReskin": "Create reskinned copy"
+      "CreateReskin": "Create reskinned copy",
+      "PlaceCreatedActors": "Place on scene",
+      "PlacementNeedsScene": "Open a scene before placing the new actors.",
+      "PlacementMissingActors": "A generated actor is no longer in the world.",
+      "PlacementHint": "Click the map to place the tokens, or press Escape to cancel.",
+      "PlacementNoSpace": "There is not enough room near that spot. Try another position.",
+      "PlacementDone": "Tokens placed: {count}.",
+      "PlacementPartial": "Foundry placed only some of the tokens. Check the scene before adding the rest.",
+      "PlacementFailed": "Foundry could not place the tokens. The actors are still available in the Actors directory."
     },
     "Presets": {
       "None": "(No preset)",
@@ -713,6 +779,28 @@
       "Reskin": "Reskin",
       "ReskinHint": "Copy an existing creature with new names and fiction"
     },
+    "RunHistory": {
+      "Heading": "AI run history",
+      "Hint": "Choose two runs to compare. Replay generates a preview and uses tokens on the active AI connection.",
+      "Compare": "Compare",
+      "CompareLabel": "Compare {name}",
+      "Replay": "Replay",
+      "ReplayLabel": "Replay the brief for {name}",
+      "Prompt": "Original brief",
+      "Elapsed": "{seconds} s",
+      "CostUnknown": "Cost unavailable",
+      "Comparison": "Run comparison",
+      "SamePrompt": "Same brief. Marked picks differ between the two runs.",
+      "DifferentPrompt": "These runs used different briefs. Marked picks differ between the two runs.",
+      "Changed": "Different pick",
+      "Empty": "None",
+      "NoPicks": "Neither run has picks to compare.",
+      "Roster": "Roster",
+      "Identity": "Character choices",
+      "Renames": "Renamed strikes and abilities",
+      "Cantrip": "Cantrip",
+      "Rank": "Rank {rank}"
+    },
     "Recent": {
       "Heading": "Recent previews",
       "Hint": "Earlier previews from this session. Open one to review or create it. Reloading Foundry clears this list.",
@@ -750,6 +838,9 @@
       "Filled": "Party level and size set from {name}"
     },
     "Threat": {
+      "None": "No creatures",
+      "BelowTrivial": "Below trivial",
+      "AboveExtreme": "Above extreme",
       "Trivial": "Trivial",
       "Low": "Low",
       "Moderate": "Moderate",
@@ -1110,7 +1201,7 @@
       "NoPrompt": "Describe the shop first.",
       "NoEquipmentPack": "No equipment compendium is enabled. Check Compendium Sources.",
       "NoCandidates": "No equipment at this level and rarity was found in your compendiums. Raise Rarest stock or Shop level, or enable more packs in Compendium Sources.",
-      "NoStock": "The AI picked nothing from the offered items. Press Generate again.",
+      "NoStock": "None of the chosen items could be stocked. Press Generate again.",
       "EmptyHint": "Describe the shop, then press Generate shop to stock it from your sf2e equipment compendium.",
       "ProgressConcept": "Naming the shop",
       "ProgressCandidates": "Finding matching items",
@@ -1130,8 +1221,8 @@
       "Remove": "Remove from stock",
       "RemoveItem": "Remove {name} from stock",
       "StockTotal": "Total stock value: {total} credits. Prices are the compendium's own.",
-      "AllRemoved": "Every item was removed. Press Generate another shop to restock.",
-      "Dropped": "Picks left out because they were not on the offered list: {count}.",
+      "AllRemoved": "This preview has no stock.",
+      "Dropped": "Picks left out because they were unavailable or had no price: {count}.",
       "Create": "Create merchant",
       "Created": "Created merchant {name}.",
       "RollbackSurvivor": "Merchant \"{name}\" still exists. The draft was discarded to prevent a duplicate; remove it manually before trying again.",
@@ -1144,7 +1235,15 @@
       "TypeArmor": "Armor",
       "TypeShield": "Shield",
       "TypeGear": "Gear",
-      "TypeConsumable": "Consumable"
+      "TypeConsumable": "Consumable",
+      "EditStock": "Edit stock",
+      "EditStockItem": "Edit {name}, quantity {quantity}",
+      "ReplaceStock": "Item",
+      "ApplyStock": "Apply changes",
+      "StockAlternative": "{name} · Lv {level} · {price} cr · {source}",
+      "StockQuantityInvalid": "Enter a whole quantity from 1 to 999.",
+      "StockUnavailable": "That replacement is unavailable. The stock is unchanged.",
+      "UndoRemove": "Undo remove"
     },
     "Relevel": {
       "Label": "New level",
@@ -1199,10 +1298,11 @@
       "RemoveItem": "Remove {name} from the hoard",
       "CreditsRow": "Credits (Credstick)",
       "AllRemoved": "Every item was removed. The whole budget is now credits.",
-      "Dropped": "Picks left out because they were not offered, had no price, or did not fit the budget: {count}.",
+      "Dropped": "Picks left out because they were unavailable, had no price, or did not fit the budget: {count}.",
       "Create": "Create hoard",
       "Created": "Created hoard {name}.",
-      "RollbackSurvivor": "Hoard \"{name}\" still exists. The draft was discarded to prevent a duplicate; remove it manually before trying again."
+      "RollbackSurvivor": "Hoard \"{name}\" still exists. The draft was discarded to prevent a duplicate; remove it manually before trying again.",
+      "UndoRemove": "Undo remove"
     },
     "StatCheck": {
       "Heading": "Stat check",
@@ -1229,6 +1329,17 @@
       "BandBelow": "below the lowest GM Core benchmark",
       "ChatIntro": "SimplySF2e stat check found numbers to review. Nothing on the actor was changed.",
       "Failed": "The stat check could not run; the actor was created normally."
+    },
+    "PrepDrafts": {
+      "Heading": "Saved Monster drafts",
+      "Save": "Save draft",
+      "Name": "Draft name",
+      "SaveFailed": "Could not save the draft. Clear a saved draft if you have reached the limit of 20.",
+      "OpenFailed": "Could not reopen the draft. Check whether its compendium sources are still available.",
+      "DeleteTitle": "Delete saved draft",
+      "DeleteConfirm": "Remove this saved Monster draft from this browser?",
+      "DeleteFailed": "Could not delete the saved draft.",
+      "DeleteAria": "Delete saved draft {name}"
     }
   }
 }

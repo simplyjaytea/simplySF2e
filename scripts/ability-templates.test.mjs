@@ -145,8 +145,12 @@ for (const flavor of ["Gust @Check[reflex|dc:16|basic] save.", "Gust @Template[t
 {
   const { refineCreatureAbilities } = await import("./creature-pipeline.mjs");
   const names = ["Darkvision", "All-Around Vision", "Aquatic Ambush", "Fast Healing", "Constant Spells", "Change Shape"];
+  let indexReads = 0;
   const pack = {
-    async getIndex() { return names.map((name, i) => ({ _id: `g${i}`, name, type: "action", system: { traits: { value: [] }, actionType: { value: "passive" } } })); },
+    async getIndex() {
+      indexReads++;
+      return names.map((name, i) => ({ _id: `g${i}`, name, type: "action", system: { traits: { value: [] }, actionType: { value: "passive" } } }));
+    },
     async getDocument(id) {
       const i = Number(id.slice(1));
       const data = { name: names[i], type: "action", system: { description: { value: "<p>It acts.</p>" }, rules: [] } };
@@ -171,24 +175,23 @@ for (const flavor of ["Gust @Check[reflex|dc:16|basic] save.", "Gust @Template[t
   };
   const onlyPicks = async ({ candidates }) => ({ abilities: candidates.slice(0, 6).map(pick), usage: null, timing: null });
 
-  // Six templates: the selector never sees them, and six published picks cannot replace them.
+  // Templates already fill every slot. There is no published ability to look up or select.
   const six = ["A", "B", "C", "D", "E", "F"].map((letter) => tmpl(`Breath ${letter}`));
-  let selectorInput = null;
   const allTemplates = await run({ level: 7, size: "lg", specialAbilities: six }, {
-    selector: async (args) => {
-      selectorInput = args;
-      return onlyPicks(args);
-    }
+    selector: () => assert.fail("no selector call when all ability slots are filled by templates")
   });
-  assert.ok(selectorInput, "the selector ran");
-  assert.equal(selectorInput.concept.specialAbilities.length, 0, "the selector concept has no templates");
-  assert.ok(selectorInput.candidates.every((c) => !/Breath/.test(c.name)), "no template keyword reaches the candidates");
-  assert.equal(allTemplates.length, 6, "six templates survive a full six-pick selection");
+  assert.equal(indexReads, 0, "no glossary index lookup for an all-template draft");
+  assert.equal(allTemplates.length, 6, "all six templates survive");
   assert.ok(allTemplates.every((a) => a.areaBlast && a.name.startsWith("Breath")), "all six are the templates");
 
   // Two templates and four glossary drafts: the selector returns six picks, only four are kept.
   const mixed = [tmpl("Breath A"), tmpl("Breath B"), glossary("Darkvision"), glossary("All-Around Vision"), glossary("Aquatic Ambush"), glossary("Fast Healing")];
-  const kept = await run({ level: 7, size: "lg", specialAbilities: mixed }, { selector: onlyPicks });
+  const kept = await run({ level: 7, size: "lg", specialAbilities: mixed }, {
+    selector: (args) => {
+      assert.equal(args.concept.specialAbilities.length, 4, "only the glossary drafts reach the selector");
+      return onlyPicks(args);
+    }
+  });
   assert.equal(kept.filter((a) => a.areaBlast).length, 2, "two templates kept");
   assert.equal(kept.filter((a) => !a.areaBlast).length, 4, "glossary picks limited to the remaining four slots");
   assert.equal(kept.length, 6);

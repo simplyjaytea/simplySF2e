@@ -59,7 +59,11 @@
             <td class="spf-col-type">{{localize this.typeLabel}}</td>
             <td class="spf-num">{{this.level}}</td>
             <td class="spf-num">{{this.price}}</td>
-            <td class="spf-num">{{this.quantity}}</td>
+            <td class="spf-num">
+              <button type="button" class="spf-icon-btn spf-shop-edit" data-action="editStock" data-key="{{this.key}}" data-tooltip="{{localize 'SIMPLYSF2E.Shop.EditStock'}}" aria-label="{{localize 'SIMPLYSF2E.Shop.EditStockItem' name=this.name quantity=this.quantity}}" {{#if @root.busy}}disabled{{/if}}>
+                {{this.quantity}} <i aria-hidden="true" class="fa-solid fa-pencil"></i>
+              </button>
+            </td>
             <td>
               <button type="button" class="spf-icon-btn" data-action="removeStock" data-key="{{this.key}}" data-tooltip="{{localize 'SIMPLYSF2E.Shop.Remove'}}" aria-label="{{localize 'SIMPLYSF2E.Shop.RemoveItem' name=this.name}}" {{#if @root.busy}}disabled{{/if}}>
                 <i aria-hidden="true" class="fa-solid fa-xmark"></i>
@@ -104,6 +108,11 @@
       <button type="button" class="spf-primary" data-action="createShop" {{#if busy}}disabled{{/if}}{{#unless preview.hasStock}} disabled{{/unless}}>
         <i aria-hidden="true" class="fa-solid fa-store"></i> {{localize "SIMPLYSF2E.Shop.Create"}}
       </button>
+      {{#if preview.canUndoRemove}}
+      <button type="button" class="spf-secondary" data-action="undoRemove" {{#if busy}}disabled{{/if}}>
+        <i aria-hidden="true" class="fa-solid fa-rotate-left"></i> {{localize "SIMPLYSF2E.Shop.UndoRemove"}}
+      </button>
+      {{/if}}
       <button type="button" class="spf-danger" data-action="discard" {{#if busy}}disabled{{/if}}>
         <i aria-hidden="true" class="fa-solid fa-trash"></i> {{localize "SIMPLYSF2E.Generator.Discard"}}
       </button>

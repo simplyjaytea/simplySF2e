@@ -436,6 +436,8 @@ Things the preview harness cannot show: real Foundry fonts, tooltips and a scree
 | 12l.2 | Open the Item Forge. | A "Compendium Content" row sits under the provider row with a gear that opens Compendium Sources; Generate stands alone in its row. | Item Forge | | |
 | 12l.3 | Generate an item, then look at the primary button. | It still reads **Generate**, not Regenerate; pressing it again makes a new version. | Item Forge | | |
 | 12l.4 | Forge a weapon or armor at item level 8, then Generate until the preview grade is Advanced (the AI picks among the offered grades: at level 8 a weapon offers commercial, tactical, advanced; armor the same). Look at the statline and the Upgrades list. | The statline reads "Price … credits" then "Grade Advanced". The Upgrades list has no grade bullet. Grade source: `GRADE_LEVELS` (runes.mjs:70 weapon `advanced: 4`, runes.mjs:74 armor `advanced: 8`); `getGradeTiers` (runes.mjs:300) offers each grade whose level is at most the item level. | Forge preview | | |
+| 12l.5 | In a scratch world, select an equipment pack with two priced items. Set one to 10 credits for one item and the other to 300 credits per bundle of ten. Forge a common wondrous item. | The estimate is 20 credits, the median of 10 and 30 credits per item. | Forge preview | | |
+| 12l.6 | With sf2e 1.7.0, forge an uncommon level 2 weapon using the Caramel Cannon as the base, with no upgrades. Create it and compare its price with the preview. | The preview and the item sheet both show 775 credits. The source price contributes 425 credits and Tactical adds 350 credits once. | Forge preview, item sheet | | |
 
 ## 12m. U6 Narrow windows
 
@@ -1124,3 +1126,66 @@ The AI requests are shorter and the replies are asked for as one-line JSON. Offl
 | 23t.8 | Run a three-creature encounter. | All members are built; the total in Token usage is lower than the same encounter before the update. | Generator | | |
 | 23t.9 | Repeat 23t.1 on a local model if you use one. | The run finishes. The console does not show "generation attempt failed, retrying once" more often than before the update. | Generator | | |
 | 23t.10 | Open the browser console during 23t.4. | No error or warning about a compendium index field. | Console | | |
+| 23t.11 | Generate a creature with spellcasting off. Ask for only a fire breath. | The preview has no spells. If the draft contains only the built-in breath template, there is no ability-selection request in Token usage. The breath still rolls from the created sheet. | Generator | | |
+| 23t.12 | Forge high-level armor and a wondrous item on the configured provider. | The chosen armor, grade and upgrades come from the offered catalog. The wondrous item's passive effects match published examples and still follow their investment requirements. | Item Forge | | |
+
+### 24a. Keep gear you like
+
+| ID | Step | Expected | Evidence | Result | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 24a.1 | Preview an NPC with equipment and named loot. Pin a stack in each section, then reroll both sections. | The pinned names, quantities and compendium sources stay the same. Unpinned rows can change and the credit total updates normally. | Generator | | |
+| 24a.2 | Swap an unpinned item from each section. Cancel a second swap and reopen the preview from Recent generations. | Each confirmed swap changes only the chosen item, without AI. Cancelling preserves the previous preview. Reopened previews keep their pins. | Generator | | |
+
+### 24b. Rebalance encounters in the preview
+
+| ID | Step | Expected | Evidence | Result | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 24b.1 | Generate a Moderate encounter for four PCs. Change the boss to Elite, then Weak. Increase a minion's count twice in quick succession. | The boss level, statistics and XP per creature update. Total XP and threat reflect the roster against the original party. The token report has no new request. | Generator | | |
+| 24b.2 | Set all counts to zero, bring one member back, then create the remaining roster. | Zero counts show No creatures and disable Create all. The created actor has the last selected adjustment and the fitted loot. | Generator | | |
+
+### 24c. Compare AI runs
+
+| ID | Step | Expected | Evidence | Result | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 24c.1 | Preview an NPC, switch to a second configured AI connection in the status bar, and click Replay in AI run history. | The original brief and generation settings are reused. The new preview is recorded with the second model. The comparison opens with both runs and differences marked. | Generator | | |
+| 24c.2 | Swap between Generator modes, replay a random brief, and check a provider that did not send price information. | History is separate by mode. The replay uses the original rolled brief. Missing costs read Cost unavailable and reload clears the history. | Generator | | |
+
+### 24d. Place generated actors
+
+| ID | Step | Expected | Where | Result | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 24d.1 | Create a Monster or NPC, then choose **Place on scene** and click the map. | One token appears with the actor’s prototype settings on the current scene level. | Generator | | |
+| 24d.2 | Create a mixed-size encounter with at least three members and place it near the edge of a square or hex map. | One click places the group near the anchor. Tokens fit inside the map and do not overlap each other. | Generator | | |
+| 24d.3 | Start placement and press Escape, then try again after switching scenes. | Escape leaves no tokens. The next placement uses the newly viewed scene and level. | Generator | | |
+
+### 24e. Edit Shop stock
+
+| ID | Step | Expected | Where | Result | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 24e.1 | Edit a consumable to quantity 7, then swap it for a different priced consumable. | The preview updates the unit price and stock total. The created merchant holds exactly seven copies of the new item at its published price. | Shop | | |
+| 24e.2 | Remove the last remaining row, then use **Undo remove**. | The original row and quantity return and Create is available again. | Shop | | |
+| 24e.3 | Start editing a row, then cancel. Start a new generation and cancel that too. | The accepted preview and its undo remain available. | Shop | | |
+
+### 24f. Undo a treasure removal
+
+| ID | Step | Expected | Where | Result | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 24f.1 | Remove a priced item, record the Credstick amount, then click **Undo remove**. | The row returns to its original position. The restored value comes out of the Credstick and the budget is unchanged. | Treasure | | |
+| 24f.2 | Remove the final row and undo, then create the hoard. | The actor contains the restored item and the Credstick shown in the preview. | Treasure | | |
+| 24f.3 | Run a new generation after removing a row. | Cancel or failure keeps Undo for the previous preview. After success the new preview has an empty undo. | Treasure | | |
+
+### 24g. Save a Monster prep draft
+
+| ID | Step | Expected | Where | Result | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 24g.1 | Pin a Monster’s equipment and loot, change a pick, save a named draft and reload the page. | Open restores picks, quantities, pins, and creation controls without an AI call. | Generator | | |
+| 24g.2 | Open a saved Monster while another preview is visible. | The previous preview stays available in Recent generations. | Generator | | |
+| 24g.3 | Disable a compendium source needed by the draft, then try to open it. | The draft stays saved and the current preview stays visible. Restoring the source allows reopening. | Generator | | |
+
+## 27m. Shop and Treasure generation (2026-12-08)
+
+| ID | Step | Expected | Where | Result | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 27m.1 | In a test world, generate a shop using a test compendium with an indexed price that is missing from the returned document. | The unpriced item is skipped and counted in the draft. Every displayed stock item has a positive credit price. | Shop | | |
+| 27m.2 | Generate a hoard with a scripted reply that repeats an offered item whose document is unavailable. | The unavailable item is counted once. The remaining items plus the Credstick match the hoard budget. | Treasure | | |
+| 27m.3 | With a preview on screen, generate again and cancel during **Reading prices**. Repeat in the other window. | The previous preview and its totals remain available. The window is ready for another attempt. | Shop, Treasure | | |

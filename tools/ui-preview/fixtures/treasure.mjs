@@ -75,6 +75,7 @@ const preview = (patch = {}) => {
     },
     level: 4,
     rows: items.map(({ credits, ...rest }) => rest),
+    canUndoRemove: false,
     hasItems: items.length > 0,
     count: items.length,
     leftover: leftover.toLocaleString(),
@@ -142,7 +143,7 @@ export default [
     app: "treasure",
     context: treasureContext({
       input: { prompt: PROMPT }, showEmptyState: false,
-      preview: preview({ rows: [] })
+      preview: preview({ canUndoRemove: true, rows: [] })
     })
   }
 ];

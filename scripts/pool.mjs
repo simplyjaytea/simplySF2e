@@ -10,6 +10,9 @@
  */
 export const ENCOUNTER_CONCURRENCY = 3;
 
+/** Most compendium document reads in flight for one Shop or Treasure run. */
+export const MARKET_DOCUMENT_CONCURRENCY = 4;
+
 /**
  * Encounter concurrency for the current provider. A local server (Ollama,
  * LM Studio) often answers one request at a time; queued requests would sit

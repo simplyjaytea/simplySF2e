@@ -113,7 +113,7 @@ export async function listProviderModels() {
  * Weapon Potency / Striking / Resilient documents. Fail closed: copy listed
  * names exactly, including a grade word when the catalog already has one. The model
  * answers with the short ID beside each name, so it never writes a name itself. */
-const GRADE_NAME_NOTE = `Answer with the ID listed beside each item; never write a name. A published name may already include a grade (Commercial, Tactical, Advanced, Superior, Elite, Ultimate, Paragon): that grade belongs to that item, so do not invent a grade suffix, and do not add a fundamental-rune prefix such as "+1 striking".`;
+const GRADE_NAME_NOTE = 'Copy item IDs as shown. A grade in the listed name is part of that item. Never add a grade or a rune prefix like "+1 striking".';
 
 /* How the GM's Treasure amount setting (Stingy/Standard/Generous — see
  * TREASURE_AMOUNT_MULTIPLIER in tables.mjs) should bend the item COUNT and
@@ -173,7 +173,19 @@ const ITEM_CATALOG_HEADING = "Available items (type and item level, then ID and 
 
 const GM_CONCEPT_PRIORITY = "The GM's explicit concept constraints override preset suggestions and default item/spell counts. If the GM requests no equipment, no loot, or no spellcasting, omit that category (use [] or null). For a minimal concept, use a small relevant selection and do not add filler. Spellcasting being allowed is permission, never a requirement. Equipment and loot are distinct holdings: do not repeat carried gear as extra loot unless the GM explicitly requests spares. Preserve these constraints when refining the draft.";
 
-function systemPrompt(amount) {
+function systemPrompt(amount, allowSpellcasting) {
+  const spellFields = allowSpellcasting ? `  "spellcasting": null | {
+    "tradition": "arcane"|"divine"|"occult"|"primal",
+    "dcScale": "extreme"|"high"|"moderate",
+    "spells": [ { "name": string, "rank": number } ], // draft real Starfinder 2e spells (${REMASTER_NOTE}); rank 0 = cantrip, max rank = ceil(level/2)
+    "keywords": string[] // 3-6 lowercase spell traits or purposes for the compendium search, e.g. fire, illusion, healing, control
+  },
+  "focusSpells": string[], // 1-3 exact published focus spell names if the creature genuinely uses focus magic; [] otherwise`
+    : `  "spellcasting": null,
+  "focusSpells": [],`;
+  const casterGuidance = allowSpellcasting
+    ? "\n- When spellcasting fits: high or extreme key ability for the tradition, low or moderate AC, HP and attack, DC one scale above attacks. Focus spells require spellcasting and are uncommon."
+    : "";
   return `You are an expert Starfinder 2e creature designer. You design creature CONCEPTS; choose only named scales, never numeric statistics — the module supplies values.
 
 ${GM_CONCEPT_PRIORITY}
@@ -227,13 +239,7 @@ JSON schema (all top-level keys required). Inside "senses", "strikes" and "speci
       "use": "at-will"|"limited"|null // area-blast only; null = at-will; "limited" when the creature must recharge it
     }
   ],
-  "spellcasting": null | {
-    "tradition": "arcane"|"divine"|"occult"|"primal",
-    "dcScale": "extreme"|"high"|"moderate",
-    "spells": [ { "name": string, "rank": number } ], // rank 0 = cantrip; real Starfinder 2e spell names as a first draft (${REMASTER_NOTE}; the final list is chosen from the compendium in a second step); max rank = ceil(level/2)
-    "keywords": string[] // 3-6 lowercase words for the KINDS of spells that fit, used to search the real spell list: traits ("fire", "mental", "illusion") and purposes ("healing", "control", "debuff")
-  },
-  "focusSpells": string[], // EXACT published Starfinder 2e focus spell names (they carry the "focus" trait), 1-3 names, ONLY when "spellcasting" is also set — [] otherwise; first draft, grounded against the real compendium afterward
+${spellFields}
   "feats": string[], // EXACT published Starfinder 2e feat names for creatures with class-like training (soldiers, operatives); [] for beasts, mindless creatures, and anything untrained; max 3. IMPORTANT: when a feat grants a distinct attack or Strike-based action, ALSO add a strike named after the feat to "strikes" — same weapon and damageType as the base strike it modifies, damageScale one step higher (extreme stays extreme), plus the feat's traits — and keep the feat in "feats" too.
   "equipment": string[], // 3-8 carried items as EXACT Starfinder 2e item names (${REMASTER_NOTE}): the weapons it wields, sensible consumables, and everyday adventuring gear; a first draft, the final gear is chosen from the compendium in a second step. NO coins or currency here — those belong only in "loot". Include armor only when the creature would plausibly wear it (skip beasts, oozes, mindless and naturally-armored creatures), roughly fitting its AC and level. At level 2+, consider ONE magic item appropriate to its level; copy a published graded name when one exists, and never invent fundamental-rune prefixes. [] for beasts and mindless creatures.
   "loot": [ { "name": string, "quantity": number } ], // ${lootGuide(amount)}
@@ -249,10 +255,7 @@ Design guidance (scale road maps):
 - Brute: low perception; moderate+ AC; high Fort, low Ref/Will; high HP; high attack & damage.
 - Sneak: high dex; low Fort, high Ref; high stealth; moderate HP.
 - Skirmisher: high Ref, fast speeds, moderate everything else.
-- Soldier: high AC, high Fort, high attack with moderate damage.
-- Spellcaster: casting tradition matching key ability at high or extreme; low-or-moderate AC, HP and attack; DC one scale above attacks.
-- Include spellcasting only when it truly fits the concept and the user allows it.
-- "focusSpells": only when the concept has spellcasting AND genuinely uses focus magic; leave [] otherwise. Uncommon, not the default.
+- Soldier: high AC, high Fort, high attack with moderate damage.${casterGuidance}
 - Use published bestiary glossary abilities wherever they fit, copying exact names. The module selects them from the compendium afterward and keeps their real working automation; where a glossary ability is published without numbers, the module fills its DC, damage, size and distance from the creature's level, so never write numbers for glossary abilities.
 - For a bespoke cone or line breath or blast, set template to area-blast and choose its enum fields; never write its numbers or mechanics. For a bespoke aura that affects creatures around the creature, set template to aura, kind to condition or damage, and choose its enum fields; never write its numbers or mechanics. For a bespoke attack-like ability against one creature (a venom spit, a mind spike, a crushing grip), set template to targeted, a cost other than passive, and a damageType, a condition or both. Other bespoke signature abilities remain short narrative-only descriptions with their cost. Use a published glossary aura instead when one fits.
 - Traits, languages, senses and speeds must follow Starfinder 2e conventions.`;
@@ -450,7 +453,7 @@ export async function generateConcept({ prompt, level, rarity, allowSpellcasting
 
   const { data, usage } = await requestJSON({
     task: AI_TASK.CREATURE_CONCEPT,
-    system: systemPrompt(amount),
+    system: systemPrompt(amount, allowSpellcasting),
     user: userPrompt,
     onProgress, signal
   });
@@ -832,9 +835,9 @@ export async function selectEquipment({ concept, candidates, onProgress, signal,
   const list = itemCatalog(candidates);
 
   const system = `${GM_SELECTION_PRIORITY}\n\nYou are selecting carried equipment for a Starfinder 2e creature. Choose ONLY IDs from the provided list. Respond with a single JSON object and nothing else:
-{ "equipment": [ { "id": string, "quantity": number } ] }
+{ "equipment": [ { "id": string, "quantity"?: number } ] }
 ${GRADE_NAME_NOTE}
-Pick the logical items the creature would carry: the weapons it wields (match its strikes), sensible consumables, and everyday adventuring gear it would plausibly use. Include armor only when the creature would plausibly wear it (skip beasts, oozes, mindless and naturally-armored creatures), and pick armor that roughly fits its role and level. Pick each DISTINCT item at most once — a smaller focused set is fine; never repeat an item or add filler to reach a count. NO coins or currency. "quantity" is usually 1; use 2-5 only for ammunition and stackable consumables.`;
+Pick weapons matching its strikes, useful consumables and plausible everyday gear. Choose armor fitting its role and level only if it would wear armor (skip beasts, oozes, mindless and naturally armored creatures). Pick distinct items, with no filler or currency. Omit quantity when it is 1; use 2-5 only for ammunition and stackable consumables.`;
 
   const user = [
     concept.gmPrompt ? `Original GM request: ${concept.gmPrompt}` : null,
@@ -898,9 +901,9 @@ export async function selectLoot({ concept, candidates, scrollCandidates = [], o
   const list = itemCatalog(candidates);
 
   const system = `${GM_SELECTION_PRIORITY}\n\nYou are selecting dropped loot for a Starfinder 2e creature. Choose ONLY IDs from the provided lists. Coins are module-built and retain their first-draft quantities automatically. A spell gem must use an offered spell ID and a rank no lower than that spell's base rank. Respond with a single JSON object and nothing else:
-{ "loot": [ { "id": string, "quantity": number }, { "gemSpellId": string, "rank": number, "quantity": number } ] }
+{ "loot": [ { "id": string, "quantity"?: number }, { "gemSpellId": string, "rank": number, "quantity"?: number } ] }
 ${GRADE_NAME_NOTE}
-Recreate the first-draft haul: replace each non-coin entry with the closest valid item or spell gem spell. Keep the draft's quantities. Drop an entry only when nothing available comes close.`;
+Recreate the first-draft haul with the closest valid item or spell gem for each non-coin entry. Keep the draft's quantities and omit quantity when it is 1. Drop an entry only if nothing available comes close.`;
 
   const user = [
     concept.gmPrompt ? `Original GM request: ${concept.gmPrompt}` : null,
@@ -1321,6 +1324,17 @@ const ITEM_KIND_GUIDES = {
   }
 };
 
+/** List common labels once while retaining each distinct option in the group. */
+function groupedForgeCatalog(entries, groupBy, label) {
+  const groups = new Map();
+  for (const entry of entries) {
+    const group = groupBy(entry);
+    if (!groups.has(group)) groups.set(group, new Set());
+    groups.get(group).add(label(entry));
+  }
+  return [...groups].map(([group, labels]) => `${group}: ${[...labels].join("; ")}`).join("\n");
+}
+
 /**
  * Ask the configured model for a wondrous magic item concept (item forge).
  * `availableKinds` MUST be the effect kinds rule-templates.mjs found real
@@ -1335,13 +1349,12 @@ export async function generateMagicItemConcept({ prompt, level, rarity, availabl
   const kinds = (availableKinds ?? []).filter((k) => ITEM_EFFECT_DOCS[k]);
   const effectDocs = kinds.map((k) => `    ${ITEM_EFFECT_DOCS[k]}`).join("\n");
   const activationDoc = itemActivationDoc();
-  const offeredEffects = [...new Set(effectCatalog.map((effect) => JSON.stringify({
-    kind: effect.kind,
+  const offeredEffects = groupedForgeCatalog(effectCatalog, (effect) => effect.kind, (effect) => JSON.stringify({
     ...(effect.statistic ? { statistic: effect.statistic } : {}),
     ...(effect.damageType ? { damageType: effect.damageType } : {}),
     ...(effect.type ? { type: effect.type } : {}),
     ...(effect.exemplar?.requiresInvestment ? { requiresInvestment: true } : {})
-  })))].join("; ") || "(none; use an activation without a self-buff if appropriate)";
+  })) || "(none; use an activation without a self-buff if appropriate)";
 
   const system = `You are an expert Starfinder 2e magic item designer. You design ${guide.noun} CONCEPTS; the final price is computed elsewhere from real compendium benchmarks.
 
@@ -1364,7 +1377,7 @@ ${effectDocs}
 
 DAMAGE_TYPE = "acid"|"bludgeoning"|"cold"|"electricity"|"fire"|"force"|"mental"|"piercing"|"poison"|"slashing"|"sonic"|"spirit"|"vitality"|"void"|"bleed".
 
-Only these exact passive effect kind/target combinations are available from published equipment at this level:
+Only these passive effect combinations are available. Each line starts with the "kind"; its entries list exact target fields. Include the kind in your reply:
 ${offeredEffects}
 Scale selects among those published rules; it never changes a rule's value, range, or acuity. Effects marked requiresInvestment require worn usage and retain the invested trait. If an effect is absent, omit it and do not promise it in the description.
 
@@ -1407,14 +1420,12 @@ export async function generateRunedItemConcept({
   potencyTiers = [], secondaryTiers = [], grades = [], onProgress, signal
 }) {
   const availableGrades = grades.length ? grades : ["commercial", "tactical", "advanced", "superior", "elite", "ultimate", "paragon"];
-  const baseList = baseCandidates.map((c) => {
-    const category = kind === "armor" && c.category ? `${c.category} armor, ` : "";
-    return c.level > 0 || category ? `${c.name} (${category}L${c.level})` : c.name;
-  }).join("; ");
-
-  const runeList = runeCandidates.length
-    ? runeCandidates.map((c) => `${c.name} (L${c.level})`).join("; ")
-    : "(none available at this level)";
+  const baseList = groupedForgeCatalog(baseCandidates, (candidate) => {
+    const category = kind === "armor" && candidate.category ? ` ${candidate.category} armor` : "";
+    return `L${candidate.level}${category}`;
+  }, (candidate) => candidate.name);
+  const runeList = groupedForgeCatalog(runeCandidates, (candidate) => `L${candidate.level}`,
+    (candidate) => candidate.name) || "(none available at this level)";
 
   const system = `You are an expert Starfinder 2e ${kind} designer. In Starfinder 2e, weapons and armor scale by equipment grade (commercial, tactical, advanced, superior, elite, ultimate, paragon) and can install upgrades/modules into upgrade slots.
 
@@ -1428,10 +1439,10 @@ JSON schema:
   "description": string // 2-4 sentences of evocative flavor: appearance, history, feel. Plain text.
 }
 
-Base ${kind}s available (name (item level)):
+Base ${kind}s by item level${kind === "armor" ? " and armor category" : ""}:
 ${baseList}
 
-Upgrades / modules available (name (level)):
+Upgrades / modules by item level:
 ${runeList}
 
 Design guidance:

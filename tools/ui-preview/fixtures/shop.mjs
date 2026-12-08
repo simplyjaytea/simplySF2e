@@ -79,6 +79,7 @@ const preview = (patch = {}) => ({
   level: 3,
   categories: ["weapons", "armor", "gear", "consumables"].map((slug) => `SIMPLYSF2E.Shop.Category${slug[0].toUpperCase()}${slug.slice(1)}`),
   rows: ROWS,
+  canUndoRemove: false,
   hasStock: true,
   count: ROWS.length,
   total: total.toLocaleString(),
@@ -132,7 +133,7 @@ export default [
     app: "shop",
     context: shopContext({
       input: { prompt: PROMPT }, showEmptyState: false,
-      preview: preview({ rows: [], hasStock: false, count: 0, total: "0" })
+      preview: preview({ canUndoRemove: true, rows: [], hasStock: false, count: 0, total: "0" })
     })
   }
 ];

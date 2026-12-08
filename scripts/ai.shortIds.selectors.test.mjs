@@ -63,13 +63,15 @@ try {
 
   // Loot: item ids L1.. and spell-gem spell ids continue the same counter.
   const spell = { id: candidateId({ packId: "sf2e.spells", _id: "fireball" }), ref: { packId: "sf2e.spells", _id: "fireball" }, name: "Fireball", rank: 3 };
-  replies.push({ loot: [{ id: "L2", quantity: 2 }, { id: items[0].id, quantity: 1 }, { gemSpellId: "L4", rank: 3, quantity: 1 }, { gemSpellId: spell.id, rank: 3, quantity: 1 }] });
+  replies.push({ loot: [{ id: "L2", quantity: 2 }, { id: items[0].id, quantity: 1 }, { gemSpellId: "L4", rank: 3 }, { gemSpellId: spell.id, rank: 3, quantity: 1 }] });
   const lootConcept = { name: "Raider", level: 5, rarity: "common", blurb: "", traits: [], loot: [{ name: "Spell Gem of Fireball (Rank 3)", quantity: 1 }], equipment: [] };
   const loot = await selectLoot({ concept: lootConcept, candidates: items, scrollCandidates: [spell], jevConfig: null });
   assert.doesNotMatch(bodyText(), opaque);
   assert.match(bodyText(), /L4 Fireball \(3\)/, "the spell-gem list continues the loot ids");
   assert.deepEqual(loot.loot.map((row) => row.name), ["Laser Pistol", "Spell Gem of Fireball (Rank 3)"],
     "L2 and the gem spell L4 resolve; the typed-back catalog id and gem id resolve nothing");
+  assert.deepEqual(loot.loot.map((row) => row.quantity), [2, 1],
+    "explicit quantities survive and an omitted gem quantity means one");
 
   // Ancestry, heritage, background, class: one encoder, ids C1...
   const lists = ["ancestry", "heritage", "background", "class"].map((kind) => [{

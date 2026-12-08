@@ -7,6 +7,8 @@ import { spawnSync } from "node:child_process";
 import vm from "node:vm";
 import * as windowParts from "./window-parts.mjs";
 import * as recentGenerations from "./recent-generations.mjs";
+import * as runHistory from "./run-history.mjs";
+import { lastRunTokenTotal } from "./tokens.mjs";
 import { readdirSync } from "node:fs";
 import { reviewUnresolvedChoices } from "./choice-set.mjs";
 import { normalizeSkillPriorities, skillPriorityOrder } from "./pc-skills.mjs";
@@ -38,6 +40,8 @@ class App {
   _beginProgress() { this.abort = new AbortController(); return this.abort.signal; }
   async _setStep() {}
   _recordTokens() {}
+  _runCostInfo() { return null; }
+  _formatRunCost() { return null; }
   _recordFailure() {}
   _canReportBug() { return false; }
   _buildTokenReport() { return null; }
@@ -49,6 +53,7 @@ class App {
   }
 }
 const context = vm.createContext({
+  performance,
   console: { log() {}, debug() {}, warn() {}, error() {} },
   game: {
     i18n: { localize: (key) => (/^SIMPLYSF2E\.Preview\.Slot(Ancestry|Class|General|Skill)$/.test(key) ? key.slice(23).toLowerCase() : key), format: (key, data) => {
@@ -74,6 +79,8 @@ const generatorContext = Object.assign({}, ...await Promise.all(readdirSync(new 
 const resolved = () => ({ ancestryDoc: { name: "Dwarf" }, classDoc: { name: "Fighter" },
   backgroundDoc: { name: "Warrior" }, featSlots: previewFeats.map(({ type, level, archetype }) => ({ type, level, archetype, candidates: [] })), feats: previewFeats, spells: [], equipment: [], loot: previewLoot });
 const mocks = {
+  ...runHistory,
+  lastRunTokenTotal,
   ...windowParts,
   progressView,
   // The context builders moved out of generator-app.mjs (T-P4): the real ones, so the previews still build.

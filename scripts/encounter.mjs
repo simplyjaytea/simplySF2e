@@ -32,6 +32,21 @@ export function encounterBudget(threat, partySize) {
   return Math.max(t.budget + (partySize - 4) * t.perPlayer, 0);
 }
 
+/** Classify the current roster using this party's budget thresholds. */
+export function encounterThreat(xp, partySize) {
+  if (xp <= 0) return "None";
+  if (xp > encounterBudget("extreme", partySize)) return "AboveExtreme";
+  const band = Object.keys(THREATS).reverse().find((key) => {
+    const budget = encounterBudget(key, partySize);
+    return budget > 0 && xp >= budget;
+  });
+  return band ? band[0].toUpperCase() + band.slice(1) : "BelowTrivial";
+}
+
+export function rosterXP(members) {
+  return members.reduce((sum, member) => sum + member.count * member.xpEach, 0);
+}
+
 /**
  * Compose an encounter to budget: one headline creature whose relative level
  * matches the threat, backed by lesser creatures until the budget is spent.

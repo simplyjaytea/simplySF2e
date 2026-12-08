@@ -1,6 +1,7 @@
 // The completion counts shown in the "created" panel and the recent-previews list.
 // Moved out of generator-app.mjs unchanged (T-P4): pure functions of their inputs.
 import { completionSummary } from "../completion.mjs";
+import { comparisonPair, highlightDifferences } from "../run-history.mjs";
 
 /** Localized, count-only view of a validated completion manifest. */
 export function completionContext(manifests) {
@@ -39,4 +40,43 @@ export function buildRecentContext(recent) {
         : game.i18n.format("SIMPLYSF2E.Recent.DetailNoLevel", { mode, time })
     };
   });
+}
+
+export function buildRunHistoryContext(runs, compareIds) {
+  if (!runs?.length) return null;
+  const describe = (entry) => ({
+    id: entry.id,
+    name: entry.name || game.i18n.localize("SIMPLYSF2E.Recent.Unnamed"),
+    model: entry.connection && entry.connection !== entry.model ? `${entry.model} · ${entry.connection}` : entry.model,
+    elapsed: game.i18n.format("SIMPLYSF2E.RunHistory.Elapsed", {
+      seconds: (entry.elapsedMs / 1000).toLocaleString([], { maximumFractionDigits: 1 })
+    }),
+    tokens: entry.tokens,
+    cost: entry.cost,
+    prompt: entry.recipe.input.prompt,
+    compareSelected: compareIds.includes(entry.id)
+  });
+  const pair = comparisonPair(runs, compareIds);
+  let comparison = null;
+  if (pair.length === 2) {
+    const [a, b] = pair;
+    const labels = {
+      Roster: "SIMPLYSF2E.RunHistory.Roster", Identity: "SIMPLYSF2E.RunHistory.Identity", Renames: "SIMPLYSF2E.RunHistory.Renames",
+      Abilities: "SIMPLYSF2E.Preview.Abilities", Spells: "SIMPLYSF2E.Preview.Spells", Feats: "SIMPLYSF2E.Preview.Feats",
+      Equipment: "SIMPLYSF2E.Preview.Equipment", Loot: "SIMPLYSF2E.Preview.Loot"
+    };
+    const display = (picks, against) => highlightDifferences(picks, against).map((pick) => ({
+      ...pick,
+      rankText: pick.rank === 0 ? game.i18n.localize("SIMPLYSF2E.RunHistory.Cantrip")
+        : pick.rank !== null ? game.i18n.format("SIMPLYSF2E.RunHistory.Rank", { rank: pick.rank }) : null
+    }));
+    const groups = Object.entries(labels).flatMap(([key, label]) => {
+      const left = a.picks[key] ?? [];
+      const right = b.picks[key] ?? [];
+      return left.length || right.length
+        ? [{ label, left: display(left, right), right: display(right, left) }] : [];
+    });
+    comparison = { left: describe(a), right: describe(b), samePrompt: a.recipe.input.prompt === b.recipe.input.prompt, groups };
+  }
+  return { runs: runs.map(describe), comparison };
 }

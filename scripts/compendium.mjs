@@ -89,9 +89,11 @@ export function priceToGp(price) {
 /**
  * Gp per unit of a document's price: a pack price (`price.per`, for example ten
  * arrows) is divided by its count, as v14-dev `Coins.fromPrice` does (coins.ts:144-145).
+ * An optional surcharge in gp applies to the whole pack before division.
  */
-export function unitPriceGp(doc) {
-  return priceToGp(doc?.system?.price?.value) / Math.max(1, Number(doc?.system?.price?.per) || 1);
+export function unitPriceGp(doc, surchargeGp = 0) {
+  const price = doc?.system?.price;
+  return (priceToGp(price?.value) + surchargeGp) / Math.max(1, Number(price?.per) || 1);
 }
 
 /* Ordered common < uncommon < rare < unique. Single source of truth for every
@@ -289,7 +291,7 @@ async function loadIndex(packId) {
       "name", "type", "system.slug", "system.level.value", "system.ancestry.uuid",
       "system.traits.value", "system.traits.traditions", "system.ritual",
       "system.category", "system.spell", "system.traits.rarity", "system.traits.otherTags", "system.prerequisites.value",
-      "system.group", "system.price.value"
+      "system.group", "system.price.value", "system.price.per"
     ]
   });
   return index.map((e) => ({ ...e, packId, normalized: normalize(e.name) }));
@@ -313,16 +315,15 @@ export function getEquipmentIndex(packId) {
 async function loadEquipmentIndex(packId) {
   const pack = game.packs.get(packId);
   if (!pack) return [];
-  let entries = [];
   try {
     const index = await pack.getIndex({
-      fields: ["name", "type", "system.level.value", "system.price.value", "system.usage.value", "system.traits.value", "system.category", "system.specific", "system.group"]
+      fields: ["name", "type", "system.level.value", "system.price.value", "system.price.per", "system.usage.value", "system.traits.value", "system.category", "system.specific", "system.group"]
     });
-    entries = [...index];
+    return [...index];
   } catch (err) {
-    console.warn(`simplysf2e | failed to index equipment pack "${packId}"`, err);
+    // Let sharedLoad evict the rejection instead of caching an empty catalog.
+    throw new Error(`Could not load equipment pack "${packId}".`, { cause: err });
   }
-  return entries;
 }
 
 /**
@@ -345,7 +346,7 @@ export function getAllEquipmentEntries() {
           name: entry.name,
           type: entry.type,
           level: entry.system?.level?.value ?? 0,
-          gp: priceToGp(entry.system?.price?.value),
+          gp: unitPriceGp(entry),
           usage: entry.system?.usage?.value ?? null,
           category: entry.system?.category ?? null,
           // Real weapon group ("projectile", "laser", ...); projectile-only upgrades check it.
@@ -447,6 +448,18 @@ export function isIssuedCandidate(ref, packIds = null) {
   return !Array.isArray(packIds) || packIds.includes(ref.packId);
 }
 
+/** Reissue a GM-saved local draft reference only from a current, enabled Item pack. */
+export async function reissueDraftCandidate(ref, category) {
+  const allowed = {
+    abilities: new Set(["action"]), spells: new Set(["spell"]), feats: new Set(["feat"]), equipment: EQUIPMENT_TYPES
+  }[category];
+  if (!allowed || !getPacksFor(category).includes(ref?.packId) || typeof ref?._id !== "string") return null;
+  const entry = await getIndexEntry(ref);
+  if (!allowed.has(entry?.type)) return null;
+  const doc = await getDocument(entry);
+  return doc?.type === entry.type ? candidateRecord(entry).ref : null;
+}
+
 /** Resolve only an exact, locally-issued candidate reference. */
 export async function getCandidateDocument(candidate, packIds = null) {
   const ref = candidate?.ref;
@@ -473,24 +486,34 @@ const normalizedKeywords = (keywords) => [...new Set(
     .filter((keyword) => keyword && !STOPWORDS.has(keyword))
 )];
 
-/* Exact names win, then name/trait matches. This is intentionally lexical:
- * candidate generation must stay deterministic and model-free. */
-function relevanceScore(candidate, keywords) {
-  if (!keywords.length) return 0;
-  const name = normalize(candidate.name);
-  const nameTokens = new Set(name.split(" ").filter(Boolean));
-  const traits = new Set(
-    (Array.isArray(candidate.traits) ? candidate.traits : []).map(normalize).filter(Boolean)
-  );
-  let score = 0;
-  for (const keyword of keywords) {
-    if (name === keyword) score += 10000;
-    else if (name.includes(keyword)) score += 1000;
-    if (traits.has(keyword) || (candidate.group && normalize(candidate.group) === keyword)) score += 800;
-    const tokens = keyword.split(" ").filter((token) => !STOPWORDS.has(token));
-    if (tokens.length && tokens.every((token) => nameTokens.has(token))) score += 400;
-  }
-  return score;
+/* Exact names win, then name/trait matches. Cache scores only for this
+ * selection so sorting and filtering reuse them with the same keywords. */
+function relevanceScorer(keywords) {
+  if (!keywords.length) return () => 0;
+  const terms = keywords.map((keyword) => ({
+    keyword,
+    tokens: keyword.split(" ").filter((token) => !STOPWORDS.has(token))
+  }));
+  const scores = new Map();
+  return (candidate) => {
+    const cached = scores.get(candidate);
+    if (cached !== undefined) return cached;
+    const name = normalize(candidate.name);
+    const nameTokens = new Set(name.split(" ").filter(Boolean));
+    const traits = new Set(
+      (Array.isArray(candidate.traits) ? candidate.traits : []).map(normalize).filter(Boolean)
+    );
+    const group = normalize(candidate.group);
+    let score = 0;
+    for (const { keyword, tokens } of terms) {
+      if (name === keyword) score += 10000;
+      else if (name.includes(keyword)) score += 1000;
+      if (traits.has(keyword) || group === keyword) score += 800;
+      if (tokens.length && tokens.every((token) => nameTokens.has(token))) score += 400;
+    }
+    scores.set(candidate, score);
+    return score;
+  };
 }
 
 function roundRobin(buckets, limit) {
@@ -523,6 +546,7 @@ function withPriority(buckets, priority, limit) {
 export function limitSpellCandidates(candidates, keywords = [], limit = SPELL_CANDIDATE_LIMIT, plannedPicks = null) {
   const list = Array.isArray(candidates) ? candidates : [];
   const kw = normalizedKeywords(keywords);
+  const score = relevanceScorer(kw);
   const exactNames = new Set(kw);
   const byRank = new Map();
   for (const candidate of list) {
@@ -535,9 +559,9 @@ export function limitSpellCandidates(candidates, keywords = [], limit = SPELL_CA
     // when an unusual caller supplies a very small override limit.
     .sort(([a], [b]) => b - a)
     .map(([, entries]) => {
-      const sorted = entries.sort((a, b) => relevanceScore(b, kw) - relevanceScore(a, kw)
+      const sorted = entries.sort((a, b) => score(b) - score(a)
         || a.name.localeCompare(b.name));
-      const matched = sorted.filter((candidate) => relevanceScore(candidate, kw) > 0);
+      const matched = sorted.filter((candidate) => score(candidate) > 0);
       // Same alphabetical-tail fix as equipment: sample no-match spells
       // across the whole rank, not only its A-to-M names.
       return [...matched, ...spreadOrder(sorted.slice(matched.length))].slice(0, SPELL_CANDIDATES_PER_RANK);
@@ -546,7 +570,7 @@ export function limitSpellCandidates(candidates, keywords = [], limit = SPELL_CA
     .filter((candidate) => exactNames.has(normalize(candidate.name)))
     .sort((a, b) => b.rank - a.rank || a.name.localeCompare(b.name));
   const matchedCount = kw.length
-    ? list.filter((candidate) => relevanceScore(candidate, kw) > 0).length
+    ? list.filter((candidate) => score(candidate) > 0).length
     : limit;
   // A PC needs enough distinct candidates to fill its base plan, especially
   // five cantrips. Exact first-draft names alone can starve other ranks.
@@ -558,7 +582,7 @@ export function limitSpellCandidates(candidates, keywords = [], limit = SPELL_CA
   // Lower-base spells can legally be learned heightened; cantrips cannot.
   const commonOptions = plannedPicks?.[10] > 0 ? list
     .filter((candidate) => candidate.rarity === "common" && candidate.rank > 0 && candidate.rank <= 10)
-    .sort((a, b) => relevanceScore(b, kw) - relevanceScore(a, kw)
+    .sort((a, b) => score(b) - score(a)
       || b.rank - a.rank || a.name.localeCompare(b.name))
     .slice(0, Math.min(SPELL_CANDIDATES_PER_RANK, plannedPicks[10])) : [];
   const priority = [...new Set([...commonOptions, ...reserved, ...exact])];
@@ -605,11 +629,11 @@ function spreadOrder(entries) {
  */
 const WEAPON_CATEGORY_RANK = { simple: 0, martial: 1, advanced: 2 };
 
-function weaponGroupRepresentatives(list, kw) {
+function weaponGroupRepresentatives(list, score) {
   // Plainest member first: best keyword match, then simple before martial
   // before advanced, lowest level, shortest name ("Knife" over "Dogslicer").
   const rank = (candidate) => [
-    -relevanceScore(candidate, kw), WEAPON_CATEGORY_RANK[candidate.category] ?? 3,
+    -score(candidate), WEAPON_CATEGORY_RANK[candidate.category] ?? 3,
     Number(candidate.level) || 0, candidate.name.length
   ];
   const better = (a, b) => {
@@ -631,6 +655,7 @@ export function limitEquipmentCandidates(candidates, keywords = [], limit = EQUI
   { weaponGroups = false } = {}) {
   const list = Array.isArray(candidates) ? candidates : [];
   const kw = normalizedKeywords(keywords);
+  const score = relevanceScorer(kw);
   const exactNames = new Set(kw);
   const maxLevel = list.reduce(
     (highest, candidate) => Math.max(highest, Number(candidate.level) || 0), 0
@@ -651,28 +676,28 @@ export function limitEquipmentCandidates(candidates, keywords = [], limit = EQUI
     for (const type of types) {
       const entries = grouped.get(`${type}\u0000${band}`);
       if (!entries?.length) continue;
-      const sorted = entries.sort((a, b) => relevanceScore(b, kw) - relevanceScore(a, kw)
+      const sorted = entries.sort((a, b) => score(b) - score(a)
         || b.level - a.level || a.name.localeCompare(b.name));
-      const matched = sorted.filter((candidate) => relevanceScore(candidate, kw) > 0);
+      const matched = sorted.filter((candidate) => score(candidate) > 0);
       buckets.push([...matched, ...spreadOrder(sorted.slice(matched.length))]);
     }
   }
   const exact = list
     .filter((candidate) => exactNames.has(normalize(candidate.name)))
-    .sort((a, b) => relevanceScore(b, kw) - relevanceScore(a, kw)
+    .sort((a, b) => score(b) - score(a)
       || b.level - a.level || a.name.localeCompare(b.name));
   const matchedCount = kw.length
-    ? list.filter((candidate) => relevanceScore(candidate, kw) > 0).length
+    ? list.filter((candidate) => score(candidate) > 0).length
     : limit;
   const target = kw.length
     ? Math.min(limit, Math.max(EQUIPMENT_CANDIDATE_FLOOR, matchedCount))
     : limit;
   const exactSet = new Set(exact);
-  const reps = weaponGroups ? weaponGroupRepresentatives(list, kw) : [];
+  const reps = weaponGroups ? weaponGroupRepresentatives(list, score) : [];
   const priority = [...new Set([...exact, ...reps])];
   // Group representatives get their own room on top of the keyword target,
   // so they never push a keyword-matched item out of the catalog.
-  const extra = reps.filter((candidate) => !exactSet.has(candidate) && relevanceScore(candidate, kw) === 0).length;
+  const extra = reps.filter((candidate) => !exactSet.has(candidate) && score(candidate) === 0).length;
   return withPriority(buckets, priority, Math.min(limit, Math.max(target + extra, priority.length)))
     .sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));
 }
@@ -1055,8 +1080,8 @@ export async function getAbilityCandidates(keywords = [], { signal } = {}) {
       actionType: entry.system?.actionType?.value ?? "passive"
     }));
   });
-  const words = normalizedKeywords(keywords);
-  const ranked = candidates.slice().sort((a, b) => relevanceScore(b, words) - relevanceScore(a, words)
+  const score = relevanceScorer(normalizedKeywords(keywords));
+  const ranked = candidates.sort((a, b) => score(b) - score(a)
     || a.name.localeCompare(b.name));
   return ranked.slice(0, ABILITY_CANDIDATE_LIMIT);
 }

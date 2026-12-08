@@ -8,7 +8,7 @@ import {
 import { signed } from "../../../scripts/text.mjs";
 import { briefFoldContext } from "../../../scripts/window-parts.mjs";
 import { unmatchedRows } from "../../../scripts/generator-context/rows.mjs";
-import { THREATS } from "../../../scripts/encounter.mjs";
+import { creatureXP, encounterThreat, THREATS } from "../../../scripts/encounter.mjs";
 import { TREASURE_AMOUNT_MULTIPLIER } from "../../../scripts/tables.mjs";
 import { expectedSheetStats, checkStats, describeStatCheck } from "../../../scripts/stat-check.mjs";
 
@@ -34,6 +34,11 @@ const RECENT = [
   { id: "recent-3", mode: "reskin", icon: "fa-masks-theater", name: "Captain Voss of the Derelict", detail: "Reskin · Level 8 · 14:05" },
   { id: "recent-2", mode: "npc", icon: "fa-id-badge", name: "Station Quartermaster Ilyra Benthos-Varn of the Outer Ring Docks", detail: "NPC · Level 2 · 13:58" },
   { id: "recent-1", mode: "monster", icon: "fa-dna", name: "Rift-Scarred Vanguard", detail: "Monster · Level 4 · 13:41" }
+];
+
+const RUNS = [
+  { id: "run-2", name: "Vanguard of the Fractured Lattice", model: "Second model", elapsed: "7.3 s", tokens: "3,150 tokens", cost: "Cost $0.0052", prompt: "A rift warden who patrols an abandoned space station.", compareSelected: true },
+  { id: "run-1", name: "Rift-Scarred Vanguard", model: "First model", elapsed: "9.4 s", tokens: "3,900 tokens", cost: null, prompt: "A rift warden who patrols an abandoned space station.", compareSelected: true }
 ];
 
 /** GeneratorApp #statCheckContext() output (still in generator-app.mjs), built with the module's own stat check. */
@@ -102,7 +107,11 @@ export function generatorContext(mode, patch = {}) {
     multiclassPicker: null,
     characterReview: null,
     created: null,
+    placing: false,
     recent: null,
+    monsterDrafts: [],
+    canSaveMonsterDraft: false,
+    runHistory: null,
     showEmptyState: true,
     ...rest
   };
@@ -147,7 +156,11 @@ function creaturePreview(c, { abilities = [], spells = [], feats = [], equipment
     speeds: c.speeds.map((s) => `${s.type} ${s.value} ft.`).join(", "),
     senses: c.senses.map((s) => [s.type, s.acuity, s.range ? `${s.range} ft.` : null].filter(Boolean).join(" ")).join(", "),
     languages: c.languages.join(", "),
-    abilities, spells, feats, equipment, loot,
+    abilities, spells, feats,
+    equipment: equipment.map((row) => ({ pinKey: null, ...row })),
+    loot: loot.map((row) => ({ pinKey: null, ...row })),
+    rerollEquipment: equipment.some((row) => row.pinKey && !row.pinned),
+    allLootPinned: false,
     unmatched: unmatchedRows({ spells, feats, equipment, loot }),
     matchSummary: total ? { matched, total, text: localize("SIMPLYSF2E.Preview.MatchSummary", { matched, total }) } : null,
     iwr: {
@@ -167,8 +180,12 @@ const RICH = {
   ],
   spells: [spell("Force Barrage", 1), spell("Mystic Armor", 1, false)],
   feats: [named("Sudden Charge"), named("Lattice Reflex", false)],
-  equipment: [named("Tactical Plate Armor ×1"), named("Plasma Rifle (commercial)", false)],
-  loot: [named("Credstick (120 credits)"), named("Scroll of Mage Armor (Rank 1)")]
+  equipment: [
+    { ...named("Tactical Plate Armor"), index: 0, pinKey: "armor", pinned: true },
+    { ...named("Laser Pistol"), index: 1, pinKey: "pistol", pinned: false },
+    named("Plasma Rifle (commercial)", false)
+  ],
+  loot: [named("Credstick (120 credits)"), { ...named("Spell Gem of Mage Armor (Rank 1)"), index: 1, pinKey: "spell-gem", pinned: false }]
 };
 
 /** Multiclass picker shown only with Free Archetype on: None, Let the AI decide, then each supported class. */
@@ -339,7 +356,7 @@ export default [
     const mk = (over, level) => concept(over, { level });
     const members = [
       { count: 1, role: "boss", concept: mk({ name: "Warden Ixtl, Keeper of the Seventh Lattice", level: 6, spellcasting: { tradition: "arcane", dcScale: "high", attackScale: "high" }, strikes: [{ name: "Gravity Maul", type: "melee", attackScale: "high", damageScale: "high", damageType: "bludgeoning", traits: [] }] }, 6), blurb: "A rift warden." },
-      { count: 3, role: "minion", concept: mk({ name: "Weak Scrap Drone", level: -1, adjustment: "weak", perceptionScale: "terrible", saveScales: { fortitude: "terrible", reflex: "terrible", will: "terrible" }, strikes: [{ name: "Claw", type: "melee", attackScale: "low", damageScale: "low", damageType: "slashing", traits: [] }] }, -1), blurb: "Scrap with opinions." },
+      { count: 5, role: "minion", concept: mk({ name: "Weak Scrap Drone", level: -1, adjustment: "weak", perceptionScale: "terrible", saveScales: { fortitude: "terrible", reflex: "terrible", will: "terrible" }, strikes: [{ name: "Claw", type: "melee", attackScale: "low", damageScale: "low", damageType: "slashing", traits: [] }] }, -1), blurb: "Scrap with opinions." },
       { count: 0, role: "minion", concept: mk({ name: "Skipped Medic", level: 3 }, 3), blurb: "" }
     ];
     const rows = members.map((member, index) => {
@@ -347,6 +364,7 @@ export default [
       const strike = stats.strikes[0];
       return {
         index, count: member.count, skipped: member.count === 0,
+        maxCount: member.count === 8, elite: false, weak: member.concept.adjustment === "weak", xpEach: creatureXP(stats.level, 4),
         role: `SIMPLYSF2E.Role.${cap(member.role)}`,
         name: member.concept.name, level: stats.level, blurb: member.blurb,
         // Contract (docs/ui-contract.md, item 9): buildEncounterPreviewContext() (encounter-preview.mjs)
@@ -359,17 +377,21 @@ export default [
         }
       };
     });
-    const preview = (id, rowList, allSkipped) => ({
-      id,
-      app: "generator",
-      context: generatorContext("encounter", {
-        input: { level: 4 }, showEmptyState: false, tokenReport: TOKEN_REPORT,
-        encounterPreview: {
-          name: "Ambush at the Failing Lattice", budget: "120", spent: allSkipped ? "0" : "135", overBudget: !allSkipped, allSkipped,
-          treasureBudget: "2,800", treasureSpent: allSkipped ? "0" : "1,200", treasureOverBudget: false, members: rowList
-        }
-      })
-    });
+    const preview = (id, rowList, allSkipped) => {
+      const spent = rowList.reduce((sum, row) => sum + row.count * row.xpEach, 0);
+      return {
+        id,
+        app: "generator",
+        context: generatorContext("encounter", {
+          input: { level: 4 }, showEmptyState: false, tokenReport: TOKEN_REPORT,
+          encounterPreview: {
+            name: "Ambush at the Failing Lattice", budget: "120", spent: String(spent), overBudget: spent > 120, allSkipped,
+            threat: `SIMPLYSF2E.Threat.${encounterThreat(spent, 4)}`,
+            treasureBudget: "2,800", treasureSpent: allSkipped ? "0" : "1,200", treasureOverBudget: false, members: rowList
+          }
+        })
+      };
+    };
     return [
       preview("generator-encounter-preview", rows, false),
       // Every member skipped: Create All is disabled (T-BUG-GEN, docs/ui-contract.md).
@@ -469,6 +491,27 @@ export default [
     app: "generator",
     context: generatorContext("character", { input: { level: 3 }, recent: RECENT })
   },
+  {
+    id: "generator-run-comparison",
+    app: "generator",
+    context: generatorContext("npc", {
+      runHistory: {
+        runs: RUNS,
+        comparison: {
+          left: RUNS[1], right: RUNS[0], samePrompt: true,
+          groups: [{
+            label: "SIMPLYSF2E.Preview.Equipment",
+            left: [{ name: "Laser Pistol", quantity: 1, rankText: null, changed: true }],
+            right: [{ name: "Tactical Plate Armor", quantity: 1, rankText: null, changed: true }]
+          }, {
+            label: "SIMPLYSF2E.Preview.Spells",
+            left: [{ name: "Force Barrage", quantity: 1, rankText: "Rank 1", changed: false }],
+            right: [{ name: "Force Barrage", quantity: 1, rankText: "Rank 1", changed: false }]
+          }]
+        }
+      }
+    })
+  },
   (() => {
     const c = concept({ specialAbilities: [] });
     return {
@@ -476,7 +519,8 @@ export default [
       app: "generator",
       context: generatorContext("monster", {
         input: { level: 4 }, showEmptyState: false, tokenReport: TOKEN_REPORT,
-        preview: creaturePreview(c, RICH), recent: RECENT.slice(0, 2)
+        preview: creaturePreview(c, RICH), recent: RECENT.slice(0, 2),
+        canSaveMonsterDraft: true, monsterDrafts: [{ id: 'test-draft', name: 'Dockside ambush' }]
       })
     };
   })(),
@@ -486,8 +530,9 @@ export default [
     context: generatorContext("monster", {
       showEmptyState: false, tokenReport: TOKEN_REPORT,
       created: {
+        placed: false,
         inFolder: false,
-        name: "Rift-Scarred Vanguard", actorId: "x1", count: 1,
+        name: "Rift-Scarred Vanguard", actorId: "x1", count: 1, placementIds: ["x1"],
         grounding: { total: 9, rows: [{ text: "6 from the compendium" }, { text: "2 built by the module" }, { text: "1 narrative only" }] },
         statCheck: statCheck([["Rift-Scarred Vanguard", concept({ level: 4 })]])
       }
@@ -499,8 +544,9 @@ export default [
     context: generatorContext("encounter", {
       showEmptyState: false, tokenReport: TOKEN_REPORT,
       created: {
+        placed: false,
         inFolder: true,
-        name: "Ambush at the Failing Lattice", actorId: "x1", count: 3,
+        name: "Ambush at the Failing Lattice", actorId: "x1", count: 3, placementIds: ["x1", "x2", "x3"],
         grounding: { total: 18, rows: [{ text: "15 from the compendium" }, { text: "3 built by the module" }] },
         statCheck: (() => {
           const boss = concept({ level: 6 });
@@ -520,6 +566,7 @@ export default [
     context: generatorContext("monster", {
       showEmptyState: false, tokenReport: null,
       created: {
+        placed: false, placementIds: [],
         inFolder: false, name: "Rift-Scarred Vanguard", actorId: "x1", count: 1,
         grounding: { total: 0, rows: [] },
         statCheck: { creatures: [], problems: 0, total: 0, failed: localize("SIMPLYSF2E.StatCheck.Failed") }

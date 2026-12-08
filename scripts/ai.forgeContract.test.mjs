@@ -27,22 +27,37 @@ globalThis.fetch = async (_url, options) => {
 const { generateMagicItemConcept, generateRunedItemConcept } = await import("./ai.mjs");
 await generateMagicItemConcept({
   prompt: "Quiet charm", level: 3, rarity: "common", usageOptions: ["worn"],
-  availableKinds: ["itemBonus"], effectCatalog: [{ kind: "itemBonus", statistic: "stealth", value: 1 }]
+  availableKinds: ["itemBonus", "resistance"], effectCatalog: [
+    { kind: "itemBonus", statistic: "stealth", value: 1 },
+    { kind: "itemBonus", statistic: "stealth", value: 2 },
+    { kind: "itemBonus", statistic: "stealth", exemplar: { requiresInvestment: true } },
+    { kind: "resistance", damageType: "fire" }
+  ]
 });
 const magicPrompt = requests[0].messages[0].content;
 assert.match(magicPrompt, /"scale": "low"\|"moderate"\|"high"/);
-assert.match(magicPrompt, /"kind":"itemBonus","statistic":"stealth"/);
+assert.match(magicPrompt, /^itemBonus: \{"statistic":"stealth"\}; \{"statistic":"stealth","requiresInvestment":true\}$/m,
+  "the target is deduplicated while investment requirements stay distinct");
+assert.match(magicPrompt, /^resistance: \{"damageType":"fire"\}$/m);
 assert.match(magicPrompt, /"actionCost": "single"/);
 assert.match(magicPrompt, /"bulk": "negligible"/);
 assert.doesNotMatch(magicPrompt, /"(?:level|value|range|dc|durationRounds|durationMinutes)":\s*number/);
 assert.doesNotMatch(magicPrompt, /"(?:damageDice|healDice)":/);
 await generateRunedItemConcept({
-  prompt: "Quiet blade", level: 12, rarity: "common", kind: "weapon",
-  baseCandidates: [{ name: "Longsword", level: 0 }], runeCandidates: [],
+  prompt: "Quiet armor", level: 12, rarity: "common", kind: "armor",
+  baseCandidates: [
+    { name: "Armor A (Commercial)", level: 1, category: "light" },
+    { name: "Armor B", level: 1, category: "heavy" },
+    { name: "Armor C", level: 1, category: "light" }
+  ],
+  runeCandidates: [{ name: "Upgrade A", level: 3 }, { name: "Upgrade B", level: 3 }],
   grades: ["commercial", "tactical", "advanced", "superior", "elite"]
 });
 const runedPrompt = requests[1].messages[0].content;
 assert.match(runedPrompt, /commercial, tactical, advanced, superior, elite/);
+assert.match(runedPrompt, /^L1 light armor: Armor A \(Commercial\); Armor C$/m);
+assert.match(runedPrompt, /^L1 heavy armor: Armor B$/m);
+assert.match(runedPrompt, /^L3: Upgrade A; Upgrade B$/m);
 assert.doesNotMatch(runedPrompt, /"(?:grade|level)":\s*number/);
 assert.equal(requests.length, 2, "both forge schemas work through the normal bounded request path");
 assert.match(taskResponseProblem(AI_TASK.RUNED_ITEM_CONCEPT, {
