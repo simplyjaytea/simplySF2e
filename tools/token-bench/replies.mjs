@@ -190,7 +190,9 @@ export function classify(system) {
     [/design shops/, "shop concept"],
     [/stock a Starfinder 2e shop/, "shop stock"],
     [/describe treasure hoards/, "treasure concept"],
-    [/fill a Starfinder 2e treasure hoard/, "treasure picks"]
+    [/fill a Starfinder 2e treasure hoard/, "treasure picks"],
+    [/expert Starfinder 2e magic item designer/, "wondrous item draft"],
+    [/expert Starfinder 2e (weapon|armor) designer/, "graded item draft"]
   ];
   return rules.find(([pattern]) => pattern.test(system))?.[1] ?? "other";
 }
@@ -231,6 +233,7 @@ function shapeConcept(concept, system) {
 }
 
 function reply(system, user) {
+  const oneItem = (id) => /"quantity"\?: number/.test(system) ? { id } : { id, quantity: 1 };
   switch (classify(system)) {
     case "creature concept":
       return shapeConcept(has(user, /\[caster\]/) ? CASTER : has(user, /\[beast\]/) ? BEAST : MARTIAL, system);
@@ -255,9 +258,9 @@ function reply(system, user) {
       return { spells, focusSpellIds: [] };
     }
     case "equipment selection":
-      return { equipment: spread(idsIn(after(user, "Available items")), 6).map((id) => ({ id, quantity: 1 })) };
+      return { equipment: spread(idsIn(after(user, "Available items")), 6).map(oneItem) };
     case "loot selection":
-      return { loot: spread(idsIn(after(user, "Available items")), 4).map((id) => ({ id, quantity: 1 })) };
+      return { loot: spread(idsIn(after(user, "Available items")), 4).map(oneItem) };
     case "creature feat selection":
       return { featIds: idsIn(after(user, "Feat catalog")).slice(0, 1) };
     case "ability selection":

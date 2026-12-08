@@ -1169,3 +1169,14 @@ The AI requests are shorter and the replies are asked for as one-line JSON. Offl
 | 24e.1 | Edit a consumable to quantity 7, then swap it for a different priced consumable. | The preview updates the unit price and stock total. The created merchant holds exactly seven copies of the new item at its published price. | Shop | | |
 | 24e.2 | Remove the last remaining row, then use **Undo remove**. | The original row and quantity return and Create is available again. | Shop | | |
 | 24e.3 | Start editing a row, then cancel. Start a new generation and cancel that too. | The accepted preview and its undo remain available. | Shop | | |
+
+## 24f. Undo a treasure removal
+
+| ID | Step | Expected | Where | Result | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 24f.1 | Remove a priced item, record the Credstick amount, then click **Undo remove**. | The row returns to its original position. The restored value comes out of the Credstick and the budget is unchanged. | Treasure | | |
+| 24f.2 | Remove the final row and undo, then create the hoard. | The actor contains the restored item and the Credstick shown in the preview. | Treasure | | |
+| 24f.3 | Run a new generation after removing a row. | Cancel or failure keeps Undo for the previous preview. After success the new preview has an empty undo. | Treasure | | |
+
+| 23t.11 | Generate a creature with spellcasting off. Ask for only a fire breath. | The preview has no spells. If the draft contains only the built-in breath template, there is no ability-selection request in Token usage. The breath still rolls from the created sheet. | Generator | | |
+| 23t.12 | Forge high-level armor and a wondrous item on the configured provider. | The chosen armor, grade and upgrades come from the offered catalog. The wondrous item's passive effects match published examples and still follow their investment requirements. | Item Forge | | |

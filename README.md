@@ -273,6 +273,8 @@ Set **Party level** (1–20) and **Party size**, or press **Use my party** to fi
 
 The budget is a number from the *Starfinder GM Core* Treasure by Level table, shown in credits; the AI never sets it. For example, at level 4 one encounter is 680 credits and a whole level is 8,500. Party size is only used for the "about N credits each" line; it does not change the budget, because the table is already per party. The AI themes the hoard and picks real items from your equipment compendium (party level or lower, no rarer than your setting). Items are added in the AI's order while they fit the budget, one of each, at their published prices. Whatever is left becomes a **Credits** row. Remove a row with its **×** and its price goes back into Credits. **Generate another hoard** runs it again and keeps the current hoard if the new run fails or is cancelled.
 
+**Undo remove** restores the last removed item and subtracts its value from the Credstick, preserving the hoard budget.
+
 **Create hoard** makes a loot actor in Loot mode, filed under SimplySF2e > Treasure, holding exact compendium copies of the items plus a Credstick with the leftover credits.
 
 ## Credits and UPB

@@ -42,6 +42,7 @@ export class TreasureApp extends SpfApp {
       createTreasure: TreasureApp.#onCreateTreasure,
       discard: TreasureApp.#onDiscard,
       removeItem: TreasureApp.#onRemoveItem,
+      undoRemove: TreasureApp.#onUndoRemove,
       useParty: TreasureApp.#onUseParty,
       authorizeApiKey: TreasureApp.#onAuthorizeApiKey,
       configureProvider: TreasureApp.#onConfigureProvider,
@@ -69,6 +70,7 @@ export class TreasureApp extends SpfApp {
   #concept = null;
   /** Item rows: {key, name, type, level, rarity, credits, quantity, itemData}. */
   #items = [];
+  #removed = null;
   /** Level, party size and budget the hoard was filled at (the form may change after). */
   #level = null;
   #partySize = null;
@@ -153,7 +155,8 @@ export class TreasureApp extends SpfApp {
       each: creditsEach(this.#budget, this.#partySize).toLocaleString(),
       partySize: this.#partySize,
       amount: this.#amount,
-      dropped: this.#dropped
+      dropped: this.#dropped,
+      canUndoRemove: Boolean(this.#removed)
     };
   }
 
@@ -336,6 +339,7 @@ export class TreasureApp extends SpfApp {
       if (!rows.length) throw new Error(game.i18n.localize("SIMPLYSF2E.Treasure.NoItems"));
       this.#concept = concept;
       this.#items = rows;
+      this.#removed = null;
       this.#level = level;
       this.#partySize = partySize;
       this.#budget = budget;
@@ -357,9 +361,21 @@ export class TreasureApp extends SpfApp {
 
   static async #onRemoveItem(_event, target) {
     if (this.#busy) return;
-    const key = target?.dataset?.key;
+    const index = this.#items.findIndex((row) => row.key === target?.dataset?.key);
+    if (index < 0) return;
     this.#readForm();
-    this.#items = this.#items.filter((row) => row.key !== key);
+    const [row] = this.#items.splice(index, 1);
+    this.#removed = { row, index };
+    await this.render({ parts: ["result"] });
+  }
+
+  static async #onUndoRemove() {
+    if (this.#busy || !this.#removed) return;
+    this.#readForm();
+    const { row, index } = this.#removed;
+    this.#items.splice(index, 0, row);
+    this.#removed = null;
+    // Preview and Create both derive the Credstick amount from the restored rows.
     await this.render({ parts: ["result"] });
   }
 
@@ -442,6 +458,7 @@ export class TreasureApp extends SpfApp {
   #clearPreview() {
     this.#concept = null;
     this.#items = [];
+    this.#removed = null;
     this.#level = null;
     this.#partySize = null;
     this.#budget = 0;

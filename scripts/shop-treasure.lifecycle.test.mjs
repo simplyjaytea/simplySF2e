@@ -8,6 +8,7 @@ import { priceToGp as realPriceToGp, unitPriceGp as realUnitPriceGp } from "./co
 import { gpToCredits as realGpToCredits } from "./currency.mjs";
 import { shopStockValue as realShopStockValue, withinShopRarity as realWithinShopRarity } from "./shop.mjs";
 import { esc as realEsc } from "./text.mjs";
+import { hoardLeftover as realHoardLeftover } from "./treasure.mjs";
 
 if (!vm.SourceTextModule) {
   const run = spawnSync(process.execPath, ["--experimental-vm-modules", import.meta.filename], { stdio: "inherit" });
@@ -33,6 +34,7 @@ let dialogContent = "";
 const ALT = { id: "alternate", ref: { packId: "sf2e.equipment", _id: "alt" }, name: "Medical <Kit>", type: "equipment", level: 1, rarity: "common" };
 const ALT_DOC = { name: ALT.name, type: ALT.type, system: { level: { value: 1 }, price: { value: { sp: 500 }, per: 10 } } };
 let alternateDoc = ALT_DOC;
+let lastHoardItems = [];
 const context = vm.createContext({
   console: { log() {}, debug() {}, warn() {}, error() {} },
   game: { i18n: { localize: (key) => key, format: (key, data) => (data ? `${key}:${JSON.stringify(data)}` : key) }, packs: { get: () => ({}) } },
@@ -117,10 +119,10 @@ const mocks = {
     lastHoard = { priced, budget };
     return { items: priced, unknown: [], overBudget: [], unpriced: [] };
   },
-  hoardLeftover: () => 0,
-  splitCurrency: () => [],
-  assembleCurrency: () => null,
-  treasureActorData: () => ({ name: "Hoard", type: "npc" })
+  hoardLeftover: realHoardLeftover,
+  splitCurrency: (credits) => credits ? [credits] : [],
+  assembleCurrency: (_denomination, credits) => ({ name: "Credstick", credits }),
+  treasureActorData: (_concept, _level, items) => { lastHoardItems = items; return { name: "Hoard", type: "npc" }; }
 };
 const names = (source) => [...source.matchAll(/import\s*\{([^}]+)\}\s*from\s*"([^"]+)"/g)];
 async function load(file) {
@@ -304,5 +306,38 @@ hoardBudget = 680;
   dialogChoice = null;
   await actions.editStock.call(app, null, { dataset: { key: CANDIDATE.id } });
   assert.equal((await app._prepareContext()).preview.rows[0].name, DOC.name);
+  showEditChoice = false;
+}
+
+// Undo runs through both the preview and the real creation handler.
+{
+  const actions = TreasureApp.DEFAULT_OPTIONS.actions;
+  const app = instance(TreasureApp, hoardControls);
+  currentDoc = packAmmo;
+  hoardBudget = 680;
+  await actions.generate.call(app);
+  const before = (await app._prepareContext()).preview;
+  assert.equal(before.leftover, "180");
+  await actions.removeItem.call(app, null, { dataset: { key: CANDIDATE.id } });
+  const removed = (await app._prepareContext()).preview;
+  assert.equal(removed.leftover, "680");
+  assert.equal(removed.canUndoRemove, true);
+  beginFailure = new Error("preview preserved");
+  await actions.generate.call(app);
+  assert.equal((await app._prepareContext()).preview.canUndoRemove, true, "failed generation keeps undo");
+  await actions.undoRemove.call(app);
+  const restored = (await app._prepareContext()).preview;
+  assert.equal(restored.canUndoRemove, false);
+  assert.equal(restored.rows[0].key, before.rows[0].key);
+  assert.equal(restored.budget, before.budget);
+  assert.equal(restored.leftover, before.leftover);
+  await actions.createTreasure.call(app);
+  assert.equal(lastHoardItems[0].system.quantity, 1, "the restored item keeps its quantity");
+  assert.equal(lastHoardItems[1].credits, 180);
+
+  await actions.generate.call(app);
+  await actions.removeItem.call(app, null, { dataset: { key: CANDIDATE.id } });
+  await actions.generate.call(app);
+  assert.equal((await app._prepareContext()).preview.canUndoRemove, false, "new successful generation clears undo");
 }
 console.log("shop-treasure.lifecycle.test.mjs: survivor report, progress-start recovery, escaped names and unit pricing passed");

@@ -46,6 +46,10 @@ try {
   const creatureSystem = system();
   assert.ok(creatureSystem.endsWith(COMPACT_JSON_NOTE), "the one-line note closes the system prompt, after the stable schema text");
   assert.equal(creatureSystem.split(COMPACT_JSON_NOTE).length, 2, "the note appears once");
+  await generateConcept({ prompt: "a courier", level: 4, rarity: "common", allowSpellcasting: false });
+  assert.match(system(), /"spellcasting": null,\n {2}"focusSpells": \[\],/);
+  assert.doesNotMatch(system(), /"dcScale"|"keywords": string\[\]/,
+    "non-caster prompts still require the empty fields and skip the unused casting schema");
   reply = { ok: true };
   await testProviderConnection();
   assert.ok(!system().includes(COMPACT_JSON_NOTE), "the connection test is not a JSON task and keeps its own prompt");

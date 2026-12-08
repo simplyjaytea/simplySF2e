@@ -99,6 +99,11 @@
       <button type="button" class="spf-primary" data-action="createTreasure" {{#if busy}}disabled{{/if}}{{#unless preview.hasItems}}{{#unless preview.hasLeftover}} disabled{{/unless}}{{/unless}}>
         <i aria-hidden="true" class="fa-solid fa-gem"></i> {{localize "SIMPLYSF2E.Treasure.Create"}}
       </button>
+      {{#if preview.canUndoRemove}}
+      <button type="button" class="spf-secondary" data-action="undoRemove" {{#if busy}}disabled{{/if}}>
+        <i aria-hidden="true" class="fa-solid fa-rotate-left"></i> {{localize "SIMPLYSF2E.Treasure.UndoRemove"}}
+      </button>
+      {{/if}}
       <button type="button" class="spf-danger" data-action="discard" {{#if busy}}disabled{{/if}}>
         <i aria-hidden="true" class="fa-solid fa-trash"></i> {{localize "SIMPLYSF2E.Generator.Discard"}}
       </button>

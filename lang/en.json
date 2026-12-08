@@ -224,6 +224,17 @@
       "Disable": "Don't show for updates",
       "Earlier": "Earlier changes ({count})",
       "Note": {
+        "ShorterRequests": {
+          "Title": "Shorter requests for creature and item generation",
+          "B1": "Item Forge sends shorter lists with the same available equipment and effects.",
+          "B2": "Creature requests skip spell details when spellcasting is turned off.",
+          "B3": "The Generator skips the ability catalog when it builds every ability itself."
+        },
+        "TreasureUndo": {
+          "Title": "Undo a treasure removal",
+          "B1": "Restore the last removed treasure item to its original place.",
+          "B2": "The hoard budget stays fixed and the Credstick updates automatically."
+        },
         "ShopStockEditing": {
           "Title": "Edit shop stock",
           "B1": "Change quantities or swap a stock item before creating the merchant.",
@@ -1283,7 +1294,8 @@
       "Dropped": "Picks left out because they were not offered, had no price, or did not fit the budget: {count}.",
       "Create": "Create hoard",
       "Created": "Created hoard {name}.",
-      "RollbackSurvivor": "Hoard \"{name}\" still exists. The draft was discarded to prevent a duplicate; remove it manually before trying again."
+      "RollbackSurvivor": "Hoard \"{name}\" still exists. The draft was discarded to prevent a duplicate; remove it manually before trying again.",
+      "UndoRemove": "Undo remove"
     },
     "StatCheck": {
       "Heading": "Stat check",

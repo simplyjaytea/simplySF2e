@@ -171,6 +171,10 @@ export async function refineCreatureAbilities(concept, ctxIn) {
   const templates = draft.filter((ability) => isModuleTemplate(ability));
   const plain = draft.filter((ability) => !isModuleTemplate(ability));
   const budget = Math.max(0, 6 - templates.length);
+  if (!plain.length || !budget) {
+    concept.specialAbilities = templates.slice(0, 6);
+    return;
+  }
   const narratives = plain.filter((ability) => !ability.glossary)
     .filter((ability) => {
       if (!narrativeHasMechanics(ability.description)) return true;
