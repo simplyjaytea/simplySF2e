@@ -48,6 +48,8 @@ import { statCheckForActor, describeStatCheck, hasSpellEntry } from "./stat-chec
 import { moveToGeneratedFolder, generatedFolderId } from "./folders.mjs";
 import { createHandout } from "./handout.mjs";
 import { findRecent, forgetRecent, previewModeOf, previewNameOf, rememberRecent } from "./recent-generations.mjs";
+import { rememberRun, selectComparison, snapshotPicks } from "./run-history.mjs";
+import { lastRunTokenTotal } from "./tokens.mjs";
 import { activeParty } from "./party.mjs";
 import { emptyFeatSlots } from "./generator-context/rows.mjs";
 import { buildCreaturePreviewContext } from "./generator-context/creature-preview.mjs";
@@ -56,7 +58,7 @@ import { buildReskinPreviewContext, buildRelevelContext } from "./generator-cont
 import {
   buildPCPreviewContext, multiclassPickerContext, archetypePlacementContext, skillReportContext
 } from "./generator-context/pc-preview.mjs";
-import { completionContext, buildRecentContext } from "./generator-context/result-context.mjs";
+import { completionContext, buildRecentContext, buildRunHistoryContext } from "./generator-context/result-context.mjs";
 
 async function rollbackActor(actor, labelKey) {
   if (!actor) return null;
@@ -120,6 +122,8 @@ export class GeneratorApp extends SpfApp {
       openMonsterDraft: GeneratorApp.#onOpenMonsterDraft,
       deleteMonsterDraft: GeneratorApp.#onDeleteMonsterDraft,
       forgetRecent: GeneratorApp.#onForgetRecent,
+      replayRun: GeneratorApp.#onReplayRun,
+      compareRun: GeneratorApp.#onCompareRun,
       copyBugReport: GeneratorApp.#onCopyBugReport
     }
   };
@@ -176,6 +180,9 @@ export class GeneratorApp extends SpfApp {
   #recent = [];
   #recentSeq = 0;
   #draftOperation = false;
+  #aiRuns = {};
+  #runSeq = 0;
+  #compareIds = {};
   /** Mode, level and time of the preview on screen, set when it was made. */
   #previewMeta = null;
   /** True while a one-click Generate is between its preview and its create. */
@@ -235,7 +242,7 @@ export class GeneratorApp extends SpfApp {
   }
 
   /** Chat/sample prompt: fill the form and start a preview (no Create). */
-  async runFromChat(updates = {}, { remember = true } = {}) {
+  async runFromChat(updates = {}, { remember = true, replay = null } = {}) {
     const previousRememberSuspension = this.#rememberInputSuspended;
     this.#rememberInputSuspended = previousRememberSuspension || !remember;
     if (this.#busy || this.#createPending || this.#chatPending) {
@@ -259,7 +266,7 @@ export class GeneratorApp extends SpfApp {
       this._skipFormReadOnce = true;   // show the merged input, do not read the old form back
       await this.render({ force: true });
       this.#chatPending = false;
-      return await this.#runGeneration(false, { create: false });   // preview only; the GM still clicks Create
+      return await this.#runGeneration(false, { create: false, replay }); // preview only; the GM still clicks Create
     } finally {
       this.#chatPending = false;
       // Restore before persisting resumes, so the sample's values are never remembered.
@@ -385,6 +392,8 @@ export class GeneratorApp extends SpfApp {
       monsterDrafts: this.#monsterDraftsContext(),
       canSaveMonsterDraft: Boolean(game.user?.isGM && this.#input.mode === "monster"
         && this.#previewMeta?.mode === "monster" && this.#manifest?.complete),
+      runHistory: this.#aiRuns[this.#input.mode]?.length
+        ? buildRunHistoryContext(this.#aiRuns[this.#input.mode], this.#compareIds[this.#input.mode] ?? []) : null,
       tokenReport: this._buildTokenReport(),
       // Presentation only: show the getting-started panel when the active
       // mode has no result (busy/error states render their own blocks).
@@ -894,7 +903,7 @@ export class GeneratorApp extends SpfApp {
   }
 
   async #runGeneration(isRandom, options = {}) {
-    if (this.#busy || this.#createPending) return;
+    if (this.#busy || this.#createPending || this.#chatPending) return;
     // One-click Generate keeps the fresh preview locked between the run's
     // last render and its create, so Recent previews cannot swap it out.
     this.#createPending = Boolean(options.create);
@@ -905,25 +914,25 @@ export class GeneratorApp extends SpfApp {
     }
   }
 
-  async #runGenerationSteps(isRandom, { create = false } = {}) {
+  async #runGenerationSteps(isRandom, { create = false, replay = null } = {}) {
     this.#readForm();
     if (!this.#assertGenerationReady()) return;
     if (this.#input.mode === "reskin") {
-      const fresh = await this.#generateReskin();
+      const fresh = await this.#generateReskin(replay);
       if (create && fresh && this.#reskinFlavor && !this.#error) await this.#createReskinActor();
       return;
     }
     if (this.#input.mode === "character") {
-      const fresh = await this.#generatePC(isRandom);
+      const fresh = await this.#generatePC(isRandom, replay);
       if (create && fresh && this.#pcConcept && !this.#error) await this.#createCharacterActor();
       return;
     }
     if (this.#input.mode === "encounter") {
-      await this.#generateEncounter(isRandom);
+      await this.#generateEncounter(isRandom, replay);
       if (create && this.#encounter && !this.#error) await this.#createEncounterActors({ fromRun: true });
       return;
     }
-    if (!isRandom && !this.#input.prompt.trim()) {
+    if (!isRandom && !this.#input.prompt.trim() && !replay) {
       ui.notifications.warn(game.i18n.localize("SIMPLYSF2E.Errors.NoPrompt"));
       return;
     }
@@ -948,17 +957,17 @@ export class GeneratorApp extends SpfApp {
         ["loot", game.i18n.localize("SIMPLYSF2E.Progress.Loot")],
         ["match", game.i18n.localize("SIMPLYSF2E.Progress.Match")]
       ]);
-      const gmPrompt = isRandom ? randomBrief(this.#input.mode) : this.#input.prompt;
+      const run = this.#beginAIRecord(isRandom ? randomBrief(this.#input.mode) : this.#input.prompt, isRandom, replay);
       const { concept, resolved, manifest } = await generateCreature({
         mode: this.#input.mode,
-        prompt: gmPrompt,
+        prompt: run.recipe.input.prompt,
         level: this.#input.level,
         rarity: this.#input.rarity,
         allowSpellcasting: this.#input.allowSpellcasting,
         adjustment: this.#input.adjustment ?? null,
         // Random mode rolls a fresh local brief each generation, so
         // Regenerate gives a genuinely different creature every time.
-        preset: isRandom ? null : findPreset(this.#input.preset)?.prompt ?? null,
+        preset: run.recipe.preset,
         treasureAmount: this.#input.treasureAmount,
         ...this.#creatureContext(signal),
         // The draft is shown as soon as it exists, before its grounding steps.
@@ -971,7 +980,7 @@ export class GeneratorApp extends SpfApp {
       this.#concept = concept;
       this.#resolved = resolved;
       this.#manifest = manifest;
-      this.#markPreview();
+      this.#markPreview(run);
       console.debug(`${MODULE_ID} | token usage`, this._tokenUsage);
     } catch (err) {
       this.#noteGenerationFailure(err, "generation");
@@ -990,7 +999,7 @@ export class GeneratorApp extends SpfApp {
    * AI names the encounter and briefs each slot, then every member runs
    * through the normal single-creature pipeline.
    */
-  async #generateEncounter(isRandom = false) {
+  async #generateEncounter(isRandom = false, replay = null) {
     this.#stashPreview();
     this.#beginBusy();
     this.#error = null;
@@ -1015,11 +1024,12 @@ export class GeneratorApp extends SpfApp {
       // Random mode always rolls a fresh theme, even over a typed prompt —
       // same contract as the other modes' dice button (#onGenerateRandom).
       const theme = isRandom ? randomBrief(this.#input.mode) : (this.#input.prompt.trim() || randomBrief(this.#input.mode));
+      const run = this.#beginAIRecord(theme, isRandom, replay);
       const context = this.#creatureContext(signal);
       context.labels.member = memberLabel;
       this.#encounter = await generateEncounter({
         composition,
-        theme,
+        theme: run.recipe.input.prompt,
         partyLevel,
         partySize,
         rarity,
@@ -1027,13 +1037,13 @@ export class GeneratorApp extends SpfApp {
         // The preset row is now a stable slot in every mode: a selected
         // preset shapes each member the same way it shapes a single
         // creature (and, matching the Single dice button, Random ignores it).
-        preset: isRandom ? null : findPreset(this.#input.preset)?.prompt ?? null,
+        preset: run.recipe.preset,
         treasureAmount: this.#input.treasureAmount,
         local: isLikelyKeylessLocalEndpoint(getSetting(SETTINGS.apiBaseUrl)),
         ...context,
         onStep: (id) => this._setStep(id)
       });
-      this.#markPreview();
+      this.#markPreview(run);
       console.debug(`${MODULE_ID} | token usage`, this._tokenUsage);
     } catch (err) {
       this.#noteGenerationFailure(err, "encounter generation");
@@ -1053,8 +1063,8 @@ export class GeneratorApp extends SpfApp {
    * proficiencies/spell slots itself from the real items this assembles.
    * @returns {Promise<boolean>} true only when this call stored a new preview
    */
-  async #generatePC(isRandom) {
-    if (!isRandom && !this.#input.prompt.trim()) {
+  async #generatePC(isRandom, replay = null) {
+    if (!isRandom && !this.#input.prompt.trim() && !replay) {
       ui.notifications.warn(game.i18n.localize("SIMPLYSF2E.Errors.NoPrompt"));
       return false;
     }
@@ -1072,6 +1082,7 @@ export class GeneratorApp extends SpfApp {
     let signal;
     let fresh = false;
     try {
+      const run = this.#beginAIRecord(isRandom ? randomBrief(this.#input.mode) : this.#input.prompt, isRandom, replay);
       signal = this._beginProgress([
         ["concept", game.i18n.localize("SIMPLYSF2E.Progress.PCConcept")],
         ["abc", game.i18n.localize("SIMPLYSF2E.Progress.ABC")],
@@ -1087,14 +1098,14 @@ export class GeneratorApp extends SpfApp {
       const freeArchetype = this.#freeArchetypeOn();
       const multiclassChoice = freeArchetype ? this.#input.multiclass : "none";
       const { concept: raw, multiclass: aiMulticlass, usage } = await generatePCConcept({
-        prompt: isRandom ? randomBrief(this.#input.mode) : this.#input.prompt,
+        prompt: run.recipe.input.prompt,
         level: this.#input.level,
         allowSpellcasting: this.#input.allowSpellcasting,
         allowMulticlass: multiclassChoice === "ai",
         // Stable preset slot, PC flavor: the guidance steers class/style
         // choice only (generatePCConcept tells the model to ignore any
         // numeric scale wording — a PC's numbers come from the system).
-        preset: isRandom ? null : findPreset(this.#input.preset)?.prompt ?? null,
+        preset: run.recipe.preset,
         onProgress: (p) => this._onAIProgress(p), signal
       });
       this._recordTokens(game.i18n.localize("SIMPLYSF2E.Progress.PCConcept"), usage);
@@ -1346,7 +1357,7 @@ export class GeneratorApp extends SpfApp {
 
       this.#pcConcept = concept;
       this.#pcResolved = resolved;
-      this.#markPreview();
+      this.#markPreview(run);
       console.debug(`${MODULE_ID} | token usage`, this._tokenUsage);
       fresh = true;
     } catch (err) {
@@ -1913,8 +1924,8 @@ export class GeneratorApp extends SpfApp {
   }
 
   /** @returns {Promise<boolean>} true only when this call stored a new preview */
-  async #generateReskin() {
-    if (!this.#reskinSource) {
+  async #generateReskin(replay = null) {
+    if (!this.#reskinSource && !replay?.recipe.reskinSource) {
       ui.notifications.warn(game.i18n.localize("SIMPLYSF2E.Generator.ReskinNoSource"));
       return false;
     }
@@ -1923,6 +1934,12 @@ export class GeneratorApp extends SpfApp {
       return false;
     }
     this.#stashPreview();
+    if (replay?.recipe.reskinSource) {
+      this.#reskinSource = { ...replay.recipe.reskinSource };
+      this.#reskinLevel = replay.recipe.reskinLevel;
+      this.#reskinData = null;
+      this.#reskinSources = {};
+    }
     this.#beginBusy();
     this.#error = null;
     this.#created = null;
@@ -1931,11 +1948,16 @@ export class GeneratorApp extends SpfApp {
     let signal;
     let fresh = false;
     try {
+      const run = this.#beginAIRecord(this.#input.prompt, false, replay);
       signal = this._beginProgress([["reskin", game.i18n.localize("SIMPLYSF2E.Progress.Reskin")]]);
       await this._setStep("reskin");
       const source = await this.#reskinSourceData();
+      if (replay) {
+        this.#reskinData = source;
+        this.#reskinSources = await loadRelevelSources(source, (uuid) => fromUuid(uuid));
+      }
       const { flavor, usage } = await generateReskin({
-        theme: this.#input.prompt,
+        theme: run.recipe.input.prompt,
         creature: {
           name: source.name,
           level: this.#reskinTargetLevel(),
@@ -1949,7 +1971,7 @@ export class GeneratorApp extends SpfApp {
       this._recordTokens(game.i18n.localize("SIMPLYSF2E.Progress.Reskin"), usage);
       this._throwIfCancelled();
       this.#reskinFlavor = normalizeReskin(flavor, source);
-      this.#markPreview();
+      this.#markPreview(run);
       fresh = true;
     } catch (err) {
       this.#noteGenerationFailure(err, "reskin");
@@ -2281,13 +2303,48 @@ export class GeneratorApp extends SpfApp {
     return this.#concept ?? this.#encounter ?? this.#pcConcept ?? this.#reskinFlavor ?? null;
   }
 
-  /** Remember when, and in which mode and level, the on-screen preview was made. */
-  #markPreview() {
+  /** Capture exactly the prompt and preset used, without keeping provider credentials. */
+  #beginAIRecord(prompt, isRandom, replay) {
+    const { model, connectionName } = getProviderRequestConfig();
+    const recipe = replay?.recipe ?? {
+      input: { ...this.#input, prompt, ...(isRandom ? { preset: "" } : {}) },
+      preset: isRandom || this.#input.mode === "reskin" ? null : findPreset(this.#input.preset)?.prompt ?? null,
+      ...(this.#input.mode === "reskin" ? {
+        reskinSource: { ...this.#reskinSource },
+        reskinLevel: this.#reskinLevel
+      } : {})
+    };
+    return { recipe, model, connection: connectionName, started: performance.now(), replayOf: replay?.id };
+  }
+
+  /** Remember when the preview was made and snapshot its original picks and actual usage. */
+  #markPreview(run) {
     this.#previewMeta = {
       mode: this.#input.mode,
       level: this.#input.mode === "reskin" ? (this.#reskinSource ? this.#reskinTargetLevel() : null) : this.#input.level,
       at: Date.now()
     };
+    const { mode } = this.#previewMeta;
+    const state = {
+      concept: this.#concept, resolved: this.#resolved, encounter: this.#encounter,
+      pcConcept: this.#pcConcept, pcResolved: this.#pcResolved, reskinFlavor: this.#reskinFlavor,
+      reskinSource: this.#reskinSource
+    };
+    const usage = lastRunTokenTotal(this._tokenUsage);
+    const entry = {
+      id: `run-${++this.#runSeq}`, mode, name: previewNameOf(state, mode),
+      recipe: run.recipe, model: run.model, connection: run.connection,
+      elapsedMs: Math.max(0, performance.now() - run.started),
+      tokens: usage ? game.i18n.format(usage.estimated ? "SIMPLYSF2E.Tokens.TotalEstimated" : "SIMPLYSF2E.Tokens.Total", {
+        total: usage.total.toLocaleString()
+      }) : null,
+      cost: this._formatRunCost(this._runCostInfo()),
+      picks: snapshotPicks(state, mode)
+    };
+    this.#aiRuns = rememberRun(this.#aiRuns, entry, run.replayOf);
+    const retained = this.#aiRuns[mode];
+    if (run.replayOf && findRecent(retained, run.replayOf)) this.#compareIds[mode] = [run.replayOf, entry.id];
+    else this.#compareIds[mode] = (this.#compareIds[mode] ?? []).filter((id) => findRecent(retained, id));
   }
 
   /** The on-screen preview as a Recent generations entry, or null when there is none. */
@@ -2495,6 +2552,23 @@ export class GeneratorApp extends SpfApp {
     if (this.#busy || this.#createPending) return;
     this.#recent = forgetRecent(this.#recent, target?.dataset?.recentId);
     await this.render({ parts: ["result"] });
+  }
+
+  static async #onCompareRun(_event, target) {
+    if (this.#busy || this.#createPending || this.#chatPending) return;
+    const mode = this.#input.mode;
+    const entry = findRecent(this.#aiRuns[mode], target?.dataset?.runId);
+    if (!entry) return;
+    this.#compareIds[mode] = selectComparison(this.#compareIds[mode] ?? [], entry.id);
+    await this.render({ parts: ["result"] });
+    this.element?.querySelector(`[data-action="compareRun"][data-run-id="${entry.id}"]`)?.focus({ preventScroll: true });
+  }
+
+  static #onReplayRun(_event, target) {
+    if (this.#busy || this.#createPending || this.#chatPending) return;
+    const entry = findRecent(this.#aiRuns[this.#input.mode], target?.dataset?.runId);
+    if (!entry) return;
+    return this.runFromChat(entry.recipe.input, { remember: false, replay: entry });
   }
 
   /** Open the Manage Custom Presets dialog (edit/duplicate/delete/export/import). */

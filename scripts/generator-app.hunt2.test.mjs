@@ -14,6 +14,8 @@ import vm from "node:vm";
 import * as windowParts from "./window-parts.mjs";
 import * as builder from "./builder.mjs";
 import * as recentGenerations from "./recent-generations.mjs";
+import * as runHistory from "./run-history.mjs";
+import { lastRunTokenTotal } from "./tokens.mjs";
 import { composeEncounter } from "./encounter.mjs";
 
 if (!vm.SourceTextModule) {
@@ -28,6 +30,7 @@ const notices = [];
 const folders = [];
 const warnings = [];
 const context = vm.createContext({
+  performance,
   console: { warn: (...args) => warnings.push(args.join(" ")), error() {}, log() {}, debug() {} },
   game: {
     i18n: { localize: (key) => key, format: (key, data) => `${key}:${JSON.stringify(data)}` },
@@ -56,6 +59,8 @@ let pcLootCalls = 0;
 let pcLootDraft = [];
 let equipmentGp = 0;
 const mocks = {
+  ...runHistory,
+  lastRunTokenTotal,
   ...windowParts,
   MODULE_ID: "simplysf2e",
   SETTINGS: { generatorInput: "generatorInput", apiBaseUrl: "apiBaseUrl" },
@@ -67,6 +72,8 @@ const mocks = {
     _beginProgress() { this.abort = new AbortController(); return this.abort.signal; }
     async _setStep() {}
     _recordTokens() {}
+    _runCostInfo() { return null; }
+    _formatRunCost() { return null; }
     _finishRun() {}
     _recordFailure() {}
     _throwIfCancelled() {}

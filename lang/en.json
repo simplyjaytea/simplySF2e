@@ -224,6 +224,11 @@
       "Disable": "Don't show for updates",
       "Earlier": "Earlier changes ({count})",
       "Note": {
+        "AIRunComparison": {
+          "Title": "Compare AI runs",
+          "B1": "Review recent runs with their briefs, models, elapsed time, and available costs.",
+          "B2": "Replay a brief on your active model and compare the picks side by side."
+        },
         "EncounterRebalancing": {
           "Title": "Rebalance encounters in the preview",
           "B1": "Set each encounter member to Normal, Elite, or Weak in the preview.",
@@ -737,6 +742,28 @@
       "CharacterHint": "One playable character",
       "Reskin": "Reskin",
       "ReskinHint": "Copy an existing creature with new names and fiction"
+    },
+    "RunHistory": {
+      "Heading": "AI run history",
+      "Hint": "Choose two runs to compare. Replay generates a preview and uses tokens on the active AI connection.",
+      "Compare": "Compare",
+      "CompareLabel": "Compare {name}",
+      "Replay": "Replay",
+      "ReplayLabel": "Replay the brief for {name}",
+      "Prompt": "Original brief",
+      "Elapsed": "{seconds} s",
+      "CostUnknown": "Cost unavailable",
+      "Comparison": "Run comparison",
+      "SamePrompt": "Same brief. Marked picks differ between the two runs.",
+      "DifferentPrompt": "These runs used different briefs. Marked picks differ between the two runs.",
+      "Changed": "Different pick",
+      "Empty": "None",
+      "NoPicks": "Neither run has picks to compare.",
+      "Roster": "Roster",
+      "Identity": "Character choices",
+      "Renames": "Renamed strikes and abilities",
+      "Cantrip": "Cantrip",
+      "Rank": "Rank {rank}"
     },
     "Recent": {
       "Heading": "Recent previews",

@@ -8,6 +8,8 @@ import * as recentGenerations from "./recent-generations.mjs";
 import * as gearPins from "./gear-pins.mjs";
 import { captureMonsterDraft, readMonsterDrafts, writeMonsterDrafts, monsterDraftStoreKey } from "./monster-prep-drafts.mjs";
 import { esc } from "./text.mjs";
+import * as runHistory from "./run-history.mjs";
+import { lastRunTokenTotal } from "./tokens.mjs";
 import { completionManifest, assertComplete } from "./completion.mjs";
 import { normalizeConcept, normalizeLoot, parseCoins, parseScroll } from "./builder.mjs";
 import { composeEncounter } from "./encounter.mjs";
@@ -17,12 +19,13 @@ if (!vm.SourceTextModule) {
   process.exit(run.status ?? 1);
 }
 const source = (await readFile(new URL("./generator-app.mjs", import.meta.url), "utf8"))
-  .replace(/#(input|concept|resolved|manifest|error|busy|generateEncounter|readForm|runGeneration|assertGenerationReady|refineEquipment|gearPins|previewMeta)\b/g, "_test_$1");
+  .replace(/#(input|concept|resolved|manifest|error|busy|generateEncounter|readForm|runGeneration|assertGenerationReady|refineEquipment|gearPins|previewMeta|aiRuns|compareIds)\b/g, "_test_$1");
 let chooseSwap = true;
 let draftStore = new Map();
 let draftToRestore;
 let draftRestoreFails = false;
 const context = vm.createContext({
+  performance,
   console: { warn() {}, error() {}, log() {}, debug() {} },
   game: { i18n: { localize: (key) => key }, world: { id: "world" }, user: { id: "gm-a", isGM: true } },
   localStorage: { getItem: (key) => draftStore.get(key) ?? null, setItem: (key, data) => draftStore.set(key, data) },
@@ -40,10 +43,14 @@ let resolveOptions;
 let writes = 0;
 let abortController;
 let abortDuringResolve = false;
+let model = "fixture-model";
+const generationPrompts = [];
 const ref = { packId: "test.equipment", _id: "potion" };
 const oldRef = { packId: "test.equipment", _id: "old" };
 let equipmentRequests = 0;
 const mocks = {
+  ...runHistory,
+  lastRunTokenTotal,
   ...windowParts,
   ...recentGenerations,
   ...gearPins, esc,
@@ -54,12 +61,15 @@ const mocks = {
     return draftToRestore;
   },
   MODULE_ID: "simplysf2e",
+  getProviderRequestConfig: () => ({ model }),
   SETTINGS: { generatorInput: "generatorInput" }, getSetting: () => undefined,
   restoreGeneratorInput: (_saved, defaults) => defaults, rememberedInput: (input) => input,
   SpfApp: class {
     _beginProgress() { abortController = new AbortController(); return abortController.signal; }
     async _setStep() {}
     _recordTokens() {}
+    _runCostInfo() { return null; }
+    _formatRunCost() { return null; }
     _recordFailure() {}
     _canReportBug() { return false; }
     _finishRun() {}
@@ -75,7 +85,10 @@ const mocks = {
   normalizeConcept, normalizeLoot, parseCoins, parseScroll, completionManifest, assertComplete,
   composeEncounter,
   findPreset: () => null,
-  generateConcept: async () => ({ concept: { name: "Courier", loot: [], equipment: [] } }),
+  generateConcept: async ({ prompt }) => {
+    generationPrompts.push(prompt);
+    return { concept: { name: "Courier", loot: [], equipment: [] } };
+  },
   resolveConcept: async () => ({ abilities: [], spells: [], feats: [], focusSpells: [], equipment: [], loot: [] }),
   getEquipmentCandidates: async () => [{ name: "Healing Potion", ref, type: "consumable" }],
   selectEquipment: async () => { equipmentRequests++; return equipmentSelection; },
@@ -287,6 +300,21 @@ for (const omitted of [false, true]) {
   await app._test_runGeneration(false);
   assert.equal(app._test_error, null);
   assert.equal(app._test_concept.gmPrompt, gmPrompt, "normalization retains the original request for every refinement");
+  const original = app._test_aiRuns.monster[0];
+  assert.equal(original.model, "fixture-model");
+  assert.equal(original.recipe.input.prompt, gmPrompt);
+  assert.ok(Number.isFinite(original.elapsedMs));
+  model = "alternate-model";
+  app._test_input.prompt = "A new unfinished draft";
+  await App.DEFAULT_OPTIONS.actions.replayRun.call(app, null, { dataset: { runId: original.id } });
+  assert.equal(app._test_error, null);
+  assert.equal(generationPrompts.at(-1), gmPrompt);
+  assert.equal(app._test_input.prompt, "A new unfinished draft", "the replay keeps the GM's unsent brief");
+  const replay = app._test_aiRuns.monster[0];
+  assert.equal(replay.model, "alternate-model");
+  assert.equal(replay.recipe, original.recipe);
+  assert.deepEqual(Array.from(app._test_compareIds.monster), [original.id, replay.id]);
+  assert.equal(writes, 0, "replay only previews");
   assert.equal(budgetTarget, 0, "initial empty loot remains empty despite default treasure budgets");
 }
 console.log("generator-app.lootReroll.test.mjs: atomic exact-grounded rerolls and pre-write completion gate passed");

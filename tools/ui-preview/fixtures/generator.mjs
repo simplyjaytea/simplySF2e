@@ -36,6 +36,11 @@ const RECENT = [
   { id: "recent-1", mode: "monster", icon: "fa-dna", name: "Rift-Scarred Vanguard", detail: "Monster · Level 4 · 13:41" }
 ];
 
+const RUNS = [
+  { id: "run-2", name: "Vanguard of the Fractured Lattice", model: "Second model", elapsed: "7.3 s", tokens: "3,150 tokens", cost: "Cost $0.0052", prompt: "A rift warden who patrols an abandoned space station.", compareSelected: true },
+  { id: "run-1", name: "Rift-Scarred Vanguard", model: "First model", elapsed: "9.4 s", tokens: "3,900 tokens", cost: null, prompt: "A rift warden who patrols an abandoned space station.", compareSelected: true }
+];
+
 /** GeneratorApp #statCheckContext() output (still in generator-app.mjs), built with the module's own stat check. */
 function statCheck(entries) {
   const i18n = { localize, format: localize };
@@ -105,6 +110,7 @@ export function generatorContext(mode, patch = {}) {
     recent: null,
     monsterDrafts: [],
     canSaveMonsterDraft: false,
+    runHistory: null,
     showEmptyState: true,
     ...rest
   };
@@ -483,6 +489,27 @@ export default [
     id: "generator-recent-empty",
     app: "generator",
     context: generatorContext("character", { input: { level: 3 }, recent: RECENT })
+  },
+  {
+    id: "generator-run-comparison",
+    app: "generator",
+    context: generatorContext("npc", {
+      runHistory: {
+        runs: RUNS,
+        comparison: {
+          left: RUNS[1], right: RUNS[0], samePrompt: true,
+          groups: [{
+            label: "SIMPLYSF2E.Preview.Equipment",
+            left: [{ name: "Laser Pistol", quantity: 1, rankText: null, changed: true }],
+            right: [{ name: "Tactical Plate Armor", quantity: 1, rankText: null, changed: true }]
+          }, {
+            label: "SIMPLYSF2E.Preview.Spells",
+            left: [{ name: "Force Barrage", quantity: 1, rankText: "Rank 1", changed: false }],
+            right: [{ name: "Force Barrage", quantity: 1, rankText: "Rank 1", changed: false }]
+          }]
+        }
+      }
+    })
   },
   (() => {
     const c = concept({ specialAbilities: [] });

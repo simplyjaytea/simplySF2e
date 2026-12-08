@@ -12,6 +12,8 @@ import vm from "node:vm";
 import * as windowParts from "./window-parts.mjs";
 import { readdirSync } from "node:fs";
 import * as recentGenerations from "./recent-generations.mjs";
+import * as runHistory from "./run-history.mjs";
+import { lastRunTokenTotal } from "./tokens.mjs";
 import { reviewUnresolvedChoices } from "./choice-set.mjs";
 import { normalizeSkillPriorities, skillPriorityOrder } from "./pc-skills.mjs";
 import {
@@ -36,6 +38,8 @@ class App {
   _beginProgress() { this.abort = new AbortController(); return this.abort.signal; }
   async _setStep() {}
   _recordTokens() {}
+  _runCostInfo() { return null; }
+  _formatRunCost() { return null; }
   _recordFailure() {}
   _canReportBug() { return false; }
   _buildTokenReport() { return null; }
@@ -45,6 +49,7 @@ class App {
   _throwIfCancelled() {}
 }
 const context = vm.createContext({
+  performance,
   console: { log() {}, debug() {}, warn: (...args) => warnings.push(args.join(" ")), error() {} },
   game: {
     i18n: { localize: (key) => key, format: (key) => key },
@@ -62,6 +67,8 @@ const resolved = () => ({ ancestryDoc: { name: "Human" }, classDoc, backgroundDo
   featSlots: previewFeats.map(({ type, level, archetype }) => ({ type, level, archetype, candidates: [] })), feats: previewFeats,
   spells: [], equipment: [], loot: [], pathPlan });
 const mocks = {
+  ...runHistory,
+  lastRunTokenTotal,
   ...windowParts,
   progressView,
   ...generatorContext,

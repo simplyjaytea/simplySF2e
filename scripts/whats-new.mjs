@@ -9,6 +9,11 @@
 /** Newest first. title and each bullet are i18n keys in lang/en.json; a note has 2 to 5 bullets. */
 export const RELEASE_NOTES = [
   {
+    id: "2026-12-08-ai-run-comparison",
+    title: "SIMPLYSF2E.WhatsNew.Note.AIRunComparison.Title",
+    bullets: ["SIMPLYSF2E.WhatsNew.Note.AIRunComparison.B1", "SIMPLYSF2E.WhatsNew.Note.AIRunComparison.B2"]
+  },
+  {
     id: "2026-12-08-encounter-rebalancing",
     title: "SIMPLYSF2E.WhatsNew.Note.EncounterRebalancing.Title",
     bullets: ["SIMPLYSF2E.WhatsNew.Note.EncounterRebalancing.B1", "SIMPLYSF2E.WhatsNew.Note.EncounterRebalancing.B2"]

@@ -231,6 +231,10 @@ Area Blasts, Auras and glossary abilities built or filled by the module are rebu
 
 Spells and their ranks, DCs or damage written into published ability text, the ritual DC, gear, and Elite/Weak stay as they are, so check those on the new sheet. An attribute or skill lower than every GM Core scale (such as a mindless creature's Int −5) also stays as it is. An Elite or Weak creature is re-leveled from its base level. An Extreme attribute modifier has no printed value at level 0 or below, so it becomes the High value there and stays High if you re-level back up.
 
+### Compare AI runs
+
+Open **AI run history** in a Generator result to see the last five successful runs for that mode in this page session. Select two to compare, or switch connections in the status bar and select **Replay** to try the same brief and inputs on the active model. Replay creates a preview and uses AI tokens. History keeps no provider credentials and clears on reload.
+
 ## Using the Item Forge
 
 Pick an **Item type** from the compact row of kinds (its description shows below), fill **Describe the item**, and set **Item level** (1–24) and **Rarity**. Press **Generate** (press it again for a new version; if that run fails or you cancel it, the previous preview stays). Then press **Create item**. The item lands in the Items directory, and you drag it onto a character sheet from there. The gear in the Compendium Content row at the top opens Compendium Sources.

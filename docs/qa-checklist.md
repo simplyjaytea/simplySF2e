@@ -1146,3 +1146,10 @@ The AI requests are shorter and the replies are asked for as one-line JSON. Offl
 | --- | --- | --- | --- | --- | --- |
 | 24b.1 | Generate a Moderate encounter for four PCs. Change the boss to Elite, then Weak. Increase a minion's count twice in quick succession. | The boss level, statistics and XP per creature update. Total XP and threat reflect the roster against the original party. The token report has no new request. | Generator | | |
 | 24b.2 | Set all counts to zero, bring one member back, then create the remaining roster. | Zero counts show No creatures and disable Create all. The created actor has the last selected adjustment and the fitted loot. | Generator | | |
+
+### 24c. Compare AI runs
+
+| ID | Step | Expected | Evidence | Result | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 24c.1 | Preview an NPC, switch to a second configured AI connection in the status bar, and click Replay in AI run history. | The original brief and generation settings are reused. The new preview is recorded with the second model. The comparison opens with both runs and differences marked. | Generator | | |
+| 24c.2 | Swap between Generator modes, replay a random brief, and check a provider that did not send price information. | History is separate by mode. The replay uses the original rolled brief. Missing costs read Cost unavailable and reload clears the history. | Generator | | |

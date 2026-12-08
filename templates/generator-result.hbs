@@ -50,6 +50,53 @@
   </section>
   {{/if}}
 
+  {{#if runHistory}}
+  <section class="spf-card spf-run-history">
+    <details data-fold="run-history" class="spf-disclosure" {{#if runHistory.comparison}}open{{/if}}>
+      <summary><span class="spf-disclosure-label">{{localize "SIMPLYSF2E.RunHistory.Heading"}}</span></summary>
+      <p class="spf-hint">{{localize "SIMPLYSF2E.RunHistory.Hint"}}</p>
+      <ul class="spf-run-list">
+        {{#each runHistory.runs}}
+        <li>
+          <strong>{{this.name}}</strong>
+          <p class="spf-run-metrics">{{this.model}} · {{this.elapsed}}{{#if this.tokens}} · {{this.tokens}}{{/if}} · {{#if this.cost}}{{this.cost}}{{else}}{{localize "SIMPLYSF2E.RunHistory.CostUnknown"}}{{/if}}</p>
+          <details data-fold="run-prompt" class="spf-disclosure"><summary><span class="spf-disclosure-label">{{localize "SIMPLYSF2E.RunHistory.Prompt"}}</span></summary><p class="spf-run-prompt">{{this.prompt}}</p></details>
+          <div class="spf-run-buttons">
+            <button type="button" data-action="compareRun" data-run-id="{{this.id}}" aria-pressed="{{this.compareSelected}}" aria-label="{{localize 'SIMPLYSF2E.RunHistory.CompareLabel' name=this.name}}" {{#if @root.busy}}disabled{{/if}}>{{localize "SIMPLYSF2E.RunHistory.Compare"}}</button>
+            <button type="button" data-action="replayRun" data-run-id="{{this.id}}" aria-label="{{localize 'SIMPLYSF2E.RunHistory.ReplayLabel' name=this.name}}" {{#if @root.busy}}disabled{{/if}}>{{localize "SIMPLYSF2E.RunHistory.Replay"}}</button>
+          </div>
+        </li>
+        {{/each}}
+      </ul>
+      {{#with runHistory.comparison}}
+      <div class="spf-run-comparison">
+        <h3>{{localize "SIMPLYSF2E.RunHistory.Comparison"}}</h3>
+        <p class="spf-hint">{{#if this.samePrompt}}{{localize "SIMPLYSF2E.RunHistory.SamePrompt"}}{{else}}{{localize "SIMPLYSF2E.RunHistory.DifferentPrompt"}}{{/if}}</p>
+        <div class="spf-run-columns">
+          <div><strong>{{this.left.name}}</strong><p>{{this.left.model}} · {{this.left.elapsed}}</p><p>{{#if this.left.cost}}{{this.left.cost}}{{else}}{{localize "SIMPLYSF2E.RunHistory.CostUnknown"}}{{/if}}</p></div>
+          <div><strong>{{this.right.name}}</strong><p>{{this.right.model}} · {{this.right.elapsed}}</p><p>{{#if this.right.cost}}{{this.right.cost}}{{else}}{{localize "SIMPLYSF2E.RunHistory.CostUnknown"}}{{/if}}</p></div>
+        </div>
+        {{#each this.groups}}
+          <h4>{{localize this.label}}</h4>
+          <div class="spf-run-columns">
+            <ul class="spf-list">
+              {{#each this.left}}<li{{#if this.changed}} class="spf-run-change"{{/if}}>{{this.name}}{{#unless (eq this.quantity 1)}} ×{{this.quantity}}{{/unless}}{{#if this.rankText}} ({{this.rankText}}){{/if}}{{#if this.changed}}<span class="spf-sr-only"> {{localize "SIMPLYSF2E.RunHistory.Changed"}}</span>{{/if}}</li>
+              {{else}}<li>{{localize "SIMPLYSF2E.RunHistory.Empty"}}</li>{{/each}}
+            </ul>
+            <ul class="spf-list">
+              {{#each this.right}}<li{{#if this.changed}} class="spf-run-change"{{/if}}>{{this.name}}{{#unless (eq this.quantity 1)}} ×{{this.quantity}}{{/unless}}{{#if this.rankText}} ({{this.rankText}}){{/if}}{{#if this.changed}}<span class="spf-sr-only"> {{localize "SIMPLYSF2E.RunHistory.Changed"}}</span>{{/if}}</li>
+              {{else}}<li>{{localize "SIMPLYSF2E.RunHistory.Empty"}}</li>{{/each}}
+            </ul>
+          </div>
+        {{else}}
+          <p class="spf-hint">{{localize "SIMPLYSF2E.RunHistory.NoPicks"}}</p>
+        {{/each}}
+      </div>
+      {{/with}}
+    </details>
+  </section>
+  {{/if}}
+
   {{#if created}}
   <section class="spf-preview spf-card" data-result="created" aria-label="{{localize 'SIMPLYSF2E.Generator.CompleteTitle'}}">
     <header class="spf-statblock-header">

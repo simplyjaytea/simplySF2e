@@ -13,6 +13,8 @@ import vm from "node:vm";
 import * as windowParts from "./window-parts.mjs";
 import * as reroll from "./reroll.mjs";
 import * as recentGenerations from "./recent-generations.mjs";
+import * as runHistory from "./run-history.mjs";
+import { lastRunTokenTotal } from "./tokens.mjs";
 import { readdirSync } from "node:fs";
 import { adjustedLevel, normalizeConcept } from "./builder.mjs";
 import { creatureXP, rosterXP } from "./encounter.mjs";
@@ -30,6 +32,7 @@ const notices = [];
 const folders = [];
 let fromUuidImpl = async () => null;
 const context = vm.createContext({
+  performance,
   console: { warn() {}, error() {}, log() {}, debug() {} },
   game: {
     i18n: { localize: (key) => key, format: (key, data) => `${key}:${JSON.stringify(data)}` },
@@ -61,9 +64,12 @@ const createdWith = [];
 let reskinReply = { flavor: { blurb: "x" }, usage: { total: 1 } };
 const featRef = (id) => ({ packId: "sf2e.feats", _id: id });
 const mocks = {
+  ...runHistory,
+  lastRunTokenTotal,
   ...windowParts,
   adjustedLevel, creatureXP, rosterXP,
   MODULE_ID: "simplysf2e",
+  getProviderRequestConfig: () => ({ model: "fixture-model" }),
   SETTINGS: { generatorInput: "generatorInput" }, getSetting: () => undefined,
   restoreGeneratorInput: (_saved, defaults) => defaults, rememberedInput: (input) => input,
   SpfApp: class {
@@ -74,6 +80,8 @@ const mocks = {
     }
     async _setStep() {}
     _recordTokens() {}
+    _runCostInfo() { return null; }
+    _formatRunCost() { return null; }
     _finishRun() {}
     _recordFailure() {}
     _throwIfCancelled() {}
@@ -300,6 +308,7 @@ const npc = (uuid) => ({
 {
   const app = makeApp();
   app._test_reskinSource = { uuid: "Actor.src", name: "Source", level: 3 };
+  app._test_input.mode = "reskin";
   app._test_input.prompt = "a theme";
   beginFails = 1;
   await app._test_generateReskin();

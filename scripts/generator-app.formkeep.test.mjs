@@ -291,7 +291,7 @@ for (const signature of [
 // Every path that sets input and then renders skips exactly one read, right before its render.
 const skipSites = {
   "setInput(updates = {}) {": "show the merged input",
-  "async runFromChat(updates = {}, { remember = true } = {}) {": "show the merged input",
+  "async runFromChat(updates = {}, { remember = true, replay = null } = {}) {": "show the merged input",
   "#restoreAfterSample({ input, modePrompts }) {": "show the restored input",
   "#stepReskinLevel(delta) {": "the re-level box still shows the old level",
   "static async #onUseParty() {": "show the party's level and size",
@@ -321,7 +321,7 @@ assert.match(body(source, "#readForm() {"), /this\.#relevelShownFor === this\.#r
 assert.match(onRender, /this\.#relevelShownFor = this\.#reskinSource;/);
 
 // The sample restore keeps the preview and runs before persisting resumes.
-const chat = body(source, "async runFromChat(updates = {}, { remember = true } = {}) {");
+const chat = body(source, "async runFromChat(updates = {}, { remember = true, replay = null } = {}) {");
 assert.ok(chat.indexOf("this.#restoreAfterSample(gmInput)") < chat.lastIndexOf("this.#rememberInputSuspended = previousRememberSuspension"),
   "the GM's input is restored before persisting resumes");
 assert.doesNotMatch(body(source, "#restoreAfterSample({ input, modePrompts }) {"),
