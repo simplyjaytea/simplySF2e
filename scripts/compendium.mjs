@@ -447,6 +447,18 @@ export function isIssuedCandidate(ref, packIds = null) {
   return !Array.isArray(packIds) || packIds.includes(ref.packId);
 }
 
+/** Reissue a GM-saved local draft reference only from a current, enabled Item pack. */
+export async function reissueDraftCandidate(ref, category) {
+  const allowed = {
+    abilities: new Set(["action"]), spells: new Set(["spell"]), feats: new Set(["feat"]), equipment: EQUIPMENT_TYPES
+  }[category];
+  if (!allowed || !getPacksFor(category).includes(ref?.packId) || typeof ref?._id !== "string") return null;
+  const entry = await getIndexEntry(ref);
+  if (!allowed.has(entry?.type)) return null;
+  const doc = await getDocument(entry);
+  return doc?.type === entry.type ? candidateRecord(entry).ref : null;
+}
+
 /** Resolve only an exact, locally-issued candidate reference. */
 export async function getCandidateDocument(candidate, packIds = null) {
   const ref = candidate?.ref;

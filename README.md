@@ -181,6 +181,10 @@ If the creature carries loot, **Reroll loot** generates different loot without c
 
 After **Create actor** (and **Create all actors** for an encounter), a **Stat check** reads the new sheet and compares its AC, max HP, Perception, saves, strike attack bonuses and spell DC with the preview and with the *Starfinder GM Core* range for the creature's level. Each number shows its GM Core scale (for example "AC 21 (moderate)"). A number that differs from the preview, sits outside the GM Core range, or cannot be read is marked, and the GM also gets a chat whisper listing it so it is still there after the window closes. The check only reports; it never changes the actor. Player Characters are not checked, because the system computes their numbers.
 
+In Monster and NPC previews, pin individual equipment or loot items to keep their names, quantities, and compendium sources on a reroll. Use **Swap item** on an unpinned row to choose a published replacement without an AI call. Currency stays automatic.
+
+Choose **Save draft** on a Monster preview. Open it later from **Saved Monster drafts** with its exact picks, gear pins, and treasure quantities. Up to 20 drafts are stored for this Foundry world and GM in the same browser. A draft whose accepted compendium picks are no longer available stays saved and leaves the current preview intact.
+
 ### Encounter
 
 Set **Party level**, **Party size** and **Threat**, and optionally fill **Describe the encounter theme (optional)**. The AI designs a theme and a set of roles, and SimplySF2e then builds each member through the full creature pipeline. That means one AI round per creature, so encounters cost more tokens than a single monster. Up to three creatures are built at the same time, which cuts the wait for bigger encounters. A local provider (Ollama, LM Studio, or another address on your home network) still builds them one at a time, because most local servers answer one request at a time. If one creature fails, the others stop and nothing is kept.

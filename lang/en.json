@@ -224,6 +224,17 @@
       "Disable": "Don't show for updates",
       "Earlier": "Earlier changes ({count})",
       "Note": {
+        "MonsterPrepDrafts": {
+          "Title": "Save Monster prep drafts",
+          "B1": "Name a Monster preview and reopen it after a reload.",
+          "B2": "Saved drafts keep your picks, pins, and treasure quantities in this browser.",
+          "B3": "Opening a draft checks compendium picks without another AI request."
+        },
+        "KeepGeneratorPicks": {
+          "Title": "Keep gear you like",
+          "B1": "Pin equipment or loot in a monster or NPC preview to keep those items during rerolls.",
+          "B2": "Swap an unpinned item for a published alternative without using AI."
+        },
         "Pop": {
           "Title": "Results that arrive with a flourish",
           "B1": "A new result sweeps in: a line of light, then each section in turn.",
@@ -541,6 +552,12 @@
       "AdjustmentNormal": "Normal",
       "AdjustmentElite": "Elite (+1 Level)",
       "AdjustmentWeak": "Weak (-1 Level)",
+      "KeepGear": "Keep {name} when rerolling",
+      "SwapGear": "Swap item",
+      "SwapGearLabel": "Swap {name}",
+      "ReplaceGear": "Replacement item",
+      "RerollEquipment": "Reroll unpinned equipment",
+      "NoGearReplacement": "No eligible replacement was found. The preview stayed the same.",
       "Advanced": "Advanced options",
       "RarityCap": "Rarity cap",
       "RarityCapTooltip": "Excludes ancestries, backgrounds, and heritages rarer than this from what the AI can pick, e.g. capping at Uncommon rules out Rare/Unique options",
@@ -1229,6 +1246,17 @@
       "BandBelow": "below the lowest GM Core benchmark",
       "ChatIntro": "SimplySF2e stat check found numbers to review. Nothing on the actor was changed.",
       "Failed": "The stat check could not run; the actor was created normally."
+    },
+    "PrepDrafts": {
+      "Heading": "Saved Monster drafts",
+      "Save": "Save draft",
+      "Name": "Draft name",
+      "SaveFailed": "Could not save the draft. Clear a saved draft if you have reached the limit of 20.",
+      "OpenFailed": "Could not reopen the draft. Check whether its compendium sources are still available.",
+      "DeleteTitle": "Delete saved draft",
+      "DeleteConfirm": "Remove this saved Monster draft from this browser?",
+      "DeleteFailed": "Could not delete the saved draft.",
+      "DeleteAria": "Delete saved draft {name}"
     }
   }
 }

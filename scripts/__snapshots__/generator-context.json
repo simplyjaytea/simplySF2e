@@ -311,31 +311,39 @@
     "equipment": [
       {
         "name": "Plasma Rifle",
-        "found": true
+        "found": true,
+        "pinKey": null
       },
       {
         "name": "Tactical Plate Armor ×2",
-        "found": true
+        "found": true,
+        "pinKey": null
       },
       {
         "name": "SIMPLYSF2E.Preview.SpellGem:{\"name\":\"Fireball\",\"rank\":3}",
-        "found": true
+        "found": true,
+        "pinKey": null
       },
       {
         "name": "Chitin Shell ×3",
-        "found": false
+        "found": false,
+        "pinKey": null
       }
     ],
     "loot": [
       {
         "name": "Credstick ×120",
-        "found": true
+        "found": true,
+        "pinKey": null
       },
       {
         "name": "Oddity",
-        "found": false
+        "found": false,
+        "pinKey": null
       }
     ],
+    "rerollEquipment": false,
+    "allLootPinned": false,
     "unmatched": {
       "spells": [
         {
@@ -358,13 +366,15 @@
       "equipment": [
         {
           "name": "Chitin Shell ×3",
-          "found": false
+          "found": false,
+          "pinKey": null
         }
       ],
       "loot": [
         {
           "name": "Oddity",
-          "found": false
+          "found": false,
+          "pinKey": null
         }
       ]
     },
@@ -619,6 +629,8 @@
     "feats": [],
     "equipment": [],
     "loot": [],
+    "rerollEquipment": false,
+    "allLootPinned": false,
     "unmatched": {
       "spells": [],
       "feats": [],
@@ -837,6 +849,8 @@
     "feats": [],
     "equipment": [],
     "loot": [],
+    "rerollEquipment": false,
+    "allLootPinned": false,
     "unmatched": {
       "spells": [],
       "feats": [],

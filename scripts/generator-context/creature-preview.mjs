@@ -3,10 +3,11 @@
 // unchanged (T-P4): a pure function of the concept and its resolved picks.
 import { computeStats, adjustedStats } from "../builder.mjs";
 import { rerollTarget } from "../reroll.mjs";
+import { gearPinKey } from "../gear-pins.mjs";
 import { signed } from "../text.mjs";
 import { mapNamed, mapSpells, mapGear, matchSummary, unmatchedRows, feetText } from "./rows.mjs";
 
-export function buildCreaturePreviewContext(concept, resolved) {
+export function buildCreaturePreviewContext(concept, resolved, pins = null) {
   if (!concept) return null;
   // Show what the sheet will display once pf2e applies Elite/Weak.
   const stats = adjustedStats(computeStats(concept), concept);
@@ -29,8 +30,12 @@ export function buildCreaturePreviewContext(concept, resolved) {
     .map((row, index) => ({ ...row, index, rerollable: rerollable("spell", index) }));
   const feats = mapNamed(resolved?.feats)
     .map((row, index) => ({ ...row, index, rerollable: rerollable("feat", index) }));
-  const equipment = mapGear(resolved?.equipment, resolved?.skippedGear, "equipment");
-  const loot = mapGear(resolved?.loot, resolved?.skippedGear, "loot");
+  const gearRows = (category) => mapGear(resolved?.[category], resolved?.skippedGear, category).map((row, index) => {
+    const key = pins && gearPinKey(category, resolved?.[category]?.[index]);
+    return key ? { ...row, index, pinKey: key, pinned: pins.has(key) } : pins ? { ...row, pinKey: null } : row;
+  });
+  const equipment = gearRows("equipment");
+  const loot = gearRows("loot");
   // Signed display strings live beside `stats`, never in it: stats also feeds
   // actor creation and arithmetic elsewhere.
   const display = {
@@ -57,6 +62,10 @@ export function buildCreaturePreviewContext(concept, resolved) {
     feats,
     equipment,
     loot,
+    ...(pins ? {
+      rerollEquipment: equipment.some((row) => row.pinKey && !row.pinned),
+      allLootPinned: loot.some((row) => row.pinned) && !loot.some((row) => row.pinKey && !row.pinned)
+    } : {}),
     unmatched: unmatchedRows({ spells, feats, equipment, loot }),
     matchSummary: matchSummary(
       abilities.map((a) => ({ found: a.fromGlossary, narrative: a.narrative || a.moduleBuilt })), spells, feats, equipment, loot

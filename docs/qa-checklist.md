@@ -1124,3 +1124,18 @@ The AI requests are shorter and the replies are asked for as one-line JSON. Offl
 | 23t.8 | Run a three-creature encounter. | All members are built; the total in Token usage is lower than the same encounter before the update. | Generator | | |
 | 23t.9 | Repeat 23t.1 on a local model if you use one. | The run finishes. The console does not show "generation attempt failed, retrying once" more often than before the update. | Generator | | |
 | 23t.10 | Open the browser console during 23t.4. | No error or warning about a compendium index field. | Console | | |
+
+### 24a. Keep gear you like
+
+| ID | Step | Expected | Evidence | Result | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 24a.1 | Preview an NPC with equipment and named loot. Pin a stack in each section, then reroll both sections. | The pinned names, quantities and compendium sources stay the same. Unpinned rows can change and the credit total updates normally. | Generator | | |
+| 24a.2 | Swap an unpinned item from each section. Cancel a second swap and reopen the preview from Recent generations. | Each confirmed swap changes only the chosen item, without AI. Cancelling preserves the previous preview. Reopened previews keep their pins. | Generator | | |
+
+## 24g. Save a Monster prep draft
+
+| ID | Step | Expected | Where | Result | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 24g.1 | Pin a Monster’s equipment and loot, change a pick, save a named draft and reload the page. | Open restores picks, quantities, pins, and creation controls without an AI call. | Generator | | |
+| 24g.2 | Open a saved Monster while another preview is visible. | The previous preview stays available in Recent generations. | Generator | | |
+| 24g.3 | Disable a compendium source needed by the draft, then try to open it. | The draft stays saved and the current preview stays visible. Restoring the source allows reopening. | Generator | | |

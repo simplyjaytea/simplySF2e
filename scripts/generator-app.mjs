@@ -1,3 +1,4 @@
+import { monsterDraftStoreKey, readMonsterDrafts, writeMonsterDrafts, captureMonsterDraft, restoreMonsterDraft } from "./monster-prep-drafts.mjs";
 import {
   MODULE_ID, SETTINGS, getSetting, getProviderAuthWarningKey, getProviderRequestConfig,
   authorizeApiKeyForCurrentBaseUrl, isLikelyKeylessLocalEndpoint
@@ -6,21 +7,22 @@ import { rememberedInput, restoreGeneratorInput } from "./generator-memory.mjs";
 import {
   generateLoot, selectSpells,
   generatePCConcept, generatePCLoot, selectAncestryBackgroundClass, selectFeats, selectCharacterChoices,
-  generateReskin, selectRerollPick
+  generateReskin, selectRerollPick, selectEquipment, selectLoot
 } from "./ai.mjs";
 import { generateCreature, generateEncounter, refineSpells, refineEquipment, refineLoot } from "./creature-pipeline.mjs";
 import {
-  getSpellCandidates,
+  getSpellCandidates, getScrollSpellCandidates, getEquipmentCandidates, getLootCandidates, getDocument, getIndexEntry,
   getAncestryCandidates, getBackgroundCandidates, getClassCandidates, getHeritageCandidates, getFeatCandidates, getAbilityCandidates, sourceReadiness, describeMissingSources
 } from "./compendium.mjs";
 import {
-  normalizeLoot, resolveLoot, createActor, applyTreasureBudget, equipmentValueGp, lootValueGp,
-  parseCoins, slugify, dedupeLootAgainstEquipment, enforceNamedLootBudget, reskinActorData,
+  normalizeLoot, resolveEquipment, resolveLoot, createActor, applyTreasureBudget, equipmentValueGp, lootValueGp,
+  parseCoins, parseScroll, slugify, dedupeLootAgainstEquipment, enforceNamedLootBudget, reskinActorData,
   rerollAbilityInto
 } from "./builder.mjs";
 import { normalizeReskin, reskinRenameTargets } from "./reskin.mjs";
 import { relevelReskin, loadRelevelSources, clampRelevel } from "./relevel.mjs";
 import { REROLL_KINDS, rerollTarget, rerollPool, applyRerollPick, rerollKeywords } from "./reroll.mjs";
+import { gearPinKey, editableGearIndices, differentGear, replaceGear, gearDraft } from "./gear-pins.mjs";
 import {
   normalizePCConcept, resolvePCConcept, resolveFeatPicks, createCharacterActor, pcStartingWealthGp, archetypeCasterPlan, resolveArchetypeBridges
 } from "./pc-builder.mjs";
@@ -104,6 +106,9 @@ export class GeneratorApp extends SpfApp {
       memberUp: GeneratorApp.#onMemberUp,
       memberDown: GeneratorApp.#onMemberDown,
       rerollLoot: GeneratorApp.#onRerollLoot,
+      rerollEquipment: GeneratorApp.#onRerollEquipment,
+      toggleGearPin: GeneratorApp.#onToggleGearPin,
+      swapGear: GeneratorApp.#onSwapGear,
       rerollPick: GeneratorApp.#onRerollPick,
       authorizeApiKey: GeneratorApp.#onAuthorizeApiKey,
       configureProvider: GeneratorApp.#onConfigureProvider,
@@ -111,6 +116,9 @@ export class GeneratorApp extends SpfApp {
       testProvider: GeneratorApp.#onTestProvider,
       cancelGeneration: GeneratorApp.#onCancelGeneration,
       openRecent: GeneratorApp.#onOpenRecent,
+      saveMonsterDraft: GeneratorApp.#onSaveMonsterDraft,
+      openMonsterDraft: GeneratorApp.#onOpenMonsterDraft,
+      deleteMonsterDraft: GeneratorApp.#onDeleteMonsterDraft,
       forgetRecent: GeneratorApp.#onForgetRecent,
       copyBugReport: GeneratorApp.#onCopyBugReport
     }
@@ -167,6 +175,7 @@ export class GeneratorApp extends SpfApp {
    * a page reload clears them (recent-generations.mjs). */
   #recent = [];
   #recentSeq = 0;
+  #draftOperation = false;
   /** Mode, level and time of the preview on screen, set when it was made. */
   #previewMeta = null;
   /** True while a one-click Generate is between its preview and its create. */
@@ -177,6 +186,7 @@ export class GeneratorApp extends SpfApp {
   #stepQueue = Promise.resolve();
   /** Names rerolled away from, per "kind:index" slot, so a reroll never swaps back. */
   #rerollRejected = new Map();
+  #gearPins = new Set();
   /** Cycles the example placeholder; starts randomly so reopening varies. */
   #exampleTick = Math.floor(Math.random() * 5);
   /** JSON of the last remembered settings, so unchanged input is not re-saved. */
@@ -372,6 +382,9 @@ export class GeneratorApp extends SpfApp {
       characterReview: this.#characterReview,
       created: this.#created,
       recent: this.#buildRecentContext(),
+      monsterDrafts: this.#monsterDraftsContext(),
+      canSaveMonsterDraft: Boolean(game.user?.isGM && this.#input.mode === "monster"
+        && this.#previewMeta?.mode === "monster" && this.#manifest?.complete),
       tokenReport: this._buildTokenReport(),
       // Presentation only: show the getting-started panel when the active
       // mode has no result (busy/error states render their own blocks).
@@ -459,7 +472,7 @@ export class GeneratorApp extends SpfApp {
 
 
   #buildPreviewContext() {
-    return buildCreaturePreviewContext(this.#concept, this.#resolved);
+    return buildCreaturePreviewContext(this.#concept, this.#resolved, this.#gearPins);
   }
 
 
@@ -1957,8 +1970,145 @@ export class GeneratorApp extends SpfApp {
     }
   }
 
+  static async #onToggleGearPin(_event, target) {
+    const { kind, index } = target.dataset;
+    if (this.#busy || this.#createPending || !["equipment", "loot"].includes(kind)) return;
+    const key = gearPinKey(kind, this.#resolved?.[kind]?.[Number(index)]);
+    if (!key) return;
+    if (this.#gearPins.has(key)) this.#gearPins.delete(key);
+    else this.#gearPins.add(key);
+    await this.render({ parts: ["result"] });
+    this.element?.querySelector(`[data-action="toggleGearPin"][data-kind="${kind}"][data-index="${Number(index)}"]`)?.focus({ preventScroll: true });
+  }
+
+  static #onRerollEquipment() {
+    return this.#changeGear("equipment");
+  }
+
+  static #onSwapGear(_event, target) {
+    const { kind, index } = target.dataset;
+    if (!["equipment", "loot"].includes(kind) || !Number.isInteger(Number(index))) return;
+    return this.#changeGear(kind, Number(index));
+  }
+
+  async #changeGear(category, index = null) {
+    if (this.#busy || this.#createPending || !this.#concept || !this.#resolved) return;
+    const rows = this.#resolved[category] ?? [];
+    const indices = editableGearIndices(category, rows, this.#gearPins).filter((i) => index === null || index === i);
+    if (!indices.length) return;
+    const aiReroll = index === null;
+    const label = game.i18n.localize("SIMPLYSF2E.Generator.ReplaceGear");
+    this.#beginBusy();
+    this.#error = null;
+    try {
+      const signal = aiReroll ? this._beginProgress([["gear", label]]) : null;
+      if (aiReroll) await this._setStep("gear");
+      const editable = indices.map((i) => rows[i]);
+      const choices = await this.#gearChoices(category, editable);
+      this._throwIfCancelled();
+      const replacements = aiReroll
+        ? await this.#chooseGearWithAI(category, editable, choices, label, signal)
+        : await this.#chooseGearManually(choices, editable[0]);
+      if (!replacements) return;
+      this._throwIfCancelled();
+      await this.#applyGearChanges(category, rows, indices, replacements);
+    } catch (err) {
+      this.#noteGenerationFailure(err, "replace gear");
+    } finally {
+      this.#endBusy({ finishRun: aiReroll });
+      await this.render();
+    }
+  }
+
+  async #gearChoices(category, rows) {
+    const concept = this.#concept;
+    const loot = category === "loot";
+    const keywords = [...new Set(rows.flatMap(({ name }) => [name, ...slugify(name).split("-")]))];
+    const gemNames = loot ? rows.map((row) => parseScroll(row.name)?.spellName).filter(Boolean) : [];
+    const [items, spells] = await Promise.all([
+      loot ? getLootCandidates(concept.level, keywords) : getEquipmentCandidates(concept.level, keywords),
+      gemNames.length ? getScrollSpellCandidates(10, gemNames) : []
+    ]);
+    const existing = [...(this.#resolved.equipment ?? []), ...(this.#resolved.loot ?? [])];
+    return { candidates: differentGear(items, existing), scrollCandidates: differentGear(spells, existing) };
+  }
+
+  async #chooseGearWithAI(category, rows, choices, label, signal) {
+    if (!choices.candidates.length && !choices.scrollCandidates.length) return [];
+    const options = {
+      ...choices, concept: { ...this.#concept, [category]: gearDraft(rows) },
+      onProgress: (progress) => this._onAIProgress(progress), signal
+    };
+    const result = category === "loot" ? await selectLoot(options) : await selectEquipment(options);
+    this._recordTokens(label, result.usage, result.timing);
+    return result[category];
+  }
+
+  async #chooseGearManually({ candidates, scrollCandidates }, row) {
+    const rank = row.scroll?.rank;
+    const type = rank ? null : (await getIndexEntry(row.entry))?.type;
+    const offered = rank
+      ? scrollCandidates.filter((spell) => spell.rank <= rank)
+        .map((spell) => ({ name: `Spell Gem of ${spell.name} (Rank ${rank})`, scrollCandidate: spell.ref }))
+      : candidates.filter((item) => !type || item.type === type)
+        .map((item) => ({ name: item.name, candidate: item.ref }));
+    if (!offered.length) return [];
+    const options = offered.map(({ name }, index) => `<option value="${index}">${esc(name)}</option>`).join("");
+    const selected = await foundry.applications.api.DialogV2.prompt({
+      window: { title: game.i18n.localize("SIMPLYSF2E.Generator.SwapGear") },
+      position: { width: 460 },
+      content: `<div class="form-group"><label for="spf-gear-choice">${esc(game.i18n.localize("SIMPLYSF2E.Generator.ReplaceGear"))}</label>
+        <select id="spf-gear-choice" name="gearChoice">${options}</select></div>`,
+      ok: {
+        label: "SIMPLYSF2E.Generator.SwapGear",
+        callback: (_event, button) => offered[Number(button.form.elements.gearChoice.value)] ?? null
+      },
+      rejectClose: false
+    });
+    return selected ? [{ ...selected, quantity: row.quantity, value: 0 }] : null;
+  }
+
+  async #applyGearChanges(category, rows, indices, replacements) {
+    const concept = this.#concept;
+    const loot = category === "loot";
+    // Require the issued document to be readable now. A missing or stale pack
+    // cannot replace a valid row, even if it was in the candidate index.
+    const other = loot ? "equipment" : "loot";
+    const existing = [...rows, ...(this.#resolved[other] ?? [])];
+    const offered = differentGear(replacements.map((row) => ({ ...row, ref: row.candidate ?? row.scrollCandidate })), existing);
+    const available = [];
+    for (const replacement of offered) {
+      this._throwIfCancelled();
+      if (await getDocument(replacement.ref)) available.push(replacement);
+      if (available.length === indices.length) break;
+    }
+    const proposed = { ...concept, [category]: loot ? normalizeLoot(available) : available };
+    const load = loot ? resolveLoot : resolveEquipment;
+    const matched = await load(proposed, { exactContent: true });
+    const distinct = differentGear(matched, existing);
+    if (!distinct.length) {
+      ui.notifications.warn(game.i18n.localize("SIMPLYSF2E.Generator.NoGearReplacement"));
+      return;
+    }
+    const picks = replaceGear(rows, indices, distinct);
+    const next = { ...concept, [category]: gearDraft(picks) };
+    const resolved = { ...this.#resolved, [category]: loot
+      ? await applyTreasureBudget(picks.map((row) => ({ ...row })), treasureBudget(concept.level, concept.rarity, this.#input.treasureAmount))
+      : picks };
+    const manifest = completionManifest({ mode: this.#manifest?.mode ?? "monster", concept: next, resolved });
+    this._throwIfCancelled();
+    assertComplete(manifest);
+    this.#concept = next;
+    this.#resolved = resolved;
+    this.#manifest = manifest;
+    this.#flashPick = `[data-section="${category}"]`;
+  }
+
   static async #onRerollLoot() {
-    if (this.#busy || !this.#concept) return;
+    if (this.#busy || this.#createPending || !this.#concept) return;
+    if (this.#gearPins.size && this.#resolved?.loot?.some((row) => this.#gearPins.has(gearPinKey("loot", row)))) {
+      return this.#changeGear("loot");
+    }
     this.#beginBusy();
     this.#error = null;
     let signal;
@@ -2097,6 +2247,7 @@ export class GeneratorApp extends SpfApp {
     this.#pcResolved = null;
     this.#manifest = null;
     this.#rerollRejected.clear();
+    this.#gearPins.clear();
     this.#reskinFlavor = null;
     this.#previewMeta = null;
     this.#error = null;
@@ -2131,8 +2282,8 @@ export class GeneratorApp extends SpfApp {
     // Keep only the fields this mode's preview reads, so restoring one entry
     // can never bring back a second, stale preview from another mode.
     const state = {
-      monster: { concept: all.concept, resolved: all.resolved, manifest: all.manifest, rerollRejected: this.#copyRerollRejected() },
-      npc: { concept: all.concept, resolved: all.resolved, manifest: all.manifest, rerollRejected: this.#copyRerollRejected() },
+      monster: { concept: all.concept, resolved: all.resolved, manifest: all.manifest, rerollRejected: this.#copyRerollRejected(), gearPins: [...this.#gearPins] },
+      npc: { concept: all.concept, resolved: all.resolved, manifest: all.manifest, rerollRejected: this.#copyRerollRejected(), gearPins: [...this.#gearPins] },
       encounter: { encounter: all.encounter },
       character: { pcConcept: all.pcConcept, pcResolved: all.pcResolved, manifest: all.manifest },
       reskin: { reskinSource: all.reskinSource, reskinFlavor: all.reskinFlavor, reskinLevel: all.reskinLevel, reskinData: all.reskinData, reskinSources: all.reskinSources }
@@ -2184,12 +2335,98 @@ export class GeneratorApp extends SpfApp {
     this.#pcResolved = null;
     this.#reskinFlavor = null;
     this.#rerollRejected.clear();
+    this.#gearPins.clear();
     this.#previewMeta = null;
     this.#previewEpoch += 1;
   }
 
   #buildRecentContext() {
     return buildRecentContext(this.#recent);
+  }
+
+  #monsterDraftKey() {
+    return monsterDraftStoreKey(game.world.id, game.user.id);
+  }
+
+  #monsterDraftsContext() {
+    if (!game.user?.isGM || !game.world?.id) return [];
+    try {
+      return readMonsterDrafts(localStorage, this.#monsterDraftKey())
+        .map(({ id, name }) => ({ id, name }));
+    } catch {
+      return [];
+    }
+  }
+
+  static async #onSaveMonsterDraft() {
+    if (!game.user?.isGM || this.#busy || this.#createPending || this.#draftOperation
+      || this.#input.mode !== "monster" || this.#previewMeta?.mode !== "monster" || !this.#manifest?.complete) return;
+    const concept = this.#concept;
+    this.#draftOperation = true;
+    try {
+      const label = game.i18n.localize("SIMPLYSF2E.PrepDrafts.Save");
+      const name = await foundry.applications.api.DialogV2.prompt({
+        window: { title: label },
+        modal: true,
+        content: `<div class="form-group"><label for="spf-draft-name">${esc(game.i18n.localize("SIMPLYSF2E.PrepDrafts.Name"))}</label>
+          <input id="spf-draft-name" type="text" maxlength="80" name="draftName" value="${esc(concept.name.slice(0, 80))}" autofocus required></div>`,
+        ok: { label, callback: (_event, button) => button.form.elements.draftName.value.trim() },
+        rejectClose: false
+      });
+      if (!name || this._closed || this.#busy || this.#input.mode !== "monster" || this.#concept !== concept) return;
+      const key = this.#monsterDraftKey();
+      const drafts = readMonsterDrafts(localStorage, key);
+      const draft = captureMonsterDraft({
+        id: foundry.utils.randomID(), name, concept, resolved: this.#resolved,
+        gearPins: this.#gearPins, rerollRejected: this.#rerollRejected
+      });
+      writeMonsterDrafts(localStorage, key, [draft, ...drafts]);
+      await this.render({ parts: ["result"] });
+    } catch (err) {
+      console.warn(`${MODULE_ID} | monster draft save failed`, err);
+      ui.notifications.warn(game.i18n.localize("SIMPLYSF2E.PrepDrafts.SaveFailed"));
+    } finally {
+      this.#draftOperation = false;
+    }
+  }
+
+  static async #onOpenMonsterDraft(_event, target) {
+    if (!game.user?.isGM || this.#busy || this.#createPending || this.#draftOperation) return;
+    const epoch = this.#previewEpoch;
+    const onScreen = this.#onScreenPreview();
+    this.#draftOperation = true;
+    try {
+      const draft = readMonsterDrafts(localStorage, this.#monsterDraftKey()).find(({ id }) => id === target?.dataset?.draftId);
+      if (!draft) return;
+      const state = await restoreMonsterDraft(draft);
+      if (this._closed || this.#busy || this.#createPending || epoch !== this.#previewEpoch
+        || onScreen !== this.#onScreenPreview()) return;
+      this.#readForm();
+      await this.#restorePreview({ mode: "monster", level: state.concept.level, at: Date.now(), tokenUsage: [], state });
+    } catch (err) {
+      console.warn(`${MODULE_ID} | monster draft open failed`, err);
+      ui.notifications.warn(game.i18n.localize("SIMPLYSF2E.PrepDrafts.OpenFailed"));
+    } finally {
+      this.#draftOperation = false;
+    }
+  }
+
+  static async #onDeleteMonsterDraft(_event, target) {
+    if (!game.user?.isGM || this.#busy || this.#createPending || this.#draftOperation) return;
+    const id = target?.dataset?.draftId;
+    if (!id) return;
+    this.#draftOperation = true;
+    try {
+      if (!await this._confirm("SIMPLYSF2E.PrepDrafts.DeleteTitle", "SIMPLYSF2E.PrepDrafts.DeleteConfirm")) return;
+      const key = this.#monsterDraftKey();
+      writeMonsterDrafts(localStorage, key, readMonsterDrafts(localStorage, key).filter((draft) => draft.id !== id));
+      await this.render({ parts: ["result"] });
+    } catch (err) {
+      console.warn(`${MODULE_ID} | monster draft removal failed`, err);
+      ui.notifications.warn(game.i18n.localize("SIMPLYSF2E.PrepDrafts.DeleteFailed"));
+    } finally {
+      this.#draftOperation = false;
+    }
   }
 
   /** Bring an earlier preview back on screen; the current one takes its place in the list. */
@@ -2199,6 +2436,10 @@ export class GeneratorApp extends SpfApp {
     if (!entry) return;
     this.#readForm();
     this.#recent = forgetRecent(this.#recent, entry.id);
+    return this.#restorePreview(entry);
+  }
+
+  async #restorePreview(entry) {
     this.#stashPreview();
     const state = entry.state;
     this.#concept = state.concept ?? null;
@@ -2209,6 +2450,7 @@ export class GeneratorApp extends SpfApp {
     this.#pcResolved = state.pcResolved ?? null;
     this.#reskinFlavor = state.reskinFlavor ?? null;
     this.#rerollRejected = this.#copyRerollRejected(state.rerollRejected);
+    this.#gearPins = new Set(state.gearPins);
     if (entry.mode === "reskin") {
       this.#reskinSource = state.reskinSource;
       this.#reskinLevel = state.reskinLevel ?? null;

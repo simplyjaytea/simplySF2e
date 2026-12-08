@@ -296,12 +296,19 @@ const skipSites = {
   "#stepReskinLevel(delta) {": "the re-level box still shows the old level",
   "static async #onUseParty() {": "show the party's level and size",
   "async reskinFromUuid(uuid) {": "show Reskin",
-  "static async #onOpenRecent(event, target) {": "show the restored mode"
+  "async #restorePreview(entry) {": "show the restored mode"
 };
 for (const [signature, note] of Object.entries(skipSites)) {
   const handler = body(source, signature);
   assert.match(handler, /this\._skipFormReadOnce = true;[^\n]*\n\s*(?:await )?this\.render\(/, `${signature} skips the read right before its render`);
   assert.ok(handler.includes(note), `${signature} says why it skips`);
+}
+for (const signature of [
+  "static async #onOpenRecent(event, target) {",
+  "static async #onOpenMonsterDraft(_event, target) {"
+]) {
+  const handler = body(source, signature);
+  assert.match(handler, /this\.#readForm\(\);[\s\S]*?this\.#restorePreview\(/, `${signature} reads the current form before opening a preview`);
 }
 const onRender = body(source, "_onPartRendered(partId, element) {");
 assert.match(onRender, /this\.#exampleTick\+\+;\s*this\._skipFormReadOnce = true;[^\n]*\n\s*this\.render\(\{ parts: \["brief"\] \}\);/, "the preset change skips the read");

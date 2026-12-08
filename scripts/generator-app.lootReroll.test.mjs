@@ -5,6 +5,9 @@ import { spawnSync } from "node:child_process";
 import vm from "node:vm";
 import * as windowParts from "./window-parts.mjs";
 import * as recentGenerations from "./recent-generations.mjs";
+import * as gearPins from "./gear-pins.mjs";
+import { captureMonsterDraft, readMonsterDrafts, writeMonsterDrafts, monsterDraftStoreKey } from "./monster-prep-drafts.mjs";
+import { esc } from "./text.mjs";
 import { completionManifest, assertComplete } from "./completion.mjs";
 import { normalizeConcept, normalizeLoot, parseCoins, parseScroll } from "./builder.mjs";
 import { composeEncounter } from "./encounter.mjs";
@@ -14,10 +17,19 @@ if (!vm.SourceTextModule) {
   process.exit(run.status ?? 1);
 }
 const source = (await readFile(new URL("./generator-app.mjs", import.meta.url), "utf8"))
-  .replace(/#(input|concept|resolved|manifest|error|busy|generateEncounter|readForm|runGeneration|assertGenerationReady|refineEquipment)\b/g, "_test_$1");
+  .replace(/#(input|concept|resolved|manifest|error|busy|generateEncounter|readForm|runGeneration|assertGenerationReady|refineEquipment|gearPins|previewMeta)\b/g, "_test_$1");
+let chooseSwap = true;
+let draftStore = new Map();
+let draftToRestore;
+let draftRestoreFails = false;
 const context = vm.createContext({
   console: { warn() {}, error() {}, log() {}, debug() {} },
-  game: { i18n: { localize: (key) => key } }
+  game: { i18n: { localize: (key) => key }, world: { id: "world" }, user: { id: "gm-a", isGM: true } },
+  localStorage: { getItem: (key) => draftStore.get(key) ?? null, setItem: (key, data) => draftStore.set(key, data) },
+  ui: { notifications: { warn() {} } },
+  foundry: { utils: { randomID: () => "saved" }, applications: { api: { DialogV2: {
+    prompt: async ({ ok }) => chooseSwap ? ok.callback(null, { form: { elements: { gearChoice: { value: "0" }, draftName: { value: "Night watch" } } } }) : null
+  } } } }
 });
 let providerFailure;
 let selectedLoot = [];
@@ -29,9 +41,18 @@ let writes = 0;
 let abortController;
 let abortDuringResolve = false;
 const ref = { packId: "test.equipment", _id: "potion" };
+const oldRef = { packId: "test.equipment", _id: "old" };
+let equipmentRequests = 0;
 const mocks = {
   ...windowParts,
   ...recentGenerations,
+  ...gearPins, esc,
+  captureMonsterDraft, readMonsterDrafts, writeMonsterDrafts, monsterDraftStoreKey,
+  restoreMonsterDraft: async (draft) => {
+    if (draftRestoreFails) throw new Error("source missing");
+    assert.equal(draft.name, "Night watch");
+    return draftToRestore;
+  },
   MODULE_ID: "simplysf2e",
   SETTINGS: { generatorInput: "generatorInput" }, getSetting: () => undefined,
   restoreGeneratorInput: (_saved, defaults) => defaults, rememberedInput: (input) => input,
@@ -43,7 +64,7 @@ const mocks = {
     _canReportBug() { return false; }
     _finishRun() {}
     _throwIfCancelled() {
-      if (abortController.signal.aborted) throw Object.assign(new Error("cancelled"), { cancelled: true });
+      if (abortController?.signal.aborted) throw Object.assign(new Error("cancelled"), { cancelled: true });
     }
     async render() {}
   },
@@ -56,8 +77,12 @@ const mocks = {
   findPreset: () => null,
   generateConcept: async () => ({ concept: { name: "Courier", loot: [], equipment: [] } }),
   resolveConcept: async () => ({ abilities: [], spells: [], feats: [], focusSpells: [], equipment: [], loot: [] }),
-  getEquipmentCandidates: async () => [{ name: "Healing Potion", ref }],
-  selectEquipment: async () => equipmentSelection,
+  getEquipmentCandidates: async () => [{ name: "Healing Potion", ref, type: "consumable" }],
+  selectEquipment: async () => { equipmentRequests++; return equipmentSelection; },
+  slugify: (name) => name.toLowerCase().replaceAll(" ", "-"),
+  getDocument: async (source) => source === ref ? { name: "Healing Potion" } : null,
+  getIndexEntry: async () => ({ type: "consumable" }),
+  resolveEquipment: async ({ equipment }) => equipment.map((item) => ({ ...item, entry: item.candidate })),
   getLootCandidates: async () => [{ name: "Healing Potion", ref }],
   selectLoot: async () => ({ loot: selectedLoot, omitted: omittedLoot }),
   resolveLoot: async (concept, options) => {
@@ -110,6 +135,64 @@ function assertRetained(app, before) {
   assert.equal(app._test_busy, false);
 }
 
+{
+  const app = preview();
+  const pinned = { name: "Battery", quantity: 3, entry: { packId: "test.equipment", _id: "battery" } };
+  const unpinned = { name: "Medkit", quantity: 1, entry: oldRef };
+  app._test_resolved.equipment = [pinned, unpinned];
+  app._test_concept.equipment = gearPins.gearDraft(app._test_resolved.equipment);
+  app._test_gearPins.add(gearPins.gearPinKey("equipment", pinned));
+  equipmentSelection = { equipment: [{ name: "Healing Potion", candidate: ref, quantity: 1 }] };
+  await App.DEFAULT_OPTIONS.actions.rerollEquipment.call(app);
+  assert.equal(app._test_error, null);
+  assert.equal(app._test_resolved.equipment[0], pinned, "a pinned stack keeps its object, source and quantity");
+  assert.equal(app._test_resolved.equipment[1].entry, ref, "the unpinned slot receives the issued item");
+  assert.equal(app._test_manifest.complete, true);
+  equipmentSelection = { equipment: [], omitted: false };
+}
+
+{
+  const app = preview();
+  const previous = { name: "Serum", quantity: 2, entry: oldRef };
+  app._test_resolved.equipment = [previous];
+  app._test_concept.equipment = gearPins.gearDraft([previous]);
+  const swap = () => App.DEFAULT_OPTIONS.actions.swapGear.call(app, null, { dataset: { kind: "equipment", index: "0" } });
+  const before = equipmentRequests;
+  chooseSwap = false;
+  await swap();
+  assert.equal(app._test_resolved.equipment[0], previous, "closing the picker does not change the item");
+  chooseSwap = true;
+  await swap();
+  assert.equal(equipmentRequests, before, "manual swaps do not use the AI");
+  assert.equal(app._test_resolved.equipment[0].entry, ref);
+  assert.equal(app._test_resolved.equipment[0].quantity, 2);
+}
+
+{
+  const actions = App.DEFAULT_OPTIONS.actions;
+  const original = preview();
+  original._test_input.mode = "monster";
+  original._test_previewMeta = { mode: "monster", level: 4 };
+  original._test_manifest.mode = "monster";
+  original._test_gearPins.add("equipment:test.equipment:old:");
+  draftToRestore = { ...retained(original), gearPins: [...original._test_gearPins] };
+  await actions.saveMonsterDraft.call(original);
+  assert.equal(draftStore.size, 1);
+  const [saved] = readMonsterDrafts(context.localStorage, monsterDraftStoreKey("world", "gm-a"));
+  assert.equal(saved.name, "Night watch");
+
+  const reopened = preview(); // A fresh Generator after a page reload.
+  reopened.element = { querySelector: () => null };
+  const before = retained(reopened);
+  draftRestoreFails = true;
+  await actions.openMonsterDraft.call(reopened, null, { dataset: { draftId: saved.id } });
+  assertRetained(reopened, before);
+  draftRestoreFails = false;
+  await actions.openMonsterDraft.call(reopened, null, { dataset: { draftId: saved.id } });
+  assert.equal(reopened._test_resolved, draftToRestore.resolved);
+  assert.equal(reopened._test_gearPins.has("equipment:test.equipment:old:"), true);
+  assert.equal(reopened._test_input.mode, "monster");
+}
 for (const failure of [new Error("provider unavailable"), Object.assign(new Error("cancelled"), { cancelled: true })]) {
   const app = preview();
   const before = retained(app);

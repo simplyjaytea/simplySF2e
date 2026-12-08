@@ -590,6 +590,15 @@
   color: var(--spf-text-muted);
 }
 
+.simplysf2e .spf-gear-pin[aria-pressed="true"] {
+  font-weight: bold;
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+
+.simplysf2e .spf-reroll-gear {
+  margin-top: var(--spf-space-xs);
+}
+
 /* Stats: label/value pairs in a fixed three-column grid (AC HP Per / saves),
    capped in width so wide windows keep the columns close; the Strike spans
    the full row so its formula never truncates. */

@@ -9,6 +9,20 @@
 /** Newest first. title and each bullet are i18n keys in lang/en.json; a note has 2 to 5 bullets. */
 export const RELEASE_NOTES = [
   {
+    id: "2026-12-08-monster-prep-drafts",
+    title: "SIMPLYSF2E.WhatsNew.Note.MonsterPrepDrafts.Title",
+    bullets: [
+      "SIMPLYSF2E.WhatsNew.Note.MonsterPrepDrafts.B1",
+      "SIMPLYSF2E.WhatsNew.Note.MonsterPrepDrafts.B2",
+      "SIMPLYSF2E.WhatsNew.Note.MonsterPrepDrafts.B3"
+    ]
+  },
+  {
+    id: "2026-12-08-keep-generator-picks",
+    title: "SIMPLYSF2E.WhatsNew.Note.KeepGeneratorPicks.Title",
+    bullets: ["SIMPLYSF2E.WhatsNew.Note.KeepGeneratorPicks.B1", "SIMPLYSF2E.WhatsNew.Note.KeepGeneratorPicks.B2"]
+  },
+  {
     id: "2026-11-14-pop",
     title: "SIMPLYSF2E.WhatsNew.Note.Pop.Title",
     bullets: [

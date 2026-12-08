@@ -15,6 +15,22 @@
     </div>
   {{/if}}
 
+  {{#if monsterDrafts}}
+  <details class="spf-disclosure spf-card" data-fold="monster-prep-drafts">
+    <summary><span class="spf-disclosure-label"><i class="fa-solid fa-bookmark" aria-hidden="true"></i> {{localize "SIMPLYSF2E.PrepDrafts.Heading"}}</span></summary>
+    <ul class="spf-recent-list">
+      {{#each monsterDrafts}}
+      <li class="spf-recent-row spf-recent-monster">
+        <i class="spf-recent-icon fa-solid fa-bookmark" aria-hidden="true"></i>
+        <span class="spf-recent-text"><strong class="spf-recent-name" data-tooltip-text="{{this.name}}">{{this.name}}</strong></span>
+        <button type="button" class="spf-recent-open" data-action="openMonsterDraft" data-draft-id="{{this.id}}" aria-label="{{localize 'SIMPLYSF2E.Recent.OpenAria' name=this.name}}" {{#if @root.busy}}disabled{{/if}}><i aria-hidden="true" class="fa-solid fa-folder-open"></i> {{localize "SIMPLYSF2E.Recent.Open"}}</button>
+        <button type="button" class="spf-icon-btn" data-action="deleteMonsterDraft" data-draft-id="{{this.id}}" aria-label="{{localize 'SIMPLYSF2E.PrepDrafts.DeleteAria' name=this.name}}" {{#if @root.busy}}disabled{{/if}}><i aria-hidden="true" class="fa-solid fa-xmark"></i></button>
+      </li>
+      {{/each}}
+    </ul>
+  </details>
+  {{/if}}
+
   {{#if recent}}
   <section class="spf-recent spf-card" aria-labelledby="spf-recent-heading">
     <h3 id="spf-recent-heading" data-tooltip="{{localize 'SIMPLYSF2E.Recent.Hint'}}"><i aria-hidden="true" class="fa-solid fa-clock-rotate-left"></i> {{localize "SIMPLYSF2E.Recent.Heading"}}</h3>
@@ -204,14 +220,21 @@
 
     {{#if preview.equipment.length}}
       <h3>{{localize "SIMPLYSF2E.Preview.Equipment"}}</h3>
-      <ul class="spf-list spf-inline">
+      <ul class="spf-list spf-inline" data-section="equipment">
         {{#each preview.equipment}}{{#if this.found}}
           <li>
             {{this.name}}
             <i class="fa-solid fa-circle-check spf-match" role="img" aria-label="{{localize 'SIMPLYSF2E.Preview.Found'}}" title="{{localize 'SIMPLYSF2E.Preview.Found'}}"></i>
+            {{#if this.pinKey}}
+              <button type="button" class="spf-icon-btn spf-gear-pin" data-action="toggleGearPin" data-kind="equipment" data-index="{{this.index}}" aria-label="{{localize 'SIMPLYSF2E.Generator.KeepGear' name=this.name}}" aria-pressed="{{this.pinned}}" {{#if @root.busy}}disabled{{/if}}><i aria-hidden="true" class="fa-solid fa-thumbtack"></i></button>
+              <button type="button" class="spf-icon-btn" data-action="swapGear" data-kind="equipment" data-index="{{this.index}}" aria-label="{{localize 'SIMPLYSF2E.Generator.SwapGearLabel' name=this.name}}" data-tooltip="{{localize 'SIMPLYSF2E.Generator.SwapGear'}}" {{#if @root.busy}}disabled{{else if this.pinned}}disabled{{/if}}><i aria-hidden="true" class="fa-solid fa-right-left"></i></button>
+            {{/if}}
           </li>
         {{/if}}{{/each}}
       </ul>
+      {{#if preview.rerollEquipment}}
+        <button type="button" class="spf-reroll-gear" data-action="rerollEquipment" {{#if busy}}disabled{{/if}}><i aria-hidden="true" class="fa-solid fa-dice"></i> {{localize "SIMPLYSF2E.Generator.RerollEquipment"}}</button>
+      {{/if}}
       {{#if preview.unmatched.equipment.length}}
       <p class="spf-unmatched-line" data-tooltip="{{localize 'SIMPLYSF2E.Preview.NotFound'}}">
         <i aria-hidden="true" class="fa-solid fa-circle-exclamation spf-unmatched"></i>
@@ -228,6 +251,10 @@
           <li>
             {{this.name}}
             <i class="fa-solid fa-circle-check spf-match" role="img" aria-label="{{localize 'SIMPLYSF2E.Preview.Found'}}" title="{{localize 'SIMPLYSF2E.Preview.Found'}}"></i>
+            {{#if this.pinKey}}
+              <button type="button" class="spf-icon-btn spf-gear-pin" data-action="toggleGearPin" data-kind="loot" data-index="{{this.index}}" aria-label="{{localize 'SIMPLYSF2E.Generator.KeepGear' name=this.name}}" aria-pressed="{{this.pinned}}" {{#if @root.busy}}disabled{{/if}}><i aria-hidden="true" class="fa-solid fa-thumbtack"></i></button>
+              <button type="button" class="spf-icon-btn" data-action="swapGear" data-kind="loot" data-index="{{this.index}}" aria-label="{{localize 'SIMPLYSF2E.Generator.SwapGearLabel' name=this.name}}" data-tooltip="{{localize 'SIMPLYSF2E.Generator.SwapGear'}}" {{#if @root.busy}}disabled{{else if this.pinned}}disabled{{/if}}><i aria-hidden="true" class="fa-solid fa-right-left"></i></button>
+            {{/if}}
           </li>
         {{/if}}{{/each}}
       </ul>
@@ -267,9 +294,14 @@
         <i aria-hidden="true" class="fa-solid fa-user-plus"></i> {{localize "SIMPLYSF2E.Generator.CreateActor"}}
       </button>
       {{#if preview.loot.length}}
-        <button type="button" data-action="rerollLoot" {{#if busy}}disabled{{/if}} data-tooltip="{{localize 'SIMPLYSF2E.Generator.RerollLootTooltip'}}">
+        <button type="button" data-action="rerollLoot" {{#if busy}}disabled{{else if preview.allLootPinned}}disabled{{/if}} data-tooltip="{{localize 'SIMPLYSF2E.Generator.RerollLootTooltip'}}">
           <i aria-hidden="true" class="fa-solid fa-dice-d20"></i> {{localize "SIMPLYSF2E.Generator.RerollLoot"}}
         </button>
+      {{/if}}
+      {{#if canSaveMonsterDraft}}
+      <button type="button" class="spf-secondary" data-action="saveMonsterDraft" {{#if busy}}disabled{{/if}}>
+        <i aria-hidden="true" class="fa-solid fa-bookmark"></i> {{localize "SIMPLYSF2E.PrepDrafts.Save"}}
+      </button>
       {{/if}}
       <button type="button" class="spf-danger" data-action="discard" {{#if busy}}disabled{{/if}}>
         <i aria-hidden="true" class="fa-solid fa-trash"></i> {{localize "SIMPLYSF2E.Generator.Discard"}}

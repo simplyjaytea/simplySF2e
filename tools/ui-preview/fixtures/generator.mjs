@@ -103,6 +103,8 @@ export function generatorContext(mode, patch = {}) {
     characterReview: null,
     created: null,
     recent: null,
+    monsterDrafts: [],
+    canSaveMonsterDraft: false,
     showEmptyState: true,
     ...rest
   };
@@ -147,7 +149,11 @@ function creaturePreview(c, { abilities = [], spells = [], feats = [], equipment
     speeds: c.speeds.map((s) => `${s.type} ${s.value} ft.`).join(", "),
     senses: c.senses.map((s) => [s.type, s.acuity, s.range ? `${s.range} ft.` : null].filter(Boolean).join(" ")).join(", "),
     languages: c.languages.join(", "),
-    abilities, spells, feats, equipment, loot,
+    abilities, spells, feats,
+    equipment: equipment.map((row) => ({ pinKey: null, ...row })),
+    loot: loot.map((row) => ({ pinKey: null, ...row })),
+    rerollEquipment: equipment.some((row) => row.pinKey && !row.pinned),
+    allLootPinned: false,
     unmatched: unmatchedRows({ spells, feats, equipment, loot }),
     matchSummary: total ? { matched, total, text: localize("SIMPLYSF2E.Preview.MatchSummary", { matched, total }) } : null,
     iwr: {
@@ -167,8 +173,12 @@ const RICH = {
   ],
   spells: [spell("Force Barrage", 1), spell("Mystic Armor", 1, false)],
   feats: [named("Sudden Charge"), named("Lattice Reflex", false)],
-  equipment: [named("Tactical Plate Armor ×1"), named("Plasma Rifle (commercial)", false)],
-  loot: [named("Credstick (120 credits)"), named("Scroll of Mage Armor (Rank 1)")]
+  equipment: [
+    { ...named("Tactical Plate Armor"), index: 0, pinKey: "armor", pinned: true },
+    { ...named("Laser Pistol"), index: 1, pinKey: "pistol", pinned: false },
+    named("Plasma Rifle (commercial)", false)
+  ],
+  loot: [named("Credstick (120 credits)"), { ...named("Spell Gem of Mage Armor (Rank 1)"), index: 1, pinKey: "spell-gem", pinned: false }]
 };
 
 /** Multiclass picker shown only with Free Archetype on: None, Let the AI decide, then each supported class. */
@@ -476,7 +486,8 @@ export default [
       app: "generator",
       context: generatorContext("monster", {
         input: { level: 4 }, showEmptyState: false, tokenReport: TOKEN_REPORT,
-        preview: creaturePreview(c, RICH), recent: RECENT.slice(0, 2)
+        preview: creaturePreview(c, RICH), recent: RECENT.slice(0, 2),
+        canSaveMonsterDraft: true, monsterDrafts: [{ id: 'test-draft', name: 'Dockside ambush' }]
       })
     };
   })(),
