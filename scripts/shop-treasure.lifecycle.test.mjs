@@ -6,6 +6,8 @@ import { spawnSync } from "node:child_process";
 import vm from "node:vm";
 import { priceToGp as realPriceToGp, unitPriceGp as realUnitPriceGp } from "./compendium.mjs";
 import { gpToCredits as realGpToCredits } from "./currency.mjs";
+import { shopStockValue as realShopStockValue, withinShopRarity as realWithinShopRarity } from "./shop.mjs";
+import { esc as realEsc } from "./text.mjs";
 
 if (!vm.SourceTextModule) {
   const run = spawnSync(process.execPath, ["--experimental-vm-modules", import.meta.filename], { stdio: "inherit" });
@@ -24,11 +26,21 @@ const DOC = { name: "Kit", type: "equipment", system: { level: { value: 1 }, pri
 let currentDoc = DOC;
 let hoardBudget = 680;
 let lastHoard = null;
+let lastShopItems = [];
+let showEditChoice = false;
+let dialogChoice = null;
+let dialogContent = "";
+const ALT = { id: "alternate", ref: { packId: "sf2e.equipment", _id: "alt" }, name: "Medical <Kit>", type: "equipment", level: 1, rarity: "common" };
+const ALT_DOC = { name: ALT.name, type: ALT.type, system: { level: { value: 1 }, price: { value: { sp: 500 }, per: 10 } } };
+let alternateDoc = ALT_DOC;
 const context = vm.createContext({
   console: { log() {}, debug() {}, warn() {}, error() {} },
   game: { i18n: { localize: (key) => key, format: (key, data) => (data ? `${key}:${JSON.stringify(data)}` : key) }, packs: { get: () => ({}) } },
   ui: { notifications: { info: (...args) => notices.push(["info", ...args]), warn: (...args) => notices.push(["warn", ...args]), error: (...args) => notices.push(["error", ...args]) } },
-  foundry: { utils: { deepClone: clone }, applications: { api: { DialogV2: { confirm: async () => true } } } },
+  foundry: { utils: { deepClone: clone }, applications: { api: { DialogV2: { confirm: async () => true, prompt: async (config) => {
+    dialogContent = config.content;
+    return dialogChoice;
+  } } } } },
   Actor: { create: async () => {
     createCalls++;
     return {
@@ -66,9 +78,12 @@ const mocks = {
   getProviderAuthWarningKey: () => null,
   authorizeApiKeyForCurrentBaseUrl: async () => true,
   getPacksFor: () => ["sf2e.equipment"],
-  getShopCandidates: async () => [CANDIDATE],
-  getCandidateDocument: async () => currentDoc,
-  toItemData: () => ({ name: "Kit", type: "equipment", system: {} }),
+  getShopCandidates: async () => showEditChoice ? [CANDIDATE, ALT] : [CANDIDATE],
+  getIndexEntry: async () => ALT_DOC,
+  getCandidateDocument: async (pick) => pick.id === ALT.id && showEditChoice ? alternateDoc : currentDoc,
+  toItemData: (doc) => ({ name: doc.name, type: doc.type, system: clone(doc.system) }),
+  esc: realEsc,
+  withinShopRarity: realWithinShopRarity,
   priceToGp: realPriceToGp,
   unitPriceGp: realUnitPriceGp,
   gpToCredits: realGpToCredits,
@@ -85,8 +100,8 @@ const mocks = {
   normalizeShopConcept: () => ({ categories: ["armor"], keywords: [], name: "Merchant" }),
   shopTypesFor: () => ({ types: ["equipment"] }),
   pickShopStock: () => ({ stock: [CANDIDATE], unknown: [] }),
-  shopStockValue: () => 10,
-  shopActorData: () => ({ name: "Merchant", type: "npc" }),
+  shopStockValue: realShopStockValue,
+  shopActorData: (_concept, _level, items) => { lastShopItems = items; return { name: "Merchant", type: "npc" }; },
   // Treasure
   generateTreasureConcept: async () => { generationCalls++; return { concept: {}, usage: { total: 1 } }; },
   selectTreasureItems: async () => ({ ids: [CANDIDATE.id], usage: { total: 1 } }),
@@ -248,4 +263,46 @@ assert.equal(lastHoard.budget, 4000, "the hoard budget is the 4000-credit budget
 assert.equal(lastHoard.priced[0].credits, 500, "the hoard prices the ammo pick at its unit price (500 credits)");
 hoardBudget = 680;
 
+// A pending edit makes no AI call and keeps the quantity and price in the exact embedded copy.
+{
+  const actions = ShopApp.DEFAULT_OPTIONS.actions;
+  const app = instance(ShopApp, shopControls);
+  currentDoc = { ...DOC, system: { level: { value: 1 }, price: { value: { sp: 15 } } } };
+  await actions.generate.call(app);
+  const before = generationCalls;
+  showEditChoice = true;
+  dialogChoice = { quantity: 7, pick: ALT };
+  await actions.editStock.call(app, null, { dataset: { key: CANDIDATE.id } });
+  assert.equal(generationCalls, before);
+  const edited = (await app._prepareContext()).preview;
+  assert.equal(edited.rows[0].name, ALT.name);
+  assert.equal(edited.rows[0].price, "50");
+  assert.equal(edited.rows[0].quantity, 7);
+  assert.equal(edited.total, "350");
+  assert.ok(dialogContent.includes("Medical &lt;Kit&gt;") && dialogContent.includes("sf2e.equipment"));
+
+  await actions.removeStock.call(app, null, { dataset: { key: ALT.id } });
+  assert.equal((await app._prepareContext()).preview.canUndoRemove, true);
+  assert.equal((await app._prepareContext()).preview.hasStock, false);
+  await actions.undoRemove.call(app);
+  assert.equal((await app._prepareContext()).preview.rows[0].quantity, 7);
+  await actions.createShop.call(app);
+  assert.equal(lastShopItems[0].system.quantity, 7);
+  assert.equal(lastShopItems[0].name, ALT.name);
+  assert.equal(realUnitPriceGp(lastShopItems[0]), 5);
+
+  showEditChoice = false;
+  await actions.generate.call(app);
+  showEditChoice = true;
+  alternateDoc = { ...ALT_DOC, system: { level: { value: 12 }, price: { value: { sp: 15 } } } };
+  dialogChoice = { quantity: 7, pick: ALT };
+  await actions.editStock.call(app, null, { dataset: { key: CANDIDATE.id } });
+  assert.equal((await app._prepareContext()).preview.rows[0].name, DOC.name, "stale catalog does not replace stock");
+  dialogChoice = { quantity: 0, pick: null };
+  await actions.editStock.call(app, null, { dataset: { key: CANDIDATE.id } });
+  assert.equal((await app._prepareContext()).preview.rows[0].quantity, 1);
+  dialogChoice = null;
+  await actions.editStock.call(app, null, { dataset: { key: CANDIDATE.id } });
+  assert.equal((await app._prepareContext()).preview.rows[0].name, DOC.name);
+}
 console.log("shop-treasure.lifecycle.test.mjs: survivor report, progress-start recovery, escaped names and unit pricing passed");

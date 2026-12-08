@@ -289,7 +289,7 @@ async function loadIndex(packId) {
       "name", "type", "system.slug", "system.level.value", "system.ancestry.uuid",
       "system.traits.value", "system.traits.traditions", "system.ritual",
       "system.category", "system.spell", "system.traits.rarity", "system.traits.otherTags", "system.prerequisites.value",
-      "system.group", "system.price.value"
+      "system.group", "system.price.value", "system.price.per"
     ]
   });
   return index.map((e) => ({ ...e, packId, normalized: normalize(e.name) }));

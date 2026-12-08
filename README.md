@@ -263,6 +263,8 @@ Fill **What does it sell, and who runs it?**, then set **Shop level** (0–20), 
 
 The AI writes the shop's name, keeper and description, and picks the stock from a list of real items in your equipment compendium: items of the shop's level or lower, of the kinds it sells, no rarer than your setting. It never names an item or a price itself. Each row shows the item's published level and price in credits. Consumables and ammunition are stocked 3 at a time, everything else singly. Remove any row with its **×** button. **Generate another shop** keeps the current preview until the new one is ready.
 
+Click a row’s quantity to edit it or choose an alternative of the same item type within the preview’s original level and rarity limits. The shortlist shows the compendium source and price. **Undo remove** restores the last removed row with its quantity.
+
 **Create merchant** makes a loot actor in Merchant mode, holding exact compendium copies of the stock. Drag it onto a scene; players buy from its sheet. Change quantities or prices there.
 
 ## Using the treasure window

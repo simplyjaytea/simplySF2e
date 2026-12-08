@@ -3,10 +3,10 @@ import {
   authorizeApiKeyForCurrentBaseUrl
 } from "./settings.mjs";
 import { generateShopConcept, selectShopStock } from "./ai.mjs";
-import { getShopCandidates, getCandidateDocument, getPacksFor, toItemData, unitPriceGp, describeMissingSources } from "./compendium.mjs";
+import { getShopCandidates, getCandidateDocument, getIndexEntry, getPacksFor, toItemData, unitPriceGp, describeMissingSources } from "./compendium.mjs";
 import {
   SHOP_SIZES, SHOP_CATEGORIES, SHOP_RARITIES, SHOP_MIN_LEVEL, SHOP_MAX_LEVEL,
-  clampShopLevel, normalizeShopConcept, shopTypesFor, pickShopStock, shopStockValue, shopActorData
+  clampShopLevel, normalizeShopConcept, shopTypesFor, pickShopStock, shopStockValue, shopActorData, withinShopRarity
 } from "./shop.mjs";
 import { verifyCreatedActor } from "./post-create.mjs";
 import { moveToGeneratedFolder } from "./folders.mjs";
@@ -16,6 +16,9 @@ import { SpfApp } from "./app-base.mjs";
 import { CONSOLE_HEIGHT, windowPartsConfig } from "./window-parts.mjs";
 import { progressView } from "./progress.mjs";
 import { jevKeySource } from "./jev.mjs";
+import { esc } from "./text.mjs";
+
+const MAX_STOCK_QUANTITY = 999;
 
 const TYPE_LABELS = {
   weapon: "SIMPLYSF2E.Shop.TypeWeapon",
@@ -48,6 +51,8 @@ export class ShopApp extends SpfApp {
       createShop: ShopApp.#onCreateShop,
       discard: ShopApp.#onDiscard,
       removeStock: ShopApp.#onRemoveStock,
+      editStock: ShopApp.#onEditStock,
+      undoRemove: ShopApp.#onUndoRemove,
       authorizeApiKey: ShopApp.#onAuthorizeApiKey,
       configureProvider: ShopApp.#onConfigureProvider,
       configureSources: ShopApp.#onConfigureSources,
@@ -72,6 +77,9 @@ export class ShopApp extends SpfApp {
   #concept = null;
   /** Stock rows: {key, name, type, level, rarity, credits, quantity, itemData}. */
   #stock = [];
+  #removed = null;
+  #stockRarity = null;
+  #editing = false;
   /** Shop level the stock was picked at (the form may change after). */
   #level = null;
   /** Picks dropped because the AI returned an ID that was not offered. */
@@ -147,7 +155,8 @@ export class ShopApp extends SpfApp {
       hasStock: rows.length > 0,
       count: rows.length,
       total: shopStockValue(this.#stock).toLocaleString(),
-      dropped: this.#dropped
+      dropped: this.#dropped,
+      canUndoRemove: Boolean(this.#removed)
     };
   }
 
@@ -293,6 +302,8 @@ export class ShopApp extends SpfApp {
       rows.sort((a, b) => a.type.localeCompare(b.type) || a.level - b.level || a.name.localeCompare(b.name));
       this.#concept = concept;
       this.#stock = rows;
+      this.#stockRarity = rarity;
+      this.#removed = null;
       this.#level = level;
       this.#dropped = unknown.length + (stock.length - rows.length);
       succeeded = true;
@@ -311,10 +322,93 @@ export class ShopApp extends SpfApp {
 
   static async #onRemoveStock(_event, target) {
     if (this.#busy) return;
-    const key = target?.dataset?.key;
+    const index = this.#stock.findIndex((row) => row.key === target?.dataset?.key);
+    if (index < 0) return;
     this.#readForm();
-    this.#stock = this.#stock.filter((row) => row.key !== key);
+    const [row] = this.#stock.splice(index, 1);
+    this.#removed = { row, index };
     await this.render({ parts: ["result"] });
+  }
+
+  static async #onUndoRemove() {
+    if (this.#busy || !this.#removed) return;
+    this.#readForm();
+    const { row, index } = this.#removed;
+    this.#stock.splice(index, 0, row);
+    this.#removed = null;
+    await this.render({ parts: ["result"] });
+  }
+
+  static async #onEditStock(_event, target) {
+    const row = this.#stock.find((item) => item.key === target?.dataset?.key);
+    if (this.#busy || this.#editing || !row) return;
+    this.#editing = true;
+    const concept = this.#concept;
+    const unchanged = () => !this.#busy && this.#concept === concept && this.#stock.includes(row);
+    const excluded = () => new Set([...this.#stock.map((item) => item.key), this.#removed?.row.key]);
+    const localize = (key) => game.i18n.localize(key);
+    try {
+      const choices = (await getShopCandidates(this.#level, concept.keywords, {
+        types: new Set([row.type]), maxRarity: this.#stockRarity
+      })).filter((pick) => !excluded().has(pick.id)).slice(0, 24);
+      const alternatives = await Promise.all(choices.map(async (pick, index) => {
+        const entry = await getIndexEntry(pick.ref);
+        const credits = gpToCredits(unitPriceGp(entry));
+        if (!(credits > 0)) return "";
+        const source = game.packs.get(pick.ref.packId)?.metadata?.label ?? pick.ref.packId;
+        const label = game.i18n.format("SIMPLYSF2E.Shop.StockAlternative", { name: pick.name, level: pick.level,
+          price: credits.toLocaleString(), source });
+        return `<option value="${index}">${esc(label)}</option>`;
+      }));
+      if (!unchanged()) return;
+      const change = await foundry.applications.api.DialogV2.prompt({
+        window: { title: localize("SIMPLYSF2E.Shop.EditStock") },
+        modal: true,
+        position: { width: 540 },
+        content: `<div class="form-group"><label for="spf-stock-quantity">${esc(localize("SIMPLYSF2E.Shop.ColQtyFull"))}</label>
+          <input id="spf-stock-quantity" name="quantity" type="number" min="1" max="${MAX_STOCK_QUANTITY}" step="1" value="${row.quantity}"></div>
+          <div class="form-group"><label for="spf-stock-choice">${esc(localize("SIMPLYSF2E.Shop.ReplaceStock"))}</label>
+          <select id="spf-stock-choice" name="choice"><option value="">${esc(row.name)}</option>${alternatives.join("")}</select></div>`,
+        ok: {
+          label: "SIMPLYSF2E.Shop.ApplyStock",
+          callback: (_event, button) => {
+            const { quantity, choice } = button.form.elements;
+            return { quantity: quantity.valueAsNumber, pick: choice.value === "" ? null : choices[Number(choice.value)] };
+          }
+        },
+        rejectClose: false
+      });
+      if (!change || !unchanged()) return;
+      if (!Number.isInteger(change.quantity) || change.quantity < 1 || change.quantity > MAX_STOCK_QUANTITY) {
+        ui.notifications.warn(localize("SIMPLYSF2E.Shop.StockQuantityInvalid"));
+        return;
+      }
+      let next = { ...row };
+      if (change.pick) {
+        const { pick } = change;
+        const doc = await getCandidateDocument(pick, getPacksFor("equipment"));
+        if (!unchanged()) return;
+        const level = doc?.system?.level?.value ?? pick.level;
+        const rarity = doc?.system?.traits?.rarity ?? pick.rarity;
+        const credits = gpToCredits(unitPriceGp(doc));
+        if (doc?.type !== row.type || level > this.#level || !withinShopRarity(rarity, this.#stockRarity)
+          || !(credits > 0) || excluded().has(pick.id)) {
+          ui.notifications.warn(localize("SIMPLYSF2E.Shop.StockUnavailable"));
+          return;
+        }
+        next = { key: pick.id, name: doc.name, type: doc.type, level, rarity, credits, itemData: toItemData(doc) };
+      }
+      next.quantity = change.quantity;
+      next.itemData = { ...next.itemData, system: { ...next.itemData.system, quantity: change.quantity } };
+      this.#readForm();
+      this.#stock[this.#stock.indexOf(row)] = next;
+      await this.render({ parts: ["result"] });
+    } catch (err) {
+      console.warn(`${MODULE_ID} | stock edit failed`, err);
+      ui.notifications.warn(localize("SIMPLYSF2E.Shop.StockUnavailable"));
+    } finally {
+      this.#editing = false;
+    }
   }
 
   static async #onCreateShop() {
@@ -388,6 +482,8 @@ export class ShopApp extends SpfApp {
   #clearPreview() {
     this.#concept = null;
     this.#stock = [];
+    this.#removed = null;
+    this.#stockRarity = null;
     this.#level = null;
     this.#dropped = 0;
   }

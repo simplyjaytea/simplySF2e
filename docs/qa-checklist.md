@@ -1161,3 +1161,11 @@ The AI requests are shorter and the replies are asked for as one-line JSON. Offl
 | 24d.1 | Create a Monster or NPC, then choose **Place on scene** and click the map. | One token appears with the actor’s prototype settings on the current scene level. | Generator | | |
 | 24d.2 | Create a mixed-size encounter with at least three members and place it near the edge of a square or hex map. | One click places the group near the anchor. Tokens fit inside the map and do not overlap each other. | Generator | | |
 | 24d.3 | Start placement and press Escape, then try again after switching scenes. | Escape leaves no tokens. The next placement uses the newly viewed scene and level. | Generator | | |
+
+## 24e. Edit Shop stock
+
+| ID | Step | Expected | Where | Result | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 24e.1 | Edit a consumable to quantity 7, then swap it for a different priced consumable. | The preview updates the unit price and stock total. The created merchant holds exactly seven copies of the new item at its published price. | Shop | | |
+| 24e.2 | Remove the last remaining row, then use **Undo remove**. | The original row and quantity return and Create is available again. | Shop | | |
+| 24e.3 | Start editing a row, then cancel. Start a new generation and cancel that too. | The accepted preview and its undo remain available. | Shop | | |

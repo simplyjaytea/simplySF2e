@@ -224,6 +224,11 @@
       "Disable": "Don't show for updates",
       "Earlier": "Earlier changes ({count})",
       "Note": {
+        "ShopStockEditing": {
+          "Title": "Edit shop stock",
+          "B1": "Change quantities or swap a stock item before creating the merchant.",
+          "B2": "Restore the last removed stock item to its original place."
+        },
         "ScenePlacement": {
           "Title": "Create and place",
           "B1": "Place newly created creatures using Foundry’s native token preview.",
@@ -1198,7 +1203,7 @@
       "Remove": "Remove from stock",
       "RemoveItem": "Remove {name} from stock",
       "StockTotal": "Total stock value: {total} credits. Prices are the compendium's own.",
-      "AllRemoved": "Every item was removed. Press Generate another shop to restock.",
+      "AllRemoved": "This preview has no stock.",
       "Dropped": "Picks left out because they were not on the offered list: {count}.",
       "Create": "Create merchant",
       "Created": "Created merchant {name}.",
@@ -1212,7 +1217,15 @@
       "TypeArmor": "Armor",
       "TypeShield": "Shield",
       "TypeGear": "Gear",
-      "TypeConsumable": "Consumable"
+      "TypeConsumable": "Consumable",
+      "EditStock": "Edit stock",
+      "EditStockItem": "Edit {name}, quantity {quantity}",
+      "ReplaceStock": "Item",
+      "ApplyStock": "Apply changes",
+      "StockAlternative": "{name} · Lv {level} · {price} cr · {source}",
+      "StockQuantityInvalid": "Enter a whole quantity from 1 to 999.",
+      "StockUnavailable": "That replacement is unavailable. The stock is unchanged.",
+      "UndoRemove": "Undo remove"
     },
     "Relevel": {
       "Label": "New level",
