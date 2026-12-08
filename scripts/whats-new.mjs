@@ -19,8 +19,6 @@ export const RELEASE_NOTES = [
     ]
   },
   {
-  },
-  {
     id: "2026-12-08-ai-requests",
     title: "SIMPLYSF2E.WhatsNew.Note.ShorterRequests.Title",
     bullets: [
@@ -28,8 +26,6 @@ export const RELEASE_NOTES = [
       "SIMPLYSF2E.WhatsNew.Note.ShorterRequests.B2",
       "SIMPLYSF2E.WhatsNew.Note.ShorterRequests.B3"
     ]
-  },
-  {
   },
   {
     id: "2026-12-08-treasure-undo",
@@ -40,8 +36,6 @@ export const RELEASE_NOTES = [
     ]
   },
   {
-  },
-  {
     id: "2026-12-08-shop-stock-editing",
     title: "SIMPLYSF2E.WhatsNew.Note.ShopStockEditing.Title",
     bullets: [
@@ -50,16 +44,12 @@ export const RELEASE_NOTES = [
     ]
   },
   {
-  },
-  {
     id: "2026-12-08-create-and-place",
     title: "SIMPLYSF2E.WhatsNew.Note.ScenePlacement.Title",
     bullets: [
       "SIMPLYSF2E.WhatsNew.Note.ScenePlacement.B1",
       "SIMPLYSF2E.WhatsNew.Note.ScenePlacement.B2"
     ]
-  },
-  {
   },
   {
     id: "2026-12-08-ai-run-comparison",

@@ -1134,14 +1134,6 @@ The AI requests are shorter and the replies are asked for as one-line JSON. Offl
 | 24a.1 | Preview an NPC with equipment and named loot. Pin a stack in each section, then reroll both sections. | The pinned names, quantities and compendium sources stay the same. Unpinned rows can change and the credit total updates normally. | Generator | | |
 | 24a.2 | Swap an unpinned item from each section. Cancel a second swap and reopen the preview from Recent generations. | Each confirmed swap changes only the chosen item, without AI. Cancelling preserves the previous preview. Reopened previews keep their pins. | Generator | | |
 
-## 24g. Save a Monster prep draft
-
-| ID | Step | Expected | Where | Result | Notes |
-| --- | --- | --- | --- | --- | --- |
-| 24g.1 | Pin a Monster’s equipment and loot, change a pick, save a named draft and reload the page. | Open restores picks, quantities, pins, and creation controls without an AI call. | Generator | | |
-| 24g.2 | Open a saved Monster while another preview is visible. | The previous preview stays available in Recent generations. | Generator | | |
-| 24g.3 | Disable a compendium source needed by the draft, then try to open it. | The draft stays saved and the current preview stays visible. Restoring the source allows reopening. | Generator | | |
-
 ### 24b. Rebalance encounters in the preview
 
 | ID | Step | Expected | Evidence | Result | Notes |
@@ -1156,7 +1148,7 @@ The AI requests are shorter and the replies are asked for as one-line JSON. Offl
 | 24c.1 | Preview an NPC, switch to a second configured AI connection in the status bar, and click Replay in AI run history. | The original brief and generation settings are reused. The new preview is recorded with the second model. The comparison opens with both runs and differences marked. | Generator | | |
 | 24c.2 | Swap between Generator modes, replay a random brief, and check a provider that did not send price information. | History is separate by mode. The replay uses the original rolled brief. Missing costs read Cost unavailable and reload clears the history. | Generator | | |
 
-## 24d. Place generated actors
+### 24d. Place generated actors
 
 | ID | Step | Expected | Where | Result | Notes |
 | --- | --- | --- | --- | --- | --- |
@@ -1164,7 +1156,7 @@ The AI requests are shorter and the replies are asked for as one-line JSON. Offl
 | 24d.2 | Create a mixed-size encounter with at least three members and place it near the edge of a square or hex map. | One click places the group near the anchor. Tokens fit inside the map and do not overlap each other. | Generator | | |
 | 24d.3 | Start placement and press Escape, then try again after switching scenes. | Escape leaves no tokens. The next placement uses the newly viewed scene and level. | Generator | | |
 
-## 24e. Edit Shop stock
+### 24e. Edit Shop stock
 
 | ID | Step | Expected | Where | Result | Notes |
 | --- | --- | --- | --- | --- | --- |
@@ -1172,7 +1164,7 @@ The AI requests are shorter and the replies are asked for as one-line JSON. Offl
 | 24e.2 | Remove the last remaining row, then use **Undo remove**. | The original row and quantity return and Create is available again. | Shop | | |
 | 24e.3 | Start editing a row, then cancel. Start a new generation and cancel that too. | The accepted preview and its undo remain available. | Shop | | |
 
-## 24f. Undo a treasure removal
+### 24f. Undo a treasure removal
 
 | ID | Step | Expected | Where | Result | Notes |
 | --- | --- | --- | --- | --- | --- |
@@ -1182,3 +1174,11 @@ The AI requests are shorter and the replies are asked for as one-line JSON. Offl
 
 | 23t.11 | Generate a creature with spellcasting off. Ask for only a fire breath. | The preview has no spells. If the draft contains only the built-in breath template, there is no ability-selection request in Token usage. The breath still rolls from the created sheet. | Generator | | |
 | 23t.12 | Forge high-level armor and a wondrous item on the configured provider. | The chosen armor, grade and upgrades come from the offered catalog. The wondrous item's passive effects match published examples and still follow their investment requirements. | Item Forge | | |
+
+### 24g. Save a Monster prep draft
+
+| ID | Step | Expected | Where | Result | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 24g.1 | Pin a Monster’s equipment and loot, change a pick, save a named draft and reload the page. | Open restores picks, quantities, pins, and creation controls without an AI call. | Generator | | |
+| 24g.2 | Open a saved Monster while another preview is visible. | The previous preview stays available in Recent generations. | Generator | | |
+| 24g.3 | Disable a compendium source needed by the draft, then try to open it. | The draft stays saved and the current preview stays visible. Restoring the source allows reopening. | Generator | | |

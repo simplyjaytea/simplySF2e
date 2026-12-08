@@ -372,10 +372,13 @@ const npc = (uuid) => ({
   createdWith.length = 0;
   const step = app._test_stepMemberCount(0, 1);   // count 2, fit still in flight
   const create = app._test_createEncounterActors();
+  const lateStep = app._test_stepMemberCount(0, 1);
   await tick();
+  assert.equal(app._test_busy, true, "Create All locks the roster before awaiting pending edits");
   assert.equal(createdWith.length, 0, "no actor is built while the fit is pending");
   fit.resolve();
   await step;
+  await lateStep;
   await create;
   assert.equal(createdWith.length, 2);
   assert.ok(createdWith.every((c) => c.loot[0].target === 45), "both actors carry loot fitted to the final count (90 / 2)");

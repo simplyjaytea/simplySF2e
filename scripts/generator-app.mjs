@@ -1792,22 +1792,20 @@ export class GeneratorApp extends SpfApp {
    * `#createPending` lock itself; a GM click on Create All never passes it.
    */
   async #createEncounterActors({ fromRun = false } = {}) {
-    const locked = () => this.#busy || (this.#createPending && !fromRun) || !this.#encounter;
-    if (locked()) return;
-    // Let a queued +/- loot fit land first, so the actors embed loot fitted to the final count.
-    await this.#stepQueue;
-    if (locked()) return;
-    if (this.#encounter.members.every((m) => !(m.count > 0))) {
-      ui.notifications.warn(game.i18n.localize("SIMPLYSF2E.Generator.NoMembers"));
-      return;
-    }
+    if (this.#busy || (this.#createPending && !fromRun) || !this.#encounter) return;
     this.#beginBusy();
-    this.#error = null;
     let folder = null;
     const actors = [];
     const checked = [];
     let committed = false;
     try {
+      // Lock out new edits before waiting for the last accepted edit to fit the loot.
+      await this.#stepQueue;
+      if (this.#encounter.members.every((m) => !(m.count > 0))) {
+        ui.notifications.warn(game.i18n.localize("SIMPLYSF2E.Generator.NoMembers"));
+        return;
+      }
+      this.#error = null;
       await this.render();
       let parentId = null;
       try { parentId = await generatedFolderId("Actor", "root"); }
