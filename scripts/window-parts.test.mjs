@@ -272,7 +272,8 @@ const expectParts = (app, signature, parts) => {
   assert.deepEqual(renders, [`this.render({ parts: [${parts.map((id) => `"${id}"`).join(", ")}] })`],
     `${app}: ${signature} renders only ${parts.join(" + ")}`);
 };
-expectParts("generator", "async #refitMemberLoot(member) {", ["result"]);
+expectParts("generator", "async #refitMemberLoot(encounter, member, delta) {", ["result"]);
+expectParts("generator", "async #setMemberAdjustment(select) {", ["result"]);
 expectParts("generator", "static async #onForgetRecent(event, target) {", ["result"]);
 expectParts("generator", "static async #onUseParty() {", ["brief"]);
 expectParts("generator", "#stepReskinLevel(delta) {", ["brief", "result"]);
@@ -354,7 +355,7 @@ assert.match(fnBody(source, "async _setStep(key) {"), /await this\.render\(this\
   assert.match(sources.generator, /this\.#manifest = manifest;\s*this\.#flashPick = `\[data-action="rerollPick"\]\[data-kind="\$\{kind\}"\]\[data-index="\$\{index\}"\]`;\s*\} catch/);
   assert.match(sources.generator, /this\.#manifest = manifest;\s*this\.#flashPick = `\[data-section="\$\{category\}"\]`;/);
   assert.equal(sources.generator.match(/this\.#flashPick = [^n]/g).length, 3, "only successful replacements start a flash");
-  assert.match(sources.generator, /if \(partId === "result"\) this\.#playFlash\(element\);/);
+  assert.match(sources.generator, /if \(partId === "result"\) \{\s*this\.#playFlash\(element\);/);
   assert.match(sources.generator, /#playFlash\(element\) \{\s*if \(this\.#busy \|\| !this\.#flashPick\) return;\s*const selector = this\.#flashPick;\s*this\.#flashPick = null;/);
 
   // Every tool window opens at the shared fixed height.

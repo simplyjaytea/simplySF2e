@@ -1,7 +1,7 @@
 // The encounter plan preview the Generator template renders (budget chips, one
-// stat grid per member). Moved out of generator-app.mjs unchanged (T-P4): a pure
-// function of the plan.
+// stat grid and controls per member). A pure function of the plan.
 import { computeStats, adjustedStats } from "../builder.mjs";
+import { encounterThreat } from "../encounter.mjs";
 import { gpToCredits } from "../currency.mjs";
 import { signed } from "../text.mjs";
 
@@ -14,6 +14,7 @@ export function buildEncounterPreviewContext(encounter) {
     budget: Number(encounter.budget ?? 0).toLocaleString(),
     spent: Number(encounter.spent ?? 0).toLocaleString(),
     overBudget: encounter.spent > encounter.budget,
+    threat: `SIMPLYSF2E.Threat.${encounterThreat(encounter.spent ?? 0, encounter.partySize ?? 4)}`,
     // True when every member's count is 0: Create All has nothing to create.
     allSkipped: encounter.members.every((m) => !(m.count > 0)),
     // Internal treasure math stays in gp (applyTreasureBudget/lootValueGp);
@@ -27,6 +28,10 @@ export function buildEncounterPreviewContext(encounter) {
       return {
         index,
         count: member.count,
+        maxCount: member.count >= 8,
+        elite: member.concept.adjustment === "elite",
+        weak: member.concept.adjustment === "weak",
+        xpEach: member.xpEach,
         skipped: member.count === 0,
         role: `SIMPLYSF2E.Role.${member.role.charAt(0).toUpperCase()}${member.role.slice(1)}`,
         name: member.concept.name,

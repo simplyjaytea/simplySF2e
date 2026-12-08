@@ -8,7 +8,7 @@ import {
 import { signed } from "../../../scripts/text.mjs";
 import { briefFoldContext } from "../../../scripts/window-parts.mjs";
 import { unmatchedRows } from "../../../scripts/generator-context/rows.mjs";
-import { THREATS } from "../../../scripts/encounter.mjs";
+import { creatureXP, encounterThreat, THREATS } from "../../../scripts/encounter.mjs";
 import { TREASURE_AMOUNT_MULTIPLIER } from "../../../scripts/tables.mjs";
 import { expectedSheetStats, checkStats, describeStatCheck } from "../../../scripts/stat-check.mjs";
 
@@ -349,7 +349,7 @@ export default [
     const mk = (over, level) => concept(over, { level });
     const members = [
       { count: 1, role: "boss", concept: mk({ name: "Warden Ixtl, Keeper of the Seventh Lattice", level: 6, spellcasting: { tradition: "arcane", dcScale: "high", attackScale: "high" }, strikes: [{ name: "Gravity Maul", type: "melee", attackScale: "high", damageScale: "high", damageType: "bludgeoning", traits: [] }] }, 6), blurb: "A rift warden." },
-      { count: 3, role: "minion", concept: mk({ name: "Weak Scrap Drone", level: -1, adjustment: "weak", perceptionScale: "terrible", saveScales: { fortitude: "terrible", reflex: "terrible", will: "terrible" }, strikes: [{ name: "Claw", type: "melee", attackScale: "low", damageScale: "low", damageType: "slashing", traits: [] }] }, -1), blurb: "Scrap with opinions." },
+      { count: 5, role: "minion", concept: mk({ name: "Weak Scrap Drone", level: -1, adjustment: "weak", perceptionScale: "terrible", saveScales: { fortitude: "terrible", reflex: "terrible", will: "terrible" }, strikes: [{ name: "Claw", type: "melee", attackScale: "low", damageScale: "low", damageType: "slashing", traits: [] }] }, -1), blurb: "Scrap with opinions." },
       { count: 0, role: "minion", concept: mk({ name: "Skipped Medic", level: 3 }, 3), blurb: "" }
     ];
     const rows = members.map((member, index) => {
@@ -357,6 +357,7 @@ export default [
       const strike = stats.strikes[0];
       return {
         index, count: member.count, skipped: member.count === 0,
+        maxCount: member.count === 8, elite: false, weak: member.concept.adjustment === "weak", xpEach: creatureXP(stats.level, 4),
         role: `SIMPLYSF2E.Role.${cap(member.role)}`,
         name: member.concept.name, level: stats.level, blurb: member.blurb,
         // Contract (docs/ui-contract.md, item 9): buildEncounterPreviewContext() (encounter-preview.mjs)
@@ -369,17 +370,21 @@ export default [
         }
       };
     });
-    const preview = (id, rowList, allSkipped) => ({
-      id,
-      app: "generator",
-      context: generatorContext("encounter", {
-        input: { level: 4 }, showEmptyState: false, tokenReport: TOKEN_REPORT,
-        encounterPreview: {
-          name: "Ambush at the Failing Lattice", budget: "120", spent: allSkipped ? "0" : "135", overBudget: !allSkipped, allSkipped,
-          treasureBudget: "2,800", treasureSpent: allSkipped ? "0" : "1,200", treasureOverBudget: false, members: rowList
-        }
-      })
-    });
+    const preview = (id, rowList, allSkipped) => {
+      const spent = rowList.reduce((sum, row) => sum + row.count * row.xpEach, 0);
+      return {
+        id,
+        app: "generator",
+        context: generatorContext("encounter", {
+          input: { level: 4 }, showEmptyState: false, tokenReport: TOKEN_REPORT,
+          encounterPreview: {
+            name: "Ambush at the Failing Lattice", budget: "120", spent: String(spent), overBudget: spent > 120, allSkipped,
+            threat: `SIMPLYSF2E.Threat.${encounterThreat(spent, 4)}`,
+            treasureBudget: "2,800", treasureSpent: allSkipped ? "0" : "1,200", treasureOverBudget: false, members: rowList
+          }
+        })
+      };
+    };
     return [
       preview("generator-encounter-preview", rows, false),
       // Every member skipped: Create All is disabled (T-BUG-GEN, docs/ui-contract.md).

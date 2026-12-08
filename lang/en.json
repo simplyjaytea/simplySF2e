@@ -224,6 +224,11 @@
       "Disable": "Don't show for updates",
       "Earlier": "Earlier changes ({count})",
       "Note": {
+        "EncounterRebalancing": {
+          "Title": "Rebalance encounters in the preview",
+          "B1": "Set each encounter member to Normal, Elite, or Weak in the preview.",
+          "B2": "Counts and adjustments update the XP and threat without another AI call."
+        },
         "MonsterPrepDrafts": {
           "Title": "Save Monster prep drafts",
           "B1": "Name a Monster preview and reopen it after a reload.",
@@ -558,6 +563,9 @@
       "ReplaceGear": "Replacement item",
       "RerollEquipment": "Reroll unpinned equipment",
       "NoGearReplacement": "No eligible replacement was found. The preview stayed the same.",
+      "MemberAdjustment": "Adjustment for {name}",
+      "MemberElite": "Elite",
+      "MemberWeak": "Weak",
       "Advanced": "Advanced options",
       "RarityCap": "Rarity cap",
       "RarityCapTooltip": "Excludes ancestries, backgrounds, and heritages rarer than this from what the AI can pick, e.g. capping at Uncommon rules out Rare/Unique options",
@@ -767,6 +775,9 @@
       "Filled": "Party level and size set from {name}"
     },
     "Threat": {
+      "None": "No creatures",
+      "BelowTrivial": "Below trivial",
+      "AboveExtreme": "Above extreme",
       "Trivial": "Trivial",
       "Low": "Low",
       "Moderate": "Moderate",

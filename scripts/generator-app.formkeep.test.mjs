@@ -274,7 +274,7 @@ assert.match(body(base, "async _renderStatus() {"), /return this\.render\(this\.
   "the status render goes through SpfApp.render (the base reads the form)");
 
 for (const signature of [
-  "async #refitMemberLoot(member) {",
+  "async #refitMemberLoot(encounter, member, delta) {",
   "static async #onCreateActor() {",
   "static async #onRerollLoot() {",
   "static async #onRerollPick(_event, target) {",

@@ -17,7 +17,7 @@ import {
 import {
   normalizeLoot, resolveEquipment, resolveLoot, createActor, applyTreasureBudget, equipmentValueGp, lootValueGp,
   parseCoins, parseScroll, slugify, dedupeLootAgainstEquipment, enforceNamedLootBudget, reskinActorData,
-  rerollAbilityInto
+  rerollAbilityInto, adjustedLevel
 } from "./builder.mjs";
 import { normalizeReskin, reskinRenameTargets } from "./reskin.mjs";
 import { relevelReskin, loadRelevelSources, clampRelevel } from "./relevel.mjs";
@@ -33,7 +33,7 @@ import { gpToCredits } from "./currency.mjs";
 import { getCustomPresets, findPreset, examplePrompt, randomBrief, presetPickerGroups } from "./presets.mjs";
 import { ManagePresetsApp } from "./manage-presets-app.mjs";
 import { SourcesConfigApp } from "./sources-app.mjs";
-import { composeEncounter, THREATS } from "./encounter.mjs";
+import { composeEncounter, creatureXP, rosterXP, THREATS } from "./encounter.mjs";
 import { findBestiaryScaffold, scaffoldArt } from "./art.mjs";
 import { assertComplete, completionManifest } from "./completion.mjs";
 import { verifyCreatedActor } from "./post-create.mjs";
@@ -564,7 +564,12 @@ export class GeneratorApp extends SpfApp {
       });
       return;
     }
-    if (partId === "result") this.#playFlash(element);
+    if (partId === "result") {
+      this.#playFlash(element);
+      for (const select of element.querySelectorAll("[data-member-adjustment]")) {
+        select.addEventListener("change", () => this.#setMemberAdjustment(select));
+      }
+    }
     if (partId !== "brief") return;
     this.#playModeSlide(element);
     // The re-level box on screen now belongs to this source.
@@ -679,37 +684,52 @@ export class GeneratorApp extends SpfApp {
   }
 
   /**
-   * Adjust an encounter member's count (0 = skip it) and refresh XP + treasure math.
-   * The count changes at once; the loot re-fit is queued so two quick clicks
-   * cannot resolve out of order. Every queued fit reads the count as it is when
-   * it runs, so the last one always matches the final count.
+   * Adjust a member's count (0 = skip it). Queue the local loot re-fit and
+   * commit the count, loot and math together, in click order.
    */
   #stepMemberCount(index, delta) {
-    const member = this.#encounter?.members?.[index];
-    if (!member) return Promise.resolve();
-    member.count = Math.min(8, Math.max(0, member.count + delta));
-    this.#encounter.spent = this.#encounter.members.reduce((sum, m) => sum + m.count * m.xpEach, 0);
-    const run = this.#stepQueue.then(() => this.#refitMemberLoot(member));
+    const encounter = this.#encounter;
+    const member = encounter?.members?.[index];
+    if (this.#busy || this.#createPending || !member) return Promise.resolve();
+    const run = this.#stepQueue.then(() => this.#refitMemberLoot(encounter, member, delta));
     this.#stepQueue = run.catch(() => {});
     return run;
   }
 
-  /** Re-nudge one member's shared loot toward its current per-copy split, then refresh totals. */
-  async #refitMemberLoot(member) {
-    // The group's treasure share (treasureGroupBudget) stays constant; only
-    // the per-copy split changes, so re-nudge the shared loot toward the new
-    // split (applyTreasureBudget re-targets from whatever the loot currently
-    // holds, so calling it again is safe) and refresh that member's actuals.
-    if (this.#encounter?.members?.includes(member) && member.treasureGroupBudget != null) {
-      member.treasureBudgetEach = member.treasureGroupBudget / Math.max(member.count, 1);
-      member.resolved.loot = await applyTreasureBudget(member.resolved.loot, member.treasureBudgetEach);
-      member.treasureEach = lootValueGp(member.resolved.loot);
+  async #setMemberAdjustment(select) {
+    const encounter = this.#encounter;
+    const index = Number(select.dataset.memberAdjustment);
+    const member = encounter?.members?.[index];
+    const adjustment = select.value;
+    if (this.#busy || this.#createPending || !member || !["", "elite", "weak"].includes(adjustment)) return;
+    member.concept = { ...member.concept, adjustment: adjustment || null };
+    member.xpEach = creatureXP(adjustedLevel(member.concept.level, adjustment), encounter.partyLevel);
+    encounter.spent = rosterXP(encounter.members);
+    await this.render({ parts: ["result"] });
+    if (this.#encounter === encounter) {
+      this.element?.querySelector(`[data-member-adjustment="${index}"]`)?.focus({ preventScroll: true });
     }
-    if (!this.#encounter) return;
+  }
+
+  /** A group's treasure share stays constant while its per-copy split changes. */
+  async #refitMemberLoot(encounter, member, delta) {
+    if (this.#encounter !== encounter) return;
+    const count = Math.min(8, Math.max(0, member.count + delta));
+    if (count === member.count) return;
+    if (member.treasureGroupBudget != null) {
+      const budget = member.treasureGroupBudget / Math.max(count, 1);
+      const loot = await applyTreasureBudget(member.resolved.loot.map((line) => ({ ...line })), budget);
+      if (this.#encounter !== encounter) return;
+      member.treasureBudgetEach = budget;
+      member.resolved.loot = loot;
+      member.treasureEach = lootValueGp(loot);
+    }
+    member.count = count;
+    encounter.spent = rosterXP(encounter.members);
     // Both treasure totals are per-creature × count, which now nets back to
     // each group's constant share regardless of how the stepper is set.
-    this.#encounter.treasureBudget = this.#encounter.members.reduce((sum, m) => sum + m.count * (m.treasureBudgetEach ?? 0), 0);
-    this.#encounter.treasureSpent = this.#encounter.members.reduce((sum, m) => sum + m.count * (m.treasureEach ?? 0), 0);
+    encounter.treasureBudget = encounter.members.reduce((sum, m) => sum + m.count * (m.treasureBudgetEach ?? 0), 0);
+    encounter.treasureSpent = encounter.members.reduce((sum, m) => sum + m.count * (m.treasureEach ?? 0), 0);
     // Counts and totals live in the preview: the form the GM may be typing in is left alone.
     await this.render({ parts: ["result"] });
   }
@@ -1001,6 +1021,7 @@ export class GeneratorApp extends SpfApp {
         composition,
         theme,
         partyLevel,
+        partySize,
         rarity,
         allowSpellcasting: this.#input.allowSpellcasting,
         // The preset row is now a stable slot in every mode: a selected

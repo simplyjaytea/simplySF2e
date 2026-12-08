@@ -317,6 +317,7 @@
       {{! Budget chips: a visible label (XP / Credits) before the numbers, and an
           icon plus screen-reader text when over budget, so colour is never the only cue. }}
       <span class="spf-level spf-budget-chip{{#if encounterPreview.overBudget}} spf-over-budget{{/if}}"><span class="spf-budget-label">{{localize "SIMPLYSF2E.Generator.XPUnit"}}</span> {{encounterPreview.spent}} / {{encounterPreview.budget}}{{#if encounterPreview.overBudget}} <i aria-hidden="true" class="fa-solid fa-triangle-exclamation"></i><span class="spf-sr-only">{{localize "SIMPLYSF2E.Generator.OverBudget"}}</span>{{/if}}</span>
+      <span class="spf-level spf-budget-chip" aria-live="polite">{{localize encounterPreview.threat}}</span>
       <span class="spf-level spf-budget-chip{{#if encounterPreview.treasureOverBudget}} spf-over-budget{{/if}}" data-tooltip="{{localize 'SIMPLYSF2E.Generator.TreasureReadoutTooltip'}}"><span class="spf-budget-label">{{localize "SIMPLYSF2E.Generator.CreditsLabel"}}</span> {{encounterPreview.treasureSpent}} / {{encounterPreview.treasureBudget}}{{#if encounterPreview.treasureOverBudget}} <i aria-hidden="true" class="fa-solid fa-triangle-exclamation"></i><span class="spf-sr-only">{{localize "SIMPLYSF2E.Generator.OverBudget"}}</span>{{/if}}</span>
     </header>
     <ul class="spf-encounter-members">
@@ -327,16 +328,21 @@
           <div class="spf-member-head">
             <strong class="spf-member-name">{{this.name}}</strong>
             <span class="spf-member-count">
-              <button type="button" class="spf-icon-btn" data-action="memberDown" data-index="{{this.index}}" data-tooltip="{{localize 'SIMPLYSF2E.Generator.MemberDown'}}" aria-label="{{localize 'SIMPLYSF2E.Generator.MemberDown'}}" {{#if @root.busy}}disabled{{/if}}>
+              <button type="button" class="spf-icon-btn" data-action="memberDown" data-index="{{this.index}}" data-tooltip="{{localize 'SIMPLYSF2E.Generator.MemberDown'}}" aria-label="{{localize 'SIMPLYSF2E.Generator.MemberDown'}}" {{#if @root.busy}}disabled{{else if this.skipped}}disabled{{/if}}>
                 <i aria-hidden="true" class="fa-solid fa-minus"></i>
               </button>
               <span class="spf-member-count-value">×{{this.count}}</span>
-              <button type="button" class="spf-icon-btn" data-action="memberUp" data-index="{{this.index}}" data-tooltip="{{localize 'SIMPLYSF2E.Generator.MemberUp'}}" aria-label="{{localize 'SIMPLYSF2E.Generator.MemberUp'}}" {{#if @root.busy}}disabled{{/if}}>
+              <button type="button" class="spf-icon-btn" data-action="memberUp" data-index="{{this.index}}" data-tooltip="{{localize 'SIMPLYSF2E.Generator.MemberUp'}}" aria-label="{{localize 'SIMPLYSF2E.Generator.MemberUp'}}" {{#if @root.busy}}disabled{{else if this.maxCount}}disabled{{/if}}>
                 <i aria-hidden="true" class="fa-solid fa-plus"></i>
               </button>
             </span>
-            <span class="spf-member-tag">{{localize "SIMPLYSF2E.Generator.Creature"}} {{this.level}} · {{localize this.role}}{{#if this.skipped}} · <span class="spf-member-skipped-tag">{{localize "SIMPLYSF2E.Generator.MemberSkipped"}}</span>{{/if}}</span>
+            <span class="spf-member-tag">{{localize "SIMPLYSF2E.Generator.Creature"}} {{this.level}} · {{localize this.role}} · {{this.xpEach}} {{localize "SIMPLYSF2E.Generator.XPUnit"}}{{#if this.skipped}} · <span class="spf-member-skipped-tag">{{localize "SIMPLYSF2E.Generator.MemberSkipped"}}</span>{{/if}}</span>
           </div>
+          <select class="spf-member-adjustment" data-member-adjustment="{{this.index}}" aria-label="{{localize 'SIMPLYSF2E.Generator.MemberAdjustment' name=this.name}}" {{#if @root.busy}}disabled{{/if}}>
+            <option value="">{{localize "SIMPLYSF2E.Generator.AdjustmentNormal"}}</option>
+            <option value="elite" {{#if this.elite}}selected{{/if}}>{{localize "SIMPLYSF2E.Generator.MemberElite"}}</option>
+            <option value="weak" {{#if this.weak}}selected{{/if}}>{{localize "SIMPLYSF2E.Generator.MemberWeak"}}</option>
+          </select>
           {{#if this.blurb}}<em class="spf-member-blurb">{{this.blurb}}</em>{{/if}}
           {{! Label/value grid. Abbreviated labels keep their full name for
               assistive tech (visually hidden) and on hover (title). }}

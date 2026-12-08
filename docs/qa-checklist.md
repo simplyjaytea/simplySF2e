@@ -1139,3 +1139,10 @@ The AI requests are shorter and the replies are asked for as one-line JSON. Offl
 | 24g.1 | Pin a Monster’s equipment and loot, change a pick, save a named draft and reload the page. | Open restores picks, quantities, pins, and creation controls without an AI call. | Generator | | |
 | 24g.2 | Open a saved Monster while another preview is visible. | The previous preview stays available in Recent generations. | Generator | | |
 | 24g.3 | Disable a compendium source needed by the draft, then try to open it. | The draft stays saved and the current preview stays visible. Restoring the source allows reopening. | Generator | | |
+
+### 24b. Rebalance encounters in the preview
+
+| ID | Step | Expected | Evidence | Result | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 24b.1 | Generate a Moderate encounter for four PCs. Change the boss to Elite, then Weak. Increase a minion's count twice in quick succession. | The boss level, statistics and XP per creature update. Total XP and threat reflect the roster against the original party. The token report has no new request. | Generator | | |
+| 24b.2 | Set all counts to zero, bring one member back, then create the remaining roster. | Zero counts show No creatures and disable Create all. The created actor has the last selected adjustment and the fitted loot. | Generator | | |

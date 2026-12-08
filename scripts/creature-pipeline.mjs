@@ -408,7 +408,7 @@ export async function generateCreature(input) {
  * @returns {Promise<{name, budget, spent, treasureBudget, treasureSpent, members}>}
  */
 export async function generateEncounter(input) {
-  const { composition, theme, partyLevel, rarity, allowSpellcasting, preset = null, treasureAmount, local = false } = input;
+  const { composition, theme, partyLevel, partySize = 4, rarity, allowSpellcasting, preset = null, treasureAmount, local = false } = input;
   const ctx = makeContext(input);
   await ctx.onStep?.("design", {});
   const design = await ctx.ai.designEncounter({
@@ -491,6 +491,8 @@ export async function generateEncounter(input) {
   throwIfCancelled(ctx);
   return {
     name: design.name,
+    partyLevel,
+    partySize,
     budget: composition.budget,
     spent: composition.spent,
     treasureBudget: members.reduce((sum, m) => sum + m.count * (m.treasureBudgetEach ?? 0), 0),

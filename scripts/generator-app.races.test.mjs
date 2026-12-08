@@ -14,7 +14,8 @@ import * as windowParts from "./window-parts.mjs";
 import * as reroll from "./reroll.mjs";
 import * as recentGenerations from "./recent-generations.mjs";
 import { readdirSync } from "node:fs";
-import { normalizeConcept } from "./builder.mjs";
+import { adjustedLevel, normalizeConcept } from "./builder.mjs";
+import { creatureXP, rosterXP } from "./encounter.mjs";
 
 if (!vm.SourceTextModule) {
   const run = spawnSync(process.execPath, ["--experimental-vm-modules", import.meta.filename], { stdio: "inherit" });
@@ -61,6 +62,7 @@ let reskinReply = { flavor: { blurb: "x" }, usage: { total: 1 } };
 const featRef = (id) => ({ packId: "sf2e.feats", _id: id });
 const mocks = {
   ...windowParts,
+  adjustedLevel, creatureXP, rosterXP,
   MODULE_ID: "simplysf2e",
   SETTINGS: { generatorInput: "generatorInput" }, getSetting: () => undefined,
   restoreGeneratorInput: (_saved, defaults) => defaults, rememberedInput: (input) => input,
@@ -86,7 +88,7 @@ const mocks = {
   normalizeReskin: (flavor) => ({ ...flavor, normalized: true }),
   reskinRenameTargets: () => [],
   loadRelevelSources: async () => ({}),
-  lootValueGp: (loot) => Number(loot?.target ?? 0),
+  lootValueGp: (loot) => Number(loot?.[0]?.target ?? 0),
   applyTreasureBudget: (loot, target) => treasureCalls.shift()?.(loot, target),
   getFeatCandidates: async () => [{ id: "F0", name: "Quick Draw", ref: featRef("qd") }],
   selectRerollPick: async () => ({ candidate: null, usage: { total: 1 } }),
@@ -229,18 +231,18 @@ const npc = (uuid) => ({
 // --- Row 4: member-count loot fits resolve in order, the last matches the final count ---
 {
   const app = makeApp();
-  const member = { count: 1, xpEach: 10, treasureGroupBudget: 90, treasureBudgetEach: 90, treasureEach: 90, resolved: { loot: { target: 90 } } };
+  const member = { count: 1, xpEach: 10, treasureGroupBudget: 90, treasureBudgetEach: 90, treasureEach: 90, resolved: { loot: [{ target: 90 }] } };
   app._test_encounter = { members: [member], spent: 10, budget: 100 };
   const pending = [];
   const apply = (loot, target) => {
     const d = deferred();
-    pending.push({ target, resolve: () => d.resolve({ target }) });
+    pending.push({ target, resolve: () => d.resolve([{ target }]) });
     return d.promise;
   };
   treasureCalls = [apply, apply];
   const first = app._test_stepMemberCount(0, 1);    // count 2
   const second = app._test_stepMemberCount(0, 1);   // count 3
-  assert.equal(member.count, 3, "the count changes at once");
+  assert.equal(member.count, 1, "the count and its fitted loot change together");
   // Resolve the newest pending fit first each round, so an unserialised pair lands out of order.
   let done = false;
   const both = Promise.all([first, second]).then(() => { done = true; });
@@ -250,9 +252,30 @@ const npc = (uuid) => ({
   }
   await both;
   assert.equal(member.treasureBudgetEach, 30, "per-copy budget follows the final count (90 / 3)");
-  assert.equal(member.resolved.loot.target, 30, "the loot is fitted to the final count");
+  assert.equal(member.count, 3, "both clicks reach the final count");
+  assert.equal(member.resolved.loot[0].target, 30, "the loot is fitted to the final count");
   assert.equal(member.treasureEach, 30, "treasureEach matches the loot");
   assert.equal(app._test_encounter.treasureSpent, 90);
+}
+
+{
+  const app = makeApp();
+  const base = memberConcept("Captain");
+  const member = { count: 2, xpEach: 40, role: "boss", concept: base };
+  app._test_encounter = { members: [member], partyLevel: 1, partySize: 4, spent: 80, budget: 80 };
+  const select = { dataset: { memberAdjustment: "0" }, value: "elite" };
+  await app._test_setMemberAdjustment(select);
+  assert.equal(member.concept.level, 1, "the base creature level is never rewritten");
+  assert.equal(member.concept.adjustment, "elite", "creation reads the same concept as the preview");
+  assert.equal(app._test_encounter.spent, 120);
+  assert.equal(app._test_buildEncounterPreviewContext().threat, "SIMPLYSF2E.Threat.Severe");
+  select.value = "weak";
+  await app._test_setMemberAdjustment(select);
+  assert.equal(app._test_buildEncounterPreviewContext().members[0].level, -1, "weak level 1 drops by two under the native rules");
+  assert.equal(app._test_encounter.spent, 40);
+  select.value = "";
+  await app._test_setMemberAdjustment(select);
+  assert.equal(app._test_encounter.spent, 80, "switching back restores the base XP without stacking");
 }
 
 // --- Row 5: all counts 0 -> no folder, a notice, not busy ---
@@ -332,11 +355,11 @@ const npc = (uuid) => ({
   const app = makeApp();
   const member = {
     count: 1, xpEach: 10, treasureGroupBudget: 90, treasureBudgetEach: 90, treasureEach: 90,
-    concept: { name: "Grunt" }, manifest: {}, resolved: { loot: { target: 90 } }
+    concept: { name: "Grunt" }, manifest: {}, resolved: { loot: [{ target: 90 }] }
   };
   app._test_encounter = { name: "Fight", members: [member], spent: 10, budget: 100 };
   const fit = deferred();
-  treasureCalls = [(loot, target) => fit.promise.then(() => ({ target }))];
+  treasureCalls = [(loot, target) => fit.promise.then(() => [{ target }])];
   createdWith.length = 0;
   const step = app._test_stepMemberCount(0, 1);   // count 2, fit still in flight
   const create = app._test_createEncounterActors();
@@ -346,7 +369,7 @@ const npc = (uuid) => ({
   await step;
   await create;
   assert.equal(createdWith.length, 2);
-  assert.ok(createdWith.every((c) => c.loot.target === 45), "both actors carry loot fitted to the final count (90 / 2)");
+  assert.ok(createdWith.every((c) => c.loot[0].target === 45), "both actors carry loot fitted to the final count (90 / 2)");
 }
 
 // --- Every notification that carries an AI/actor name escapes it (all sites, not just reroll) ---

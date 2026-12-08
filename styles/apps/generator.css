@@ -599,6 +599,12 @@
   margin-top: var(--spf-space-xs);
 }
 
+.simplysf2e .spf-member-adjustment {
+  margin-top: var(--spf-space-xs);
+  max-inline-size: 100%;
+  inline-size: auto;
+}
+
 /* Stats: label/value pairs in a fixed three-column grid (AC HP Per / saves),
    capped in width so wide windows keep the columns close; the Strike spans
    the full row so its formula never truncates. */

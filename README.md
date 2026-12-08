@@ -191,6 +191,8 @@ Set **Party level**, **Party size** and **Threat**, and optionally fill **Descri
 
 The preview shows each member's level, role (**Boss**, **Minion**) and key statistics in a small grid, with **Add one** / **Remove one (0 skips this creature)** counters. The header chips show **XP** and **Credits** spent against the encounter's budgets. The Credits budget is the *GM Core* per-encounter treasure for the party level and your **Treasure amount**; it is shared among the creatures that carry loot, and a creature's rarity does not change it. **Create all actors** creates every member inside a new Actors folder named after the encounter. If any member fails, the whole batch and its folder are rolled back.
 
+In an encounter preview, change each member's count or set it to Normal, Elite, or Weak. The preview recalculates each member's level and XP, total XP, and threat against the party that generated the encounter. The selected adjustment is applied to every created copy of that member.
+
 ### Character
 
 Fill **Describe the character** and set **Level** (1–20). Character generation is **complete-only**: it supports only the eight published Starfinder 2e classes (Envoy, Mechanic, Mystic, Operative, Solarian, Soldier, Technomancer, Witchwarper). If none of them is available in your enabled packs, the generator says so.
