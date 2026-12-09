@@ -230,6 +230,11 @@
           "B2": "Treasure counts an unavailable item once, even if the AI picks it repeatedly.",
           "B3": "Cancel while reading prices to keep your previous preview."
         },
+        "MerchantRestock": {
+          "Title": "Restock an existing merchant",
+          "B1": "Review quantities and prices before adding stock to an existing merchant.",
+          "B2": "Matched stock keeps its custom price and the merchant keeps its existing actor and token."
+        },
         "ForgePricing": {
           "Title": "More reliable Item Forge prices",
           "B1": "Price estimates use per-item prices for equipment sold in packs.",
@@ -1184,6 +1189,20 @@
     },
     "Shop": {
       "Title": "SimplySF2e Shop",
+      "Restock": "Restock merchant",
+      "RestockMerchant": "Existing merchant",
+      "ReviewRestock": "Review restock",
+      "ApplyRestock": "Apply restock",
+      "ResumeRestock": "Resume restock",
+      "RestockReview": "Review the stock to add to {name}. Each addition appears as a separate stock row.",
+      "RestockAddition": "{name}: add {quantity} at {price} credits each",
+      "RestockExistingPrice": "{name}: add {quantity} at the existing price of {price} credits each",
+      "RestockChanged": "The merchant or its stock changed. Check its inventory before applying more stock.",
+      "RestockBusy": "A restock is already running for this merchant.",
+      "RestockStopped": "Restock stopped. {detail}",
+      "RestockInterrupted": "Restock may be partly applied. Resume to check whether the approved stock was added. {detail}",
+      "Restocked": "Restocked {name}.",
+      "DiscardRestock": "Discard this restock preview? Stock already applied stays in the merchant’s inventory.",
       "OpenButton": "Shop",
       "ConceptLegend": "Describe the shop",
       "Prompt": "What does it sell, and who runs it?",

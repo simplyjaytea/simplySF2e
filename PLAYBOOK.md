@@ -15,6 +15,8 @@ The one file every agent (Claude, Codex, anything else) reads first. It holds wh
 
 ## 1. Where we are (rewrite each session)
 
+*Updated 2026-12-09.* Merchant restocks add separate rows at reviewed prices, so simultaneous approvals and purchases do not overwrite existing quantities. Grade matching and uncertain-reply recovery passed offline. Two-GM restocks and purchases still need a licensed SF2e test world (QA 28c.1–28c.5).
+
 *Updated 2026-12-08.* The reviewed feature batch targets `next` and includes the current `main` baseline (PR #92). It brings together gear pins and saved Monster drafts, encounter rebalancing, AI run replay and comparison, scene placement, Shop editing and Treasure undo, plus the compendium and Item Forge audit and shorter AI requests. Create All locks the encounter roster before waiting for queued loot edits.
 
 See [the live QA checklist](docs/qa-checklist.md) for the new flows. The disposable Foundry v14 instance could not complete license verification. Run these flows in a licensed test world before a beta promotion.
