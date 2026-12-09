@@ -36,7 +36,7 @@
     </div>
   </div>
   <div class="spf-generate-row">
-    <button type="button" class="{{#if preview}}spf-secondary{{else}}spf-primary{{/if}}" data-action="generate" {{#if busy}}disabled{{/if}}>
+    <button type="button" class="{{#if preview}}spf-secondary{{else}}spf-primary{{/if}}" data-action="generate" {{#if busy}}disabled{{else if restockPending}}disabled{{/if}}>
       <i aria-hidden="true" class="fa-solid fa-store"></i>
       {{#if preview}}{{localize "SIMPLYSF2E.Shop.GenerateAnotherVersion"}}{{else}}{{localize "SIMPLYSF2E.Shop.Generate"}}{{/if}}
     </button>

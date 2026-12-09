@@ -25,6 +25,14 @@ export const RELEASE_NOTES = [
     ]
   },
   {
+    id: "2026-12-09-merchant-restock",
+    title: "SIMPLYSF2E.WhatsNew.Note.MerchantRestock.Title",
+    bullets: [
+      "SIMPLYSF2E.WhatsNew.Note.MerchantRestock.B1",
+      "SIMPLYSF2E.WhatsNew.Note.MerchantRestock.B2"
+    ]
+  },
+  {
     id: "2026-12-08-forge-pricing",
     title: "SIMPLYSF2E.WhatsNew.Note.ForgePricing.Title",
     bullets: [

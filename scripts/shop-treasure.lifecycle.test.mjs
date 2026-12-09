@@ -11,6 +11,7 @@ import { shopStockValue as realShopStockValue, pickShopStock, withinShopRarity a
 import { esc as realEsc } from "./text.mjs";
 import { fitHoardToBudget, hoardLeftover, resolveIssuedPicks } from "./treasure.mjs";
 import { MARKET_DOCUMENT_CONCURRENCY, runPool } from "./pool.mjs";
+import { canRestockMerchant, planMerchantRestock, pendingRestock } from "./merchant-restock.mjs";
 
 if (!vm.SourceTextModule) {
   const run = spawnSync(process.execPath, ["--experimental-vm-modules", import.meta.filename], { stdio: "inherit" });
@@ -35,6 +36,9 @@ let lastShopItems = [];
 let showEditChoice = false;
 let dialogChoice = null;
 let dialogContent = "";
+let confirmationContent = "";
+let confirmChoice = true;
+let nextItemId = 0;
 const ALT = { id: "alternate", ref: { packId: "sf2e.equipment", _id: "alt" }, name: "Medical <Kit>", type: "equipment", level: 1, rarity: "common" };
 const ALT_DOC = { name: ALT.name, type: ALT.type, system: { level: { value: 1 }, price: { value: { sp: 500 }, per: 10 } } };
 let alternateDoc = ALT_DOC;
@@ -43,7 +47,11 @@ const context = vm.createContext({
   console: { log() {}, debug() {}, warn() {}, error() {} },
   game: { i18n: { localize: (key) => key, format: (key, data) => (data ? `${key}:${JSON.stringify(data)}` : key) }, packs: { get: () => ({}) } },
   ui: { notifications: { info: (...args) => notices.push(["info", ...args]), warn: (...args) => notices.push(["warn", ...args]), error: (...args) => notices.push(["error", ...args]) } },
-  foundry: { utils: { deepClone: clone }, applications: { api: { DialogV2: { confirm: async () => true, prompt: async (config) => {
+  CONFIG: { Item: { documentClass: class { constructor(data) { Object.assign(this, data); } } } },
+  foundry: { utils: { deepClone: clone, randomID: () => `new-${++nextItemId}` }, applications: { api: { DialogV2: { confirm: async (config) => {
+    confirmationContent = config.content;
+    return confirmChoice;
+  }, prompt: async (config) => {
     dialogContent = config.content;
     return dialogChoice;
   } } } } },
@@ -87,7 +95,9 @@ const mocks = {
   getShopCandidates: async () => showEditChoice ? [...catalog, ALT] : catalog,
   getIndexEntry: async () => ALT_DOC,
   getCandidateDocument: async (pick) => pick.id === ALT.id && showEditChoice ? alternateDoc : loadDocument(pick),
-  toItemData: (doc) => ({ name: doc.name, type: doc.type, system: clone(doc.system) }),
+  toItemData: (doc) => ({ name: doc.name, type: doc.type, system: clone(doc.system),
+    _stats: { compendiumSource: doc.uuid } }),
+  canRestockMerchant, planMerchantRestock, pendingRestock,
   esc: realEsc,
   withinShopRarity: realWithinShopRarity,
   unitPriceGp: realUnitPriceGp,
@@ -460,3 +470,60 @@ for (const [label, App, controls] of [["shop", ShopApp, shopControls], ["treasur
   assert.equal((await app._prepareContext()).preview.canUndoRemove, false, "new successful generation clears undo");
 }
 console.log("shop-treasure.lifecycle.test.mjs: survivor report, progress-start recovery, escaped names and unit pricing passed");
+
+// Exercise the actual Shop action after a committed create whose response is lost.
+{
+  const existingSource = "Compendium.sf2e.equipment.Item.kit";
+  const extraSource = "Compendium.sf2e.equipment.Item.serum";
+  const existing = {
+    id: "item-at-custom-price", name: "Kit", type: "equipment",
+    system: { quantity: 2, price: { value: { gp: 9 } } },
+    _source: { _stats: { compendiumSource: existingSource }, system: { price: { value: { gp: 9 } } } },
+    isStackableWith: (draft) => draft.system.price.value.gp === 9
+  };
+  let additions = 0;
+  const merchant = {
+    id: "merchant", name: "Vex’s <Merchant>", type: "loot", system: { lootSheetType: "Merchant" },
+    canUserModify: () => true, items: new Map([[existing.id, existing]]),
+    async createEmbeddedDocuments(type, rows, options) {
+      assert.equal(type, "Item");
+      assert.equal(options.keepId, true);
+      additions += rows.length;
+      for (const row of rows) this.items.set(row._id, { ...row, id: row._id });
+      throw new Error("connection lost after create");
+    },
+  };
+  context.game.user = { isGM: true };
+  context.game.actors = Object.assign([merchant], { get: (id) => id === merchant.id ? merchant : undefined });
+  const extra = { id: "item-2", name: "Serum", type: "equipment", level: 1, rarity: "common" };
+  catalog = [CANDIDATE, extra];
+  selectedIds = catalog.map((row) => row.id);
+  loadDocument = async (pick) => pick.id === CANDIDATE.id
+    ? { ...DOC, uuid: existingSource } : { ...DOC, name: extra.name, uuid: extraSource };
+  dialogChoice = merchant;
+
+  const app = instance(ShopApp, shopControls);
+  app.rendered = true;
+  const actions = ShopApp.DEFAULT_OPTIONS.actions;
+  await actions.generate.call(app);
+  assert.equal((await app._prepareContext()).preview.canRestock, true);
+  confirmChoice = false;
+  await actions.restockMerchant.call(app);
+  assert.equal(merchant.items.size, 1);
+  assert.match(confirmationContent, /RestockExistingPrice/);
+  assert.match(confirmationContent, /RestockAddition/);
+  assert.match(confirmationContent, /&lt;Merchant&gt;/);
+
+  confirmChoice = true;
+  await actions.restockMerchant.call(app);
+  assert.equal(additions, 2);
+  assert.equal((await app._prepareContext()).restockPending, true);
+  await actions.restockMerchant.call(app);
+  assert.equal(additions, 2, "resuming does not duplicate a previously written item");
+  assert.equal(existing.system.quantity, 2);
+  assert.equal(existing.system.price.value.gp, 9);
+  const batch = [...merchant.items.values()].find((item) => item.id !== existing.id && item.name === "Kit");
+  assert.equal(batch.system.quantity, 1);
+  assert.equal(batch.system.price.value.gp, 9);
+  assert.equal((await app._prepareContext()).preview, null);
+}

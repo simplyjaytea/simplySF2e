@@ -1205,3 +1205,13 @@ The AI requests are shorter and the replies are asked for as one-line JSON. Offl
 | 28b.2 | Compare five runs of each brief on each of two configured models. | At least 8 of 10 standard previews are Ultimate, all 10 explicit previews are Commercial, and each successful item is at or below the target. Record timing and provider calls for each run. | Item Forge | | |
 | 28b.3 | Compare “Use commercial grade” with “Use commercial grade only if the armor can fit a module.” | The direct request takes priority when it is legal. In the conditional case, the module uses the model’s legal grade decision. | Item Forge | | |
 | 28b.4 | Run the level-18 brief with “Commercial-grade armor is forbidden” and a scripted model response choosing Ultimate. | The preview keeps Ultimate. | Item Forge | | |
+
+## 28c. Restock an existing merchant
+
+| ID | Step | Expected | Where | Result | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 28c.1 | Open a Shop draft containing one new item and one already stocked by a placed merchant at a custom price. Choose **Restock merchant**, review, apply, and buy the added stock as a player. | The review shows quantities and each unit price. Added stock appears in separate rows. The same actor and token remain, and the purchase uses the reviewed custom price. | Shop / Actor sheet | | |
+| 28c.2 | Cancel the review. Reopen it and change the matching item's price in another window before applying. | Cancel writes nothing. The stale review stops before adding stock at the previous price. | Shop | | |
+| 28c.3 | Interrupt a restock after the stock appears. Click **Resume restock** in the same browser window. | The approved rows are recognized by their item IDs and the stock is added only once. | Shop | | |
+| 28c.4 | While a restock is interrupted, buy out a newly added item. Click **Resume restock**. | The window reports changed inventory. The sold-out item stays sold. | Shop / Actor sheet | | |
+| 28c.5 | Start two sessions as different GMs. With four identical items in stock, review and apply three more in each session at the same time. Include another grade of the item at a different price. | The two approvals add six units in total at the matched price. The other grade and its price stay separate. | Shop / Actor sheet | | |

@@ -556,6 +556,11 @@
           "Title": "Armor grades follow the brief",
           "B1": "Armor requests show the AI the published levels of the available grades.",
           "B2": "Clear requests such as “use commercial grade” keep that legal grade."
+        },
+        "MerchantRestock": {
+          "Title": "Restock an existing merchant",
+          "B1": "Review quantities and prices before adding stock to an existing merchant.",
+          "B2": "Matched stock keeps its custom price and the merchant keeps its existing actor and token."
         }
       }
     },
@@ -1257,7 +1262,21 @@
       "StockAlternative": "{name} · Lv {level} · {price} cr · {source}",
       "StockQuantityInvalid": "Enter a whole quantity from 1 to 999.",
       "StockUnavailable": "That replacement is unavailable. The stock is unchanged.",
-      "UndoRemove": "Undo remove"
+      "UndoRemove": "Undo remove",
+      "Restock": "Restock merchant",
+      "RestockMerchant": "Existing merchant",
+      "ReviewRestock": "Review restock",
+      "ApplyRestock": "Apply restock",
+      "ResumeRestock": "Resume restock",
+      "RestockReview": "Review the stock to add to {name}. Each addition appears as a separate stock row.",
+      "RestockAddition": "{name}: add {quantity} at {price} credits each",
+      "RestockExistingPrice": "{name}: add {quantity} at the existing price of {price} credits each",
+      "RestockChanged": "The merchant or its stock changed. Check its inventory before applying more stock.",
+      "RestockBusy": "A restock is already running for this merchant.",
+      "RestockStopped": "Restock stopped. {detail}",
+      "RestockInterrupted": "Restock may be partly applied. Resume to check whether the approved stock was added. {detail}",
+      "Restocked": "Restocked {name}.",
+      "DiscardRestock": "Discard this restock preview? Stock already applied stays in the merchant’s inventory."
     },
     "Relevel": {
       "Label": "New level",
