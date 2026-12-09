@@ -133,7 +133,7 @@ const PC_LOOT = [named("Credstick (300 credits)")];
 function creaturePreview(c, { abilities = [], spells = [], feats = [], equipment = [], loot = [] } = {}) {
   // Reroll slots, as buildCreaturePreviewContext() adds them: every row but narrative abilities.
   const slot = (row, index) => ({ ...row, index, rerollable: !row.narrative });
-  abilities = abilities.map(slot);
+  abilities = abilities.map((row, index) => ({ ...slot(row, index), swappable: Boolean(row.fromGlossary) }));
   spells = spells.map(slot);
   feats = feats.map(slot);
   const stats = adjustedStats(computeStats(c), c);

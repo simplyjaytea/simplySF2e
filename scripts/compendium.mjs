@@ -1048,9 +1048,11 @@ const PLACEHOLDER_LOAD_LIMIT = 8;
 /**
  * Bounded exact bestiary-action candidates for creature ability selection.
  * @param {string[]} [keywords]
- * @param {{signal?: AbortSignal}} [options] a cancelled run stops after loading
+ * @param {{signal?: AbortSignal, limit?: number, includeFillable?: boolean}} [options]
  */
-export async function getAbilityCandidates(keywords = [], { signal } = {}) {
+export async function getAbilityCandidates(keywords = [], {
+  signal, limit = ABILITY_CANDIDATE_LIMIT, includeFillable = true
+} = {}) {
   const pending = [];
   for (const packId of getPacksFor("abilities")) {
     const entries = await getIndex(packId);
@@ -1071,7 +1073,7 @@ export async function getAbilityCandidates(keywords = [], { signal } = {}) {
   const candidates = [];
   const seen = new Set();
   pending.forEach((entry, i) => {
-    const offered = states[i] === "clean" || (states[i] === "blank" && isFillableEntry(entry));
+    const offered = states[i] === "clean" || (includeFillable && states[i] === "blank" && isFillableEntry(entry));
     if (!offered || seen.has(entry.normalized)) return;
     seen.add(entry.normalized);
     candidates.push(candidateRecord(entry, {
@@ -1083,7 +1085,7 @@ export async function getAbilityCandidates(keywords = [], { signal } = {}) {
   const score = relevanceScorer(normalizedKeywords(keywords));
   const ranked = candidates.sort((a, b) => score(b) - score(a)
     || a.name.localeCompare(b.name));
-  return ranked.slice(0, ABILITY_CANDIDATE_LIMIT);
+  return ranked.slice(0, limit);
 }
 
 /**

@@ -230,6 +230,11 @@
           "B2": "Treasure counts an unavailable item once, even if the AI picks it repeatedly.",
           "B3": "Cancel while reading prices to keep your previous preview."
         },
+        "MonsterAbilitySwap": {
+          "Title": "Swap one Monster ability",
+          "B1": "Pick a different compendium ability in a Monster preview.",
+          "B2": "The swap keeps the rest of the draft and uses no AI request."
+        },
         "ForgePricing": {
           "Title": "More reliable Item Forge prices",
           "B1": "Price estimates use per-item prices for equipment sold in packs.",
@@ -594,6 +599,10 @@
       "SwapGear": "Swap item",
       "SwapGearLabel": "Swap {name}",
       "ReplaceGear": "Replacement item",
+      "SwapAbility": "Swap ability",
+      "SwapAbilityLabel": "Swap {name}",
+      "ReplacementAbility": "Compendium ability",
+      "SwapAbilityUnavailable": "That ability is no longer available for this monster.",
       "RerollEquipment": "Reroll unpinned equipment",
       "NoGearReplacement": "No eligible replacement was found. The preview stayed the same.",
       "MemberAdjustment": "Adjustment for {name}",
