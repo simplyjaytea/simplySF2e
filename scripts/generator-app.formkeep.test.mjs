@@ -274,7 +274,7 @@ assert.match(body(base, "async _renderStatus() {"), /return this\.render\(this\.
   "the status render goes through SpfApp.render (the base reads the form)");
 
 for (const signature of [
-  "async #refitMemberLoot(member) {",
+  "async #refitMemberLoot(encounter, member, delta) {",
   "static async #onCreateActor() {",
   "static async #onRerollLoot() {",
   "static async #onRerollPick(_event, target) {",
@@ -291,17 +291,24 @@ for (const signature of [
 // Every path that sets input and then renders skips exactly one read, right before its render.
 const skipSites = {
   "setInput(updates = {}) {": "show the merged input",
-  "async runFromChat(updates = {}, { remember = true } = {}) {": "show the merged input",
+  "async runFromChat(updates = {}, { remember = true, replay = null } = {}) {": "show the merged input",
   "#restoreAfterSample({ input, modePrompts }) {": "show the restored input",
   "#stepReskinLevel(delta) {": "the re-level box still shows the old level",
   "static async #onUseParty() {": "show the party's level and size",
   "async reskinFromUuid(uuid) {": "show Reskin",
-  "static async #onOpenRecent(event, target) {": "show the restored mode"
+  "async #restorePreview(entry) {": "show the restored mode"
 };
 for (const [signature, note] of Object.entries(skipSites)) {
   const handler = body(source, signature);
   assert.match(handler, /this\._skipFormReadOnce = true;[^\n]*\n\s*(?:await )?this\.render\(/, `${signature} skips the read right before its render`);
   assert.ok(handler.includes(note), `${signature} says why it skips`);
+}
+for (const signature of [
+  "static async #onOpenRecent(event, target) {",
+  "static async #onOpenMonsterDraft(_event, target) {"
+]) {
+  const handler = body(source, signature);
+  assert.match(handler, /this\.#readForm\(\);[\s\S]*?this\.#restorePreview\(/, `${signature} reads the current form before opening a preview`);
 }
 const onRender = body(source, "_onPartRendered(partId, element) {");
 assert.match(onRender, /this\.#exampleTick\+\+;\s*this\._skipFormReadOnce = true;[^\n]*\n\s*this\.render\(\{ parts: \["brief"\] \}\);/, "the preset change skips the read");
@@ -314,7 +321,7 @@ assert.match(body(source, "#readForm() {"), /this\.#relevelShownFor === this\.#r
 assert.match(onRender, /this\.#relevelShownFor = this\.#reskinSource;/);
 
 // The sample restore keeps the preview and runs before persisting resumes.
-const chat = body(source, "async runFromChat(updates = {}, { remember = true } = {}) {");
+const chat = body(source, "async runFromChat(updates = {}, { remember = true, replay = null } = {}) {");
 assert.ok(chat.indexOf("this.#restoreAfterSample(gmInput)") < chat.lastIndexOf("this.#rememberInputSuspended = previousRememberSuspension"),
   "the GM's input is restored before persisting resumes");
 assert.doesNotMatch(body(source, "#restoreAfterSample({ input, modePrompts }) {"),

@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import vm from "node:vm";
+import { MARKET_DOCUMENT_CONCURRENCY, runPool } from "./pool.mjs";
 
 if (!vm.SourceTextModule) {
   const run = spawnSync(process.execPath, ["--experimental-vm-modules", import.meta.filename], { stdio: "inherit" });
@@ -62,6 +63,8 @@ const mocks = {
   unitPriceGp: () => 1,
   getShopCandidates: async () => [CAND],
   getCandidateDocument: async () => DOC,
+  MARKET_DOCUMENT_CONCURRENCY,
+  runPool,
   toItemData: () => ({ name: "Kit", type: "equipment", system: {} }),
   verifyCreatedActor: () => {}, moveToGeneratedFolder: async () => {},
   // Shop
@@ -84,8 +87,8 @@ const mocks = {
   clampPartySize: (value) => Number(value) || 4,
   treasureBudgetCredits: () => 680, creditsEach: () => 170,
   normalizeTreasureConcept: (raw) => ({ categories: ["armor"], keywords: [], name: raw.name }),
-  resolveIssuedPicks: (ids, candidates) => ({ issued: candidates }),
-  fillHoard: (ids, priced) => ({ items: priced, unknown: [], overBudget: [], unpriced: [] }),
+  resolveIssuedPicks: (ids, candidates) => ({ issued: candidates, unknown: [] }),
+  fitHoardToBudget: (priced) => ({ items: priced, overBudget: [], unpriced: [] }),
   hoardLeftover: () => 0, splitCurrency: () => [], assembleCurrency: () => null,
   treasureActorData: (c, level) => ({ name: c.name, level, type: "npc" }),
   // Item Forge

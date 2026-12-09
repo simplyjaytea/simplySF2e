@@ -311,31 +311,39 @@
     "equipment": [
       {
         "name": "Plasma Rifle",
-        "found": true
+        "found": true,
+        "pinKey": null
       },
       {
         "name": "Tactical Plate Armor ×2",
-        "found": true
+        "found": true,
+        "pinKey": null
       },
       {
         "name": "SIMPLYSF2E.Preview.SpellGem:{\"name\":\"Fireball\",\"rank\":3}",
-        "found": true
+        "found": true,
+        "pinKey": null
       },
       {
         "name": "Chitin Shell ×3",
-        "found": false
+        "found": false,
+        "pinKey": null
       }
     ],
     "loot": [
       {
         "name": "Credstick ×120",
-        "found": true
+        "found": true,
+        "pinKey": null
       },
       {
         "name": "Oddity",
-        "found": false
+        "found": false,
+        "pinKey": null
       }
     ],
+    "rerollEquipment": false,
+    "allLootPinned": false,
     "unmatched": {
       "spells": [
         {
@@ -358,13 +366,15 @@
       "equipment": [
         {
           "name": "Chitin Shell ×3",
-          "found": false
+          "found": false,
+          "pinKey": null
         }
       ],
       "loot": [
         {
           "name": "Oddity",
-          "found": false
+          "found": false,
+          "pinKey": null
         }
       ]
     },
@@ -619,6 +629,8 @@
     "feats": [],
     "equipment": [],
     "loot": [],
+    "rerollEquipment": false,
+    "allLootPinned": false,
     "unmatched": {
       "spells": [],
       "feats": [],
@@ -837,6 +849,8 @@
     "feats": [],
     "equipment": [],
     "loot": [],
+    "rerollEquipment": false,
+    "allLootPinned": false,
     "unmatched": {
       "spells": [],
       "feats": [],
@@ -856,6 +870,7 @@
     "budget": "120",
     "spent": "135",
     "overBudget": true,
+    "threat": "SIMPLYSF2E.Threat.Severe",
     "allSkipped": false,
     "treasureBudget": "2,800",
     "treasureSpent": "1,204",
@@ -864,6 +879,10 @@
       {
         "index": 0,
         "count": 1,
+        "maxCount": false,
+        "elite": false,
+        "weak": false,
+        "xpEach": 40,
         "skipped": false,
         "role": "SIMPLYSF2E.Role.Boss",
         "name": "Member 1",
@@ -887,6 +906,10 @@
       {
         "index": 1,
         "count": 3,
+        "maxCount": false,
+        "elite": false,
+        "weak": false,
+        "xpEach": 40,
         "skipped": false,
         "role": "SIMPLYSF2E.Role.Minion",
         "name": "Member 2",
@@ -910,6 +933,10 @@
       {
         "index": 2,
         "count": 0,
+        "maxCount": false,
+        "elite": false,
+        "weak": false,
+        "xpEach": 40,
         "skipped": true,
         "role": "SIMPLYSF2E.Role.Minion",
         "name": "Member 3",
@@ -937,6 +964,7 @@
     "budget": "120",
     "spent": "135",
     "overBudget": true,
+    "threat": "SIMPLYSF2E.Threat.Severe",
     "allSkipped": true,
     "treasureBudget": "2,800",
     "treasureSpent": "1,204",
@@ -945,6 +973,10 @@
       {
         "index": 0,
         "count": 0,
+        "maxCount": false,
+        "elite": false,
+        "weak": false,
+        "xpEach": 40,
         "skipped": true,
         "role": "SIMPLYSF2E.Role.Boss",
         "name": "Member 1",
@@ -968,6 +1000,10 @@
       {
         "index": 1,
         "count": 0,
+        "maxCount": false,
+        "elite": false,
+        "weak": false,
+        "xpEach": 40,
         "skipped": true,
         "role": "SIMPLYSF2E.Role.Minion",
         "name": "Member 2",
@@ -995,6 +1031,7 @@
     "budget": "120",
     "spent": "80",
     "overBudget": false,
+    "threat": "SIMPLYSF2E.Threat.Moderate",
     "allSkipped": false,
     "treasureBudget": "5,000",
     "treasureSpent": "100",
@@ -1003,6 +1040,10 @@
       {
         "index": 0,
         "count": 2,
+        "maxCount": false,
+        "elite": false,
+        "weak": false,
+        "xpEach": 40,
         "skipped": false,
         "role": "SIMPLYSF2E.Role.Boss",
         "name": "Member 1",
@@ -1026,6 +1067,10 @@
       {
         "index": 1,
         "count": 2,
+        "maxCount": false,
+        "elite": false,
+        "weak": false,
+        "xpEach": 40,
         "skipped": false,
         "role": "SIMPLYSF2E.Role.Minion",
         "name": "Member 2",

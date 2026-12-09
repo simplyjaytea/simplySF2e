@@ -68,7 +68,7 @@ try {
       ref: { packId: "pf2e.equipment-srd", _id: "tools" } }
   ];
   replies.push({ equipment: [
-    { id: "Thieves' Tools", quantity: 1 },
+    { id: "Thieves' Tools" },
     { id: "+1 Striking Repeating Heavy Crossbow", quantity: 1 },
     { id: "+1 Striking Invented Weapon", quantity: 1 }
   ] });
@@ -78,7 +78,7 @@ try {
   });
   assert.deepEqual(namedEquipment.equipment, [
     { name: "Thieves' Tools", candidate: { packId: "pf2e.equipment-srd", _id: "tools" }, quantity: 1, value: 0 }
-  ], "exact catalog names resolve; uncited rune prefixes and invented bases drop");
+  ], "exact names resolve, omitted quantity means one, and invented bases and rune prefixes drop");
 
   assert.equal(requests.length, 4, "valid selector payloads must not trigger the bounded retry");
   assert.ok(requests.every((request) => request.temperature === 0 && request.max_tokens === 1536));

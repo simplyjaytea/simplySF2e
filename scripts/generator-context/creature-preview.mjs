@@ -3,17 +3,18 @@
 // unchanged (T-P4): a pure function of the concept and its resolved picks.
 import { computeStats, adjustedStats } from "../builder.mjs";
 import { rerollTarget } from "../reroll.mjs";
+import { gearPinKey } from "../gear-pins.mjs";
 import { signed } from "../text.mjs";
 import { mapNamed, mapSpells, mapGear, matchSummary, unmatchedRows, feetText } from "./rows.mjs";
 
-export function buildCreaturePreviewContext(concept, resolved) {
+export function buildCreaturePreviewContext(concept, resolved, pins = null, { canSwapAbility = false } = {}) {
   if (!concept) return null;
   // Show what the sheet will display once pf2e applies Elite/Weak.
   const stats = adjustedStats(computeStats(concept), concept);
-  // Resolved spells, feats and abilities line up 1:1 with the concept lists,
-  // so a row's index is also its reroll slot.
+  // Ability resolution can drop earlier slots. Use the recorded concept slot
+  // for both the manual swap and the AI reroll.
   const rerollable = (kind, index) => Boolean(rerollTarget(concept, kind, index));
-  const abilities = (resolved?.abilities ?? []).map(({ ability, entry }, index) => ({
+  const abilities = (resolved?.abilities ?? []).map(({ ability, entry, slot }, index) => ({
     name: ability.name,
     fromGlossary: Boolean(entry),
     glossaryName: entry?.name ?? null,
@@ -22,15 +23,20 @@ export function buildCreaturePreviewContext(concept, resolved) {
     // A working area blast is module-built, not narrative-only (its own preview label).
     moduleBuilt: Boolean(ability.areaBlast || ability.aura || ability.targeted),
     description: ability.description,
-    index,
-    rerollable: rerollable("ability", index)
+    index: slot ?? index,
+    rerollable: rerollable("ability", slot ?? index),
+    ...(canSwapAbility && { swappable: Boolean(entry) && rerollable("ability", slot ?? index) })
   }));
   const spells = mapSpells(resolved?.spells)
     .map((row, index) => ({ ...row, index, rerollable: rerollable("spell", index) }));
   const feats = mapNamed(resolved?.feats)
     .map((row, index) => ({ ...row, index, rerollable: rerollable("feat", index) }));
-  const equipment = mapGear(resolved?.equipment, resolved?.skippedGear, "equipment");
-  const loot = mapGear(resolved?.loot, resolved?.skippedGear, "loot");
+  const gearRows = (category) => mapGear(resolved?.[category], resolved?.skippedGear, category).map((row, index) => {
+    const key = pins && gearPinKey(category, resolved?.[category]?.[index]);
+    return key ? { ...row, index, pinKey: key, pinned: pins.has(key) } : pins ? { ...row, pinKey: null } : row;
+  });
+  const equipment = gearRows("equipment");
+  const loot = gearRows("loot");
   // Signed display strings live beside `stats`, never in it: stats also feeds
   // actor creation and arithmetic elsewhere.
   const display = {
@@ -57,6 +63,10 @@ export function buildCreaturePreviewContext(concept, resolved) {
     feats,
     equipment,
     loot,
+    ...(pins ? {
+      rerollEquipment: equipment.some((row) => row.pinKey && !row.pinned),
+      allLootPinned: loot.some((row) => row.pinned) && !loot.some((row) => row.pinKey && !row.pinned)
+    } : {}),
     unmatched: unmatchedRows({ spells, feats, equipment, loot }),
     matchSummary: matchSummary(
       abilities.map((a) => ({ found: a.fromGlossary, narrative: a.narrative || a.moduleBuilt })), spells, feats, equipment, loot

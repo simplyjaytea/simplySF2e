@@ -12,7 +12,7 @@
 
 import {
   getPacksFor, EQUIPMENT_TYPES, findEntry, getDocument, toItemData, getEquipmentIndex,
-  priceToGp, RARITY_RANK, registerCompendiumCache, compendiumCacheGeneration, sharedLoad
+  unitPriceGp, RARITY_RANK, registerCompendiumCache, compendiumCacheGeneration, sharedLoad
 } from "./compendium.mjs";
 import { slugify, capitalized, esc, escAi } from "./text.mjs";
 import {
@@ -133,7 +133,7 @@ function getPriceSamples() {
         if (!PRICED_TYPES.has(entry.type)) continue;
         const key = slugify(entry.name);
         if (seen.has(key)) continue;
-        const gp = priceToGp(entry.system?.price?.value);
+        const gp = unitPriceGp(entry);
         if (gp <= 0) continue;
         seen.add(key);
         samples.push({ level: entry.system?.level?.value ?? 0, gp });
@@ -164,18 +164,19 @@ function median(values) {
  * When a level has fewer than MIN_PRICE_SAMPLES priced items, the window
  * widens symmetrically (±1, ±2 as the normal sparse-level path, and keeps
  * widening as a documented fallback until enough samples exist) — an
- * extrapolation from the nearest levels with real data, never an invented
- * price table. Returns 0 only when the packs hold no priced items at all.
+ * extrapolation from the nearest levels with real data. With fewer than five
+ * priced items in all, the median uses the available samples.
  */
 export async function priceForLevel(level, rarity = "common") {
   const lv = Math.min(Math.max(Math.round(Number(level) || 0), MIN_ITEM_LEVEL), MAX_ITEM_LEVEL);
   if (!medianCache.has(lv)) {
     const generation = compendiumCacheGeneration();
     const samples = await getPriceSamples();
+    const minSamples = Math.max(1, Math.min(MIN_PRICE_SAMPLES, samples.length));
     let base = 0;
     for (let window = 0; window <= MAX_ITEM_LEVEL; window++) {
       const inWindow = samples.filter((s) => Math.abs(s.level - lv) <= window).map((s) => s.gp);
-      if (inWindow.length >= MIN_PRICE_SAMPLES) {
+      if (inWindow.length >= minSamples) {
         base = median(inWindow);
         if (window > 2) {
           console.debug(`simplysf2e | itemforge: few priced items near level ${lv}; price benchmark widened to ±${window} levels`);
@@ -348,12 +349,12 @@ export async function buildRunedItem(concept) {
     return sub;
   });
 
-  // Compute preview credits & level
+  // Start from source price: the prepared document may already include the grade.
   const gradeCreditDelta = (GRADE_CREDITS_DELTA[concept.kind] && GRADE_CREDITS_DELTA[concept.kind][grade]) ?? 0;
-  const baseGp = priceToGp(baseDoc.system.price?.value) || 0;
-  const upgradeGpSum = upgradeDocs.reduce((sum, d) => sum + priceToGp(d.system.price?.value), 0);
-  const totalGp = baseGp + (gradeCreditDelta / 10) + upgradeGpSum;
-  const totalCredits = (baseGp * 10) + gradeCreditDelta + (upgradeGpSum * 10);
+  const baseGp = unitPriceGp(data, gradeCreditDelta / 10);
+  const upgradeGpSum = upgradeDocs.reduce((sum, doc) => sum + unitPriceGp(doc), 0);
+  const totalGp = baseGp + upgradeGpSum;
+  const totalCredits = totalGp * 10;
 
   // Same as the system's computeLevelRarityPrice: max of item and grade
   // level. Installed upgrades do not raise the item's level.
@@ -807,7 +808,7 @@ export async function buildMagicItemData(concept) {
   }
 
   /* Price stays in gp (not credits): the persisted system price unit is
-   * gp-denominated — priceForLevel() benchmarks via priceToGp() over real
+   * gp-denominated — priceForLevel() benchmarks via unitPriceGp() over real
    * compendium prices, and callers (itemforge-app preview "X gp" plus
    * Item.create) round-trip that unit unchanged. Credits live at the
    * currency edge only (assembleCurrency persists a credit count as

@@ -71,7 +71,7 @@ assert.ok(RELEASE_NOTES.find((n) => n.id === "2026-11-08-theme-system").bullets.
 
 // Ids already shipped are stored in GM browsers; none may be renamed or dropped.
 const SHIPPED_IDS = [
-  "2026-11-09-hunt-fixes", "2026-11-08-progress-telemetry", "2026-11-08-theme-system",
+  "2026-11-14-pop", "2026-11-09-hunt-fixes", "2026-11-08-progress-telemetry", "2026-11-08-theme-system",
   "2026-11-08-setup-wiring", "2026-11-08-copy-sweep", "2026-11-08-shell-consistency",
   "2026-11-08-run-guards", "2026-11-08-one-credstick", "2026-11-08-reskin-trample",
   "2026-11-08-ui-polish", "2026-11-07-run-deadline", "2026-11-07-run-cost",
@@ -83,7 +83,7 @@ const SHIPPED_IDS = [
   "2026-10-11-treasure", "2026-10-11-relevel"
 ];
 for (const id of SHIPPED_IDS) assert.ok(ids.includes(id), `shipped note id ${id} was removed or renamed`);
-assert.equal(RELEASE_NOTES[0].id, "2026-11-14-pop");
+assert.equal(RELEASE_NOTES[0].id, "2026-12-09-monster-ability-swap");
 assert.ok(RELEASE_NOTES[0].bullets.length <= 5);
 // Never stored: a new install starts with everything seen; a GM already set
 // up (welcome not opening) is upgrading and sees every note once.

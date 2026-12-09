@@ -181,11 +181,21 @@ If the creature carries loot, **Reroll loot** generates different loot without c
 
 After **Create actor** (and **Create all actors** for an encounter), a **Stat check** reads the new sheet and compares its AC, max HP, Perception, saves, strike attack bonuses and spell DC with the preview and with the *Starfinder GM Core* range for the creature's level. Each number shows its GM Core scale (for example "AC 21 (moderate)"). A number that differs from the preview, sits outside the GM Core range, or cannot be read is marked, and the GM also gets a chat whisper listing it so it is still there after the window closes. The check only reports; it never changes the actor. Player Characters are not checked, because the system computes their numbers.
 
+In Monster and NPC previews, pin individual equipment or loot items to keep their names, quantities, and compendium sources on a reroll. Use **Swap item** on an unpinned row to choose a published replacement without an AI call. Currency stays automatic.
+
+In a Monster preview, choose **Swap ability** next to a compendium ability to select a replacement from the enabled packs. The swap keeps the rest of the draft and uses no AI request.
+
+Choose **Save draft** on a Monster preview. Open it later from **Saved Monster drafts** with its exact picks, gear pins, and treasure quantities. Up to 20 drafts are stored for this Foundry world and GM in the same browser. A draft whose accepted compendium picks are no longer available stays saved and leaves the current preview intact.
+
 ### Encounter
 
 Set **Party level**, **Party size** and **Threat**, and optionally fill **Describe the encounter theme (optional)**. The AI designs a theme and a set of roles, and SimplySF2e then builds each member through the full creature pipeline. That means one AI round per creature, so encounters cost more tokens than a single monster. Up to three creatures are built at the same time, which cuts the wait for bigger encounters. A local provider (Ollama, LM Studio, or another address on your home network) still builds them one at a time, because most local servers answer one request at a time. If one creature fails, the others stop and nothing is kept.
 
+After creating a Monster, NPC, or Encounter, choose **Place on scene** and click its spot on the map. An encounter places one token per created actor near the first token. Escape cancels placement, and the actors remain in the Actors directory.
+
 The preview shows each member's level, role (**Boss**, **Minion**) and key statistics in a small grid, with **Add one** / **Remove one (0 skips this creature)** counters. The header chips show **XP** and **Credits** spent against the encounter's budgets. The Credits budget is the *GM Core* per-encounter treasure for the party level and your **Treasure amount**; it is shared among the creatures that carry loot, and a creature's rarity does not change it. **Create all actors** creates every member inside a new Actors folder named after the encounter. If any member fails, the whole batch and its folder are rolled back.
+
+In an encounter preview, change each member's count or set it to Normal, Elite, or Weak. The preview recalculates each member's level and XP, total XP, and threat against the party that generated the encounter. The selected adjustment is applied to every created copy of that member.
 
 ### Character
 
@@ -225,6 +235,10 @@ Area Blasts, Auras and glossary abilities built or filled by the module are rebu
 
 Spells and their ranks, DCs or damage written into published ability text, the ritual DC, gear, and Elite/Weak stay as they are, so check those on the new sheet. An attribute or skill lower than every GM Core scale (such as a mindless creature's Int −5) also stays as it is. An Elite or Weak creature is re-leveled from its base level. An Extreme attribute modifier has no printed value at level 0 or below, so it becomes the High value there and stays High if you re-level back up.
 
+### Compare AI runs
+
+Open **AI run history** in a Generator result to see the last five successful runs for that mode in this page session. Select two to compare, or switch connections in the status bar and select **Replay** to try the same brief and inputs on the active model. Replay creates a preview and uses AI tokens. History keeps no provider credentials and clears on reload.
+
 ## Using the Item Forge
 
 Pick an **Item type** from the compact row of kinds (its description shows below), fill **Describe the item**, and set **Item level** (1–24) and **Rarity**. Press **Generate** (press it again for a new version; if that run fails or you cancel it, the previous preview stays). Then press **Create item**. The item lands in the Items directory, and you drag it onto a character sheet from there. The gear in the Compendium Content row at the top opens Compendium Sources.
@@ -244,6 +258,7 @@ Notes:
 - Prices preview in credits. The system recalculates the final price and level of graded weapons and armor itself.
 - Upgrades that install into any weapon or any armor are used, plus upgrades made for projectile weapons when the base weapon is in the projectile group. Upgrades restricted to other weapon or armor traits are skipped. The preview names any requested upgrade that did not fit, either because no slot was free or because it is not made for that weapon.
 - A created item keeps one grade label, and a base item that already has a published grade keeps it.
+- Armor generation favors the closest grade within the chosen level. Use a direct instruction such as “Use commercial grade” to request a different legal grade.
 
 ## Using the shop generator
 
@@ -251,13 +266,19 @@ Fill **What does it sell, and who runs it?**, then set **Shop level** (0–20), 
 
 The AI writes the shop's name, keeper and description, and picks the stock from a list of real items in your equipment compendium: items of the shop's level or lower, of the kinds it sells, no rarer than your setting. It never names an item or a price itself. Each row shows the item's published level and price in credits. Consumables and ammunition are stocked 3 at a time, everything else singly. Remove any row with its **×** button. **Generate another shop** keeps the current preview until the new one is ready.
 
+Click a row’s quantity to edit it or choose an alternative of the same item type within the preview’s original level and rarity limits. The shortlist shows the compendium source and price. **Undo remove** restores the last removed row with its quantity.
+
 **Create merchant** makes a loot actor in Merchant mode, holding exact compendium copies of the stock. Drag it onto a scene; players buy from its sheet. Change quantities or prices there.
+
+**Restock merchant** applies a Shop preview to an existing merchant. Choose the merchant and check each quantity and unit price before applying. Additions appear in separate stock rows. A matching item of the same grade can carry over its existing price, and players can keep using the same merchant token.
 
 ## Using the treasure window
 
 Set **Party level** (1–20) and **Party size**, or press **Use my party** to fill both from your world's Party actor. Pick **How much**: **One encounter** (the per-encounter share of the level's treasure) or **Whole level** (the whole level's treasure). Pick the **Rarest item** (Common, Uncommon or Rare), optionally type a **Theme**, and press **Generate hoard**.
 
 The budget is a number from the *Starfinder GM Core* Treasure by Level table, shown in credits; the AI never sets it. For example, at level 4 one encounter is 680 credits and a whole level is 8,500. Party size is only used for the "about N credits each" line; it does not change the budget, because the table is already per party. The AI themes the hoard and picks real items from your equipment compendium (party level or lower, no rarer than your setting). Items are added in the AI's order while they fit the budget, one of each, at their published prices. Whatever is left becomes a **Credits** row. Remove a row with its **×** and its price goes back into Credits. **Generate another hoard** runs it again and keeps the current hoard if the new run fails or is cancelled.
+
+**Undo remove** restores the last removed item and subtracts its value from the Credstick, preserving the hoard budget.
 
 **Create hoard** makes a loot actor in Loot mode, filed under SimplySF2e > Treasure, holding exact compendium copies of the items plus a Credstick with the leftover credits.
 

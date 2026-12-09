@@ -12,7 +12,23 @@ node tools/token-bench/measure.mjs --verbose     # print every prompt and reply
 
 - **Tokenizer.** Without options the module's own `estimateTokens()` is used (about 4 characters per token). For real counts install `gpt-tokenizer` anywhere outside the repo and run with `TOKENIZER=<path>/node_modules/gpt-tokenizer/esm/main.js` (o200k). Counts for other model families differ by a few percent; the comparison between two versions holds.
 - **Replies are scripted** (`replies.mjs`): the same content every run, shaped to the schema the prompt shows. A prompt that asks for one-line JSON gets one-line JSON; a prompt that makes a key optional gets a reply without it. So the reply column compares two prompt versions. It does not measure a live model, which may ignore the one-line request.
-- **Scenarios** (`SCENARIOS` in `measure.mjs`): a level 3 beast, a level 7 caster NPC with gear and loot, a severe encounter for four level 5 characters, the first three calls of a level 5 character, a level 6 shop, a level 6 treasure hoard. The character's feat, choice, spell and gear calls and the Item Forge are not covered (their orchestration is private to the app classes).
+- **Scenarios** (`SCENARIOS` in `measure.mjs`): a level 3 beast, a level 7 caster NPC with gear and loot, a severe encounter for four level 5 characters, the first three calls of a level 5 character, a level 6 shop, a level 6 treasure hoard, and two Item Forge requests for level 18 armor and a wondrous item. The character's feat, choice, spell and gear calls remain outside this benchmark.
+
+## 2026-12-08 request sizes
+
+Compared with `main` at `7603d1d`, using o200k and the same sf2e 1.7.0 packs and scripted selections.
+
+| Scenario | Prompt + reply before | Prompt + reply after | Reduction |
+| --- | ---: | ---: | ---: |
+| Monster, level 3 | 4,163 | 3,855 | 7.4% |
+| Caster NPC, level 7 | 9,095 | 8,832 | 2.9% |
+| Encounter, 3 creatures | 15,481 | 14,955 | 3.4% |
+| Item Forge, level 18 wondrous item | 1,377 | 1,353 | 1.7% |
+| Item Forge, level 18 armor | 1,765 | 1,230 | 30.3% |
+
+Character, Shop and Treasure totals and the request counts were the same in these scenarios. Replies omit quantities of one when the prompt permits it. The comparison matched the 17 compendium selector catalogs byte for byte. Parsing the Forge catalogs recovered the same 42 base armors, 98 upgrades and 9 passive effect combinations, including investment requirements.
+
+In a separate cold-cache test, a creature with only a module-built breath retained the same ability and went from one index read and 74 glossary document reads to zero.
 
 ## 2026-11-14: before and after the token-cost pass
 

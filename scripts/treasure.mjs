@@ -110,8 +110,13 @@ export function resolveIssuedPicks(picks, candidates) {
  * @param {number} budgetCredits
  */
 export function fillHoard(picks, candidates, budgetCredits) {
-  const budget = Math.max(Math.floor(Number(budgetCredits) || 0), 0);
   const { issued, unknown } = resolveIssuedPicks(picks, candidates);
+  return { ...fitHoardToBudget(issued, budgetCredits), unknown };
+}
+
+/** Fit already-resolved picks in order, without matching the model's raw IDs again. */
+export function fitHoardToBudget(issued, budgetCredits) {
+  const budget = Math.max(Math.floor(Number(budgetCredits) || 0), 0);
   const items = [];
   const overBudget = [];
   const unpriced = [];
@@ -132,7 +137,7 @@ export function fillHoard(picks, candidates, budgetCredits) {
     remaining -= price;
     items.push({ ...candidate, quantity: 1 });
   }
-  return { items, unknown, overBudget, unpriced, leftover: remaining, budget };
+  return { items, overBudget, unpriced, leftover: remaining, budget };
 }
 
 /** Credits not spent on items (removing a row hands its price back). */

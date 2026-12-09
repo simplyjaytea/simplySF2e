@@ -446,14 +446,16 @@ assert.match(css, /\.simplysf2e \.spf-kind-choices\s*\{[^}]*grid-template-column
 }
 assert.match(
   generatorApp,
-  /preset: isRandom \? null : findPreset\(this\.#input\.preset\)\?\.prompt \?\? null,[\s\S]*?amount: this\.#input\.treasureAmount/,
+  /await generateEncounter\(\{[^}]*?preset: run\.recipe\.preset/,
   "encounter members must honor the selected preset"
 );
 assert.match(
   generatorApp,
-  /generatePCConcept\(\{[\s\S]*?preset: isRandom \? null : findPreset\(this\.#input\.preset\)\?\.prompt \?\? null/,
+  /generatePCConcept\(\{[^}]*?preset: run\.recipe\.preset/,
   "character generation must honor the selected preset"
 );
+assert.match(generatorApp, /preset: isRandom \|\| this\.#input\.mode === "reskin" \? null : findPreset\(this\.#input\.preset\)\?\.prompt \?\? null/,
+  "the stored generation recipe ignores presets in Random or Reskin mode");
 
 // 3. Source configuration stays visible: both windows carry a labeled
 //    Compendium Content row in the status strip; the forge's Generate row has

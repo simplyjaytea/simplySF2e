@@ -29,3 +29,12 @@
   .simplysf2e .spf-shop-stock thead th:nth-child(4) { width: 4.6rem; }
   .simplysf2e .spf-shop-stock thead th:nth-child(5) { width: 2.6rem; }
 }
+
+.simplysf2e .spf-table .spf-shop-edit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-width: var(--spf-icon-btn-sm);
+  gap: var(--spf-space-xs);
+}
