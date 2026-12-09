@@ -97,8 +97,12 @@ export function normalizeMulticlassPick(value, allowed) {
 }
 
 /** Return concise structural problem text, or null when required shape exists. */
-export function taskResponseProblem(task, data) {
-  const rule = RULES[task];
+export function taskResponseProblem(task, data, { allowForgeBaseId = false } = {}) {
+  const rule = allowForgeBaseId && task === AI_TASK.RUNED_ITEM_CONCEPT ? {
+    required: ["description"],
+    nonEmptyStrings: ["description"],
+    eitherStrings: [["baseItemId", "baseItemName"]]
+  } : RULES[task];
   if (!rule) return `unknown task ${String(task)}`;
   if (!isPlainObject(data)) return "root must be a JSON object";
 

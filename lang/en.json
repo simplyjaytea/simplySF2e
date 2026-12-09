@@ -230,6 +230,11 @@
           "B2": "Treasure counts an unavailable item once, even if the AI picks it repeatedly.",
           "B3": "Cancel while reading prices to keep your previous preview."
         },
+        "ArmorGradeGuidance": {
+          "Title": "Armor grades follow the brief",
+          "B1": "Armor requests show the AI the published levels of the available grades.",
+          "B2": "Clear requests such as “use commercial grade” keep that legal grade."
+        },
         "ForgePricing": {
           "Title": "More reliable Item Forge prices",
           "B1": "Price estimates use per-item prices for equipment sold in packs.",
