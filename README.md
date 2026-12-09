@@ -183,6 +183,8 @@ After **Create actor** (and **Create all actors** for an encounter), a **Stat ch
 
 In Monster and NPC previews, pin individual equipment or loot items to keep their names, quantities, and compendium sources on a reroll. Use **Swap item** on an unpinned row to choose a published replacement without an AI call. Currency stays automatic.
 
+In a Monster preview, choose **Swap ability** next to a compendium ability to select a replacement from the enabled packs. The swap keeps the rest of the draft and uses no AI request.
+
 Choose **Save draft** on a Monster preview. Open it later from **Saved Monster drafts** with its exact picks, gear pins, and treasure quantities. Up to 20 drafts are stored for this Foundry world and GM in the same browser. A draft whose accepted compendium picks are no longer available stays saved and leaves the current preview intact.
 
 ### Encounter
@@ -256,6 +258,7 @@ Notes:
 - Prices preview in credits. The system recalculates the final price and level of graded weapons and armor itself.
 - Upgrades that install into any weapon or any armor are used, plus upgrades made for projectile weapons when the base weapon is in the projectile group. Upgrades restricted to other weapon or armor traits are skipped. The preview names any requested upgrade that did not fit, either because no slot was free or because it is not made for that weapon.
 - A created item keeps one grade label, and a base item that already has a published grade keeps it.
+- Armor generation favors the closest grade within the chosen level. Use a direct instruction such as “Use commercial grade” to request a different legal grade.
 
 ## Using the shop generator
 
@@ -266,6 +269,8 @@ The AI writes the shop's name, keeper and description, and picks the stock from 
 Click a row’s quantity to edit it or choose an alternative of the same item type within the preview’s original level and rarity limits. The shortlist shows the compendium source and price. **Undo remove** restores the last removed row with its quantity.
 
 **Create merchant** makes a loot actor in Merchant mode, holding exact compendium copies of the stock. Drag it onto a scene; players buy from its sheet. Change quantities or prices there.
+
+**Restock merchant** applies a Shop preview to an existing merchant. Choose the merchant and check each quantity and unit price before applying. Additions appear in separate stock rows. A matching item of the same grade can carry over its existing price, and players can keep using the same merchant token.
 
 ## Using the treasure window
 
