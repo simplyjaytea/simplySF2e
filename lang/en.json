@@ -546,6 +546,21 @@
           "B1": "In Reskin mode, set a new level for the copy.",
           "B2": "AC, HP, attacks, saves, skills and DCs move to GM Core values for that level.",
           "B3": "Each stat keeps its relative strength."
+        },
+        "MonsterAbilitySwap": {
+          "Title": "Swap one Monster ability",
+          "B1": "Pick a different compendium ability in a Monster preview.",
+          "B2": "The swap keeps the rest of the draft and uses no AI request."
+        },
+        "ArmorGradeGuidance": {
+          "Title": "Armor grades follow the brief",
+          "B1": "Armor requests show the AI the published levels of the available grades.",
+          "B2": "Clear requests such as “use commercial grade” keep that legal grade."
+        },
+        "MerchantRestock": {
+          "Title": "Restock an existing merchant",
+          "B1": "Review quantities and prices before adding stock to an existing merchant.",
+          "B2": "Matched stock keeps its custom price and the merchant keeps its existing actor and token."
         }
       }
     },
@@ -717,7 +732,11 @@
       "PlacementNoSpace": "There is not enough room near that spot. Try another position.",
       "PlacementDone": "Tokens placed: {count}.",
       "PlacementPartial": "Foundry placed only some of the tokens. Check the scene before adding the rest.",
-      "PlacementFailed": "Foundry could not place the tokens. The actors are still available in the Actors directory."
+      "PlacementFailed": "Foundry could not place the tokens. The actors are still available in the Actors directory.",
+      "SwapAbility": "Swap ability",
+      "SwapAbilityLabel": "Swap {name}",
+      "ReplacementAbility": "Compendium ability",
+      "SwapAbilityUnavailable": "That ability is no longer available for this monster."
     },
     "Presets": {
       "None": "(No preset)",
@@ -1243,7 +1262,21 @@
       "StockAlternative": "{name} · Lv {level} · {price} cr · {source}",
       "StockQuantityInvalid": "Enter a whole quantity from 1 to 999.",
       "StockUnavailable": "That replacement is unavailable. The stock is unchanged.",
-      "UndoRemove": "Undo remove"
+      "UndoRemove": "Undo remove",
+      "Restock": "Restock merchant",
+      "RestockMerchant": "Existing merchant",
+      "ReviewRestock": "Review restock",
+      "ApplyRestock": "Apply restock",
+      "ResumeRestock": "Resume restock",
+      "RestockReview": "Review the stock to add to {name}. Each addition appears as a separate stock row.",
+      "RestockAddition": "{name}: add {quantity} at {price} credits each",
+      "RestockExistingPrice": "{name}: add {quantity} at the existing price of {price} credits each",
+      "RestockChanged": "The merchant or its stock changed. Check its inventory before applying more stock.",
+      "RestockBusy": "A restock is already running for this merchant.",
+      "RestockStopped": "Restock stopped. {detail}",
+      "RestockInterrupted": "Restock may be partly applied. Resume to check whether the approved stock was added. {detail}",
+      "Restocked": "Restocked {name}.",
+      "DiscardRestock": "Discard this restock preview? Stock already applied stays in the merchant’s inventory."
     },
     "Relevel": {
       "Label": "New level",

@@ -32,3 +32,6 @@ Appended by the coordinator when a batch lands on `next`; copied into the PR bod
 | Rollable abilities and Recall Knowledge (2026-11-14) | 26.1-26.12 | 2026-11-14-targeted-actions |
 | UI pop round (2026-11-14) | 23.1-23.18 (all live looks); 14e.1 reworded | 2026-11-14-pop |
 | Marketplace generation fixes (2026-12-08) | 27m.1-27m.3 | 2026-12-08-marketplace-fixes |
+| Monster ability swap (2026-12-09) | 28a.1-28a.2 | 2026-12-09-monster-ability-swap |
+| Armor grade guidance (2026-12-09) | 28b.1-28b.4 | 2026-12-09-armor-grade-guidance |
+| Merchant restocking (2026-12-09) | 28c.1-28c.5 | 2026-12-09-merchant-restock |

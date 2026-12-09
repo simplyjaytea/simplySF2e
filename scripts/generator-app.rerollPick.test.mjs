@@ -15,9 +15,21 @@ if (!vm.SourceTextModule) {
 const source = (await readFile(new URL("./generator-app.mjs", import.meta.url), "utf8"))
   .replace(/#(concept|resolved|manifest|error|busy|rerollRejected|buildPreviewContext|stashPreview|readForm|recent)\b/g, "_test_$1");
 const warnings = [];
+let manualChoice = 0;
+let sourceAvailable = true;
+let manualPrompt = null;
+let manualOptions = null;
 const context = vm.createContext({
   console: { warn() {}, error() {}, log() {}, debug() {} },
-  game: { i18n: { localize: (key) => key, format: (key, data) => `${key}:${JSON.stringify(data)}` } },
+  foundry: { applications: { api: { DialogV2: {
+    async prompt(options) {
+      manualPrompt = options;
+      return manualChoice === null ? null : options.ok.callback(null, {
+        form: { elements: { abilityChoice: { value: String(manualChoice) } } }
+      });
+    }
+  } } } },
+  game: { packs: new Map(), i18n: { localize: (key) => key, format: (key, data) => `${key}:${JSON.stringify(data)}` } },
   ui: { notifications: { warn: (message) => warnings.push(message) } }
 });
 
@@ -64,10 +76,16 @@ const mocks = {
       { id: "F1", name: "Reactive Shield", ref: featRef("rs") }
     ];
   },
-  getAbilityCandidates: async () => [
+  esc: (value) => value,
+  getPacksFor: () => ["sf2e.abilities"],
+  getCandidateDocument: async (pick) => sourceAvailable ? { type: "action", name: pick.name } : null,
+  getAbilityCandidates: async (_keywords, options) => {
+    manualOptions = options;
+    return [
     { id: "A0", name: "Grab", ref: abilityRef("grab") },
-    { id: "A1", name: "Knockdown", ref: abilityRef("kd") }
-  ],
+      { id: "A1", name: "Knockdown", ref: abilityRef("kd") }
+    ];
+  },
   selectRerollPick: async ({ candidates, ...rest }) => {
     lastPick = { candidates, ...rest };
     if (providerFailure) throw providerFailure;
@@ -240,3 +258,35 @@ providerFailure = null;
 }
 
 console.log("generator-app reroll pick: slot-preserving grounded swaps passed");
+
+// Manual swaps use the local catalog and keep the rest of a Monster preview.
+{
+  const app = preview();
+  app.rendered = true;
+  app._test_manifest = completionManifest({ mode: "monster", concept: app._test_concept, resolved: app._test_resolved });
+  const manual = App.DEFAULT_OPTIONS.actions.swapAbility;
+  const before = retained(app);
+  lastPick = null;
+  await manual.call(app, null, target("ability", 0));
+  assert.equal(lastPick, null, "manual swap never calls the model");
+  assert.match(manualPrompt.content, /Knockdown/);
+  assert.doesNotMatch(manualPrompt.content, />Grab/);
+  assert.equal(manualOptions.includeFillable, false);
+  assert.equal(app._test_concept.specialAbilities[0].name, "Knockdown");
+  assert.equal(app._test_concept.specialAbilities[1], before.concept.specialAbilities[1]);
+  for (const key of ["equipment", "loot", "spells", "feats"]) {
+    assert.equal(app._test_resolved[key], before.resolved[key], key);
+  }
+  assert.equal(app._test_manifest.complete, true);
+  assert.equal(app._test_manifest.mode, "monster");
+
+  const swapped = retained(app);
+  manualChoice = null;
+  await manual.call(app, null, target("ability", 0));
+  assertRetained(app, swapped);
+  manualChoice = 0;
+  sourceAvailable = false;
+  await manual.call(app, null, target("ability", 0));
+  assertRetained(app, swapped);
+  assert.match(warnings.at(-1), /SwapAbilityUnavailable/);
+}

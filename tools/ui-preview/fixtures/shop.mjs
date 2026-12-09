@@ -28,6 +28,7 @@ export function shopContext(patch = {}) {
   return {
     input,
     busy: false,
+    restockPending: false,
     canCancel: false,
     error: null,
     canReportBug: false,
@@ -80,6 +81,7 @@ const preview = (patch = {}) => ({
   categories: ["weapons", "armor", "gear", "consumables"].map((slug) => `SIMPLYSF2E.Shop.Category${slug[0].toUpperCase()}${slug.slice(1)}`),
   rows: ROWS,
   canUndoRemove: false,
+  canRestock: true,
   hasStock: true,
   count: ROWS.length,
   total: total.toLocaleString(),
@@ -118,6 +120,14 @@ export default [
     context: shopContext({
       input: { prompt: PROMPT }, showEmptyState: false, canReportBug: true,
       error: localize("SIMPLYSF2E.Shop.NoStock")
+    })
+  },
+  {
+    id: "shop-restock-interrupted", app: "shop",
+    context: shopContext({
+      restockPending: true, showEmptyState: false,
+      error: "Restock may be partly applied. Resume to check whether the approved stock was added.",
+      preview: preview()
     })
   },
   {

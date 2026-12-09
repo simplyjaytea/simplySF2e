@@ -1044,7 +1044,7 @@ export async function resolveAbilityPick(ability, concept, { exactContent = fals
  * same resolve decision as resolveConcept. Returns the new concept and its resolved
  * list, or null when the replacement is dropped (the caller keeps the old pick).
  */
-export async function rerollAbilityInto(concept, resolved, { index, candidate }) {
+export async function rerollAbilityInto(concept, resolved, { index, candidate, exactContent = false }) {
   const target = concept.specialAbilities[index];
   // resolved.abilities holds only the abilities that survived resolve, so the slot is looked up by its tag.
   const hasSlots = resolved.abilities.some((record) => typeof record.slot === "number");
@@ -1058,7 +1058,7 @@ export async function rerollAbilityInto(concept, resolved, { index, candidate })
     damageType: target?.damageType ?? null
   };
   const next = { ...replaced, specialAbilities: replaced.specialAbilities.map((a, i) => (i === index ? replacement : a)) };
-  const picked = await resolveAbilityPick(next.specialAbilities[index], next);
+  const picked = await resolveAbilityPick(next.specialAbilities[index], next, { exactContent });
   // A replacement that cannot be used (a blocked fill, unreadable text) keeps the old pick.
   if (!picked?.entry) return null;
   const abilities = [...resolved.abilities];

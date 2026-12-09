@@ -1189,3 +1189,29 @@ The AI requests are shorter and the replies are asked for as one-line JSON. Offl
 | 27m.1 | In a test world, generate a shop using a test compendium with an indexed price that is missing from the returned document. | The unpriced item is skipped and counted in the draft. Every displayed stock item has a positive credit price. | Shop | | |
 | 27m.2 | Generate a hoard with a scripted reply that repeats an offered item whose document is unavailable. | The unavailable item is counted once. The remaining items plus the Credstick match the hoard budget. | Treasure | | |
 | 27m.3 | With a preview on screen, generate again and cancel during **Reading prices**. Repeat in the other window. | The previous preview and its totals remain available. The window is ready for another attempt. | Shop, Treasure | | |
+
+## 28a. Swap a Monster ability
+
+| ID | Step | Expected | Where | Result | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 28a.1 | Open a Monster preview with a compendium ability and pinned gear. Swap the ability, click **Create actor**, then **Place on scene**. Inspect the token’s sheet. Use the replacement in play. | Only that ability changes. The sheet contains its real compendium action, with the same stats, gear, pins in the preview, and other picks. The swap sends zero AI requests. | Generator | | |
+| 28a.2 | Cancel the ability picker. Open it again, then disable its source before confirming. | Cancelling or choosing an unavailable source keeps the original ability and draft. | Generator | | |
+
+## 28b. Item Forge armor grades
+
+| ID | Step | Expected | Where | Result | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 28b.1 | Set armor level to 18. Generate practical armor for a salvage foreman. Repeat with a brief that explicitly asks for commercial grade. | In the standard brief, the model favors Ultimate. In the explicit brief, include “Use commercial grade” as a direct instruction. The preview keeps Commercial when the chosen base permits it. Check the actual grade and level on the preview and on the created item. | Item Forge | | |
+| 28b.2 | Compare five runs of each brief on each of two configured models. | At least 8 of 10 standard previews are Ultimate, all 10 explicit previews are Commercial, and each successful item is at or below the target. Record timing and provider calls for each run. | Item Forge | | |
+| 28b.3 | Compare “Use commercial grade” with “Use commercial grade only if the armor can fit a module.” | The direct request takes priority when it is legal. In the conditional case, the module uses the model’s legal grade decision. | Item Forge | | |
+| 28b.4 | Run the level-18 brief with “Commercial-grade armor is forbidden” and a scripted model response choosing Ultimate. | The preview keeps Ultimate. | Item Forge | | |
+
+## 28c. Restock an existing merchant
+
+| ID | Step | Expected | Where | Result | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 28c.1 | Open a Shop draft containing one new item and one already stocked by a placed merchant at a custom price. Choose **Restock merchant**, review, apply, and buy the added stock as a player. | The review shows quantities and each unit price. Added stock appears in separate rows. The same actor and token remain, and the purchase uses the reviewed custom price. | Shop / Actor sheet | | |
+| 28c.2 | Cancel the review. Reopen it and change the matching item's price in another window before applying. | Cancel writes nothing. The stale review stops before adding stock at the previous price. | Shop | | |
+| 28c.3 | Interrupt a restock after the stock appears. Click **Resume restock** in the same browser window. | The approved rows are recognized by their item IDs and the stock is added only once. | Shop | | |
+| 28c.4 | While a restock is interrupted, buy out a newly added item. Click **Resume restock**. | The window reports changed inventory. The sold-out item stays sold. | Shop / Actor sheet | | |
+| 28c.5 | Start two sessions as different GMs. With four identical items in stock, review and apply three more in each session at the same time. Include another grade of the item at a different price. | The two approvals add six units in total at the matched price. The other grade and its price stay separate. | Shop / Actor sheet | | |

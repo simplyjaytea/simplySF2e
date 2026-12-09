@@ -18,6 +18,18 @@ import { CONSOLE_HEIGHT, windowPartsConfig } from "./window-parts.mjs";
 import { progressView } from "./progress.mjs";
 import { jevKeySource } from "./jev.mjs";
 import { esc } from "./text.mjs";
+import { canRestockMerchant, planMerchantRestock, pendingRestock } from "./merchant-restock.mjs";
+
+const restocking = new Set();
+
+function canStackRestock(item, data) {
+  const source = foundry.utils.deepClone(data);
+  // SF2e compares prices when stacking. Use the existing price on the
+  // temporary comparison item so the actual merchant keeps their override.
+  source.system.price = foundry.utils.deepClone(item._source?.system?.price ?? item.system.price);
+  const candidate = new CONFIG.Item.documentClass(source);
+  return item.isStackableWith?.(candidate) === true;
+}
 
 const MAX_STOCK_QUANTITY = 999;
 
@@ -50,6 +62,7 @@ export class ShopApp extends SpfApp {
     actions: {
       generate: ShopApp.#onGenerate,
       createShop: ShopApp.#onCreateShop,
+      restockMerchant: ShopApp.#onRestockMerchant,
       discard: ShopApp.#onDiscard,
       removeStock: ShopApp.#onRemoveStock,
       editStock: ShopApp.#onEditStock,
@@ -81,6 +94,7 @@ export class ShopApp extends SpfApp {
   #removed = null;
   #stockRarity = null;
   #editing = false;
+  #restock = null;
   /** Shop level the stock was picked at (the form may change after). */
   #level = null;
   /** Picks dropped because they were not offered, were unavailable, or had no price. */
@@ -101,6 +115,7 @@ export class ShopApp extends SpfApp {
     return {
       input: this.#input,
       busy: this.#busy,
+      restockPending: Boolean(this.#restock),
       canCancel: this._canCancel,
       lastRunCost: this._formatLastRunCost(),
       error: this.#error,
@@ -157,7 +172,9 @@ export class ShopApp extends SpfApp {
       count: rows.length,
       total: shopStockValue(this.#stock).toLocaleString(),
       dropped: this.#dropped,
-      canUndoRemove: Boolean(this.#removed)
+      canUndoRemove: Boolean(this.#removed),
+      canRestock: Boolean(this.#restock) || Array.from(game.actors ?? [])
+        .some((actor) => canRestockMerchant(actor, game.user))
     };
   }
 
@@ -222,7 +239,7 @@ export class ShopApp extends SpfApp {
   }
 
   static async #onGenerate() {
-    if (this.#busy) return;
+    if (this.#busy || this.#restock) return;
     this.#readForm();
     if (!this.#input.prompt.trim()) {
       ui.notifications.warn(game.i18n.localize("SIMPLYSF2E.Shop.NoPrompt"));
@@ -331,7 +348,7 @@ export class ShopApp extends SpfApp {
   }
 
   static async #onRemoveStock(_event, target) {
-    if (this.#busy) return;
+    if (this.#busy || this.#restock) return;
     const index = this.#stock.findIndex((row) => row.key === target?.dataset?.key);
     if (index < 0) return;
     this.#readForm();
@@ -341,7 +358,7 @@ export class ShopApp extends SpfApp {
   }
 
   static async #onUndoRemove() {
-    if (this.#busy || !this.#removed) return;
+    if (this.#busy || this.#restock || !this.#removed) return;
     this.#readForm();
     const { row, index } = this.#removed;
     this.#stock.splice(index, 0, row);
@@ -351,7 +368,7 @@ export class ShopApp extends SpfApp {
 
   static async #onEditStock(_event, target) {
     const row = this.#stock.find((item) => item.key === target?.dataset?.key);
-    if (this.#busy || this.#editing || !row) return;
+    if (this.#busy || this.#editing || this.#restock || !row) return;
     this.#editing = true;
     const concept = this.#concept;
     const unchanged = () => !this.#busy && this.#concept === concept && this.#stock.includes(row);
@@ -422,7 +439,7 @@ export class ShopApp extends SpfApp {
   }
 
   static async #onCreateShop() {
-    if (this.#busy || !this.#concept || !this.#stock.length) return;
+    if (this.#busy || this.#restock || !this.#concept || !this.#stock.length) return;
     this.#readForm();
     this.#busy = true;
     this.#error = null;
@@ -473,6 +490,84 @@ export class ShopApp extends SpfApp {
     }
   }
 
+  async #reviewRestock() {
+    const localize = (key) => game.i18n.localize(`SIMPLYSF2E.Shop.${key}`);
+    const merchants = Array.from(game.actors)
+      .filter((actor) => canRestockMerchant(actor, game.user))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    if (!merchants.length) return null;
+    const options = merchants.map((actor, index) => {
+      const label = actor.folder?.name ? `${actor.name} · ${actor.folder.name}` : actor.name;
+      return `<option value="${index}">${esc(label)}</option>`;
+    }).join("");
+    const actor = await foundry.applications.api.DialogV2.prompt({
+      window: { title: localize("Restock") },
+      modal: true,
+      content: `<div class="form-group"><label for="spf-restock-merchant">${esc(localize("RestockMerchant"))}</label>
+        <select id="spf-restock-merchant" name="merchant">${options}</select></div>`,
+      ok: {
+        label: "SIMPLYSF2E.Shop.ReviewRestock",
+        callback: (_event, button) => merchants[Number(button.form.elements.merchant.value)]
+      },
+      rejectClose: false
+    });
+    if (!actor || !this.rendered || !canRestockMerchant(actor, game.user)) return null;
+
+    const plan = planMerchantRestock(actor, this.#stock, {
+      canStack: canStackRestock, makeId: () => foundry.utils.randomID()
+    });
+    const lines = plan.map(({ data, matchId }) => game.i18n.format(
+      matchId ? "SIMPLYSF2E.Shop.RestockExistingPrice" : "SIMPLYSF2E.Shop.RestockAddition",
+      { name: data.name, quantity: data.system.quantity, price: gpToCredits(unitPriceGp(data)).toLocaleString() }
+    ));
+    const content = `<p>${esc(game.i18n.format("SIMPLYSF2E.Shop.RestockReview", { name: actor.name }))}</p>
+      <ul style="max-height:45vh;overflow:auto">${lines.map((line) => `<li>${esc(line)}</li>`).join("")}</ul>`;
+    const confirmed = await foundry.applications.api.DialogV2.confirm({
+      window: { title: localize("ReviewRestock") }, modal: true, content,
+      yes: { label: "SIMPLYSF2E.Shop.ApplyRestock" }, rejectClose: false
+    });
+    return confirmed && this.rendered ? { actorId: actor.id, plan, attempted: new Set() } : null;
+  }
+
+  static async #onRestockMerchant() {
+    if (this.#busy || this.#editing || !game.user?.isGM || !this.#stock.length) return;
+    this.#readForm();
+    this.#busy = true;
+    this.#error = null;
+    let actorId = null;
+    try {
+      const intent = this.#restock ?? await this.#reviewRestock();
+      if (!intent) return;
+      const actor = game.actors.get(intent.actorId);
+      const localize = (key) => game.i18n.localize(`SIMPLYSF2E.Shop.${key}`);
+      const stale = () => new Error(localize("RestockChanged"));
+      if (!canRestockMerchant(actor, game.user)) throw stale();
+      if (restocking.has(intent.actorId)) throw new Error(localize("RestockBusy"));
+      actorId = intent.actorId;
+      restocking.add(actorId);
+      const remaining = () => pendingRestock(actor, intent.plan, { canStack: canStackRestock, attempted: intent.attempted });
+      const creates = remaining();
+      if (!creates) throw stale();
+      this.#restock = intent;
+      if (creates.length) {
+        for (const { _id } of creates) intent.attempted.add(_id);
+        await actor.createEmbeddedDocuments("Item", creates, { keepId: true });
+        if (!canRestockMerchant(game.actors.get(actorId), game.user)) throw stale();
+      }
+      if (remaining()?.length !== 0) throw stale();
+      this.#clearPreview();
+      ui.notifications.info("SIMPLYSF2E.Shop.Restocked", { localize: true, format: { name: actor.name }, escape: true });
+    } catch (err) {
+      console.warn(`${MODULE_ID} | merchant restock failed`, err);
+      const key = this.#restock ? "RestockInterrupted" : "RestockStopped";
+      this.#error = game.i18n.format(`SIMPLYSF2E.Shop.${key}`, { detail: String(err?.message ?? err ?? "") });
+    } finally {
+      if (actorId) restocking.delete(actorId);
+      this.#busy = false;
+      if (this.rendered) await this.render();
+    }
+  }
+
   static async #onCopyBugReport() {
     this.#readForm();
     return this._copyBugReport("Shop", { ...this.#input });
@@ -480,7 +575,8 @@ export class ShopApp extends SpfApp {
 
   static async #onDiscard() {
     if (this.#busy) return;
-    if (!await this._confirm("SIMPLYSF2E.Generator.DiscardTitle", "SIMPLYSF2E.Generator.DiscardConfirm")) return;
+    const confirmation = this.#restock ? "SIMPLYSF2E.Shop.DiscardRestock" : "SIMPLYSF2E.Generator.DiscardConfirm";
+    if (!await this._confirm("SIMPLYSF2E.Generator.DiscardTitle", confirmation)) return;
     if (this.#busy) return;
     this.#readForm();
     this.#clearPreview();
@@ -494,6 +590,7 @@ export class ShopApp extends SpfApp {
     this.#stock = [];
     this.#removed = null;
     this.#stockRarity = null;
+    this.#restock = null;
     this.#level = null;
     this.#dropped = 0;
   }
