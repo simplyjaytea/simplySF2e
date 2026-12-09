@@ -1189,3 +1189,10 @@ The AI requests are shorter and the replies are asked for as one-line JSON. Offl
 | 27m.1 | In a test world, generate a shop using a test compendium with an indexed price that is missing from the returned document. | The unpriced item is skipped and counted in the draft. Every displayed stock item has a positive credit price. | Shop | | |
 | 27m.2 | Generate a hoard with a scripted reply that repeats an offered item whose document is unavailable. | The unavailable item is counted once. The remaining items plus the Credstick match the hoard budget. | Treasure | | |
 | 27m.3 | With a preview on screen, generate again and cancel during **Reading prices**. Repeat in the other window. | The previous preview and its totals remain available. The window is ready for another attempt. | Shop, Treasure | | |
+
+## 28a. Swap a Monster ability
+
+| ID | Step | Expected | Where | Result | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 28a.1 | Open a Monster preview with a compendium ability and pinned gear. Swap the ability, click **Create actor**, then **Place on scene**. Inspect the token’s sheet. Use the replacement in play. | Only that ability changes. The sheet contains its real compendium action, with the same stats, gear, pins in the preview, and other picks. The swap sends zero AI requests. | Generator | | |
+| 28a.2 | Cancel the ability picker. Open it again, then disable its source before confirming. | Cancelling or choosing an unavailable source keeps the original ability and draft. | Generator | | |

@@ -12,7 +12,7 @@ import {
 } from "./ai.mjs";
 import { generateCreature, generateEncounter, refineSpells, refineEquipment, refineLoot } from "./creature-pipeline.mjs";
 import {
-  getSpellCandidates, getScrollSpellCandidates, getEquipmentCandidates, getLootCandidates, getDocument, getIndexEntry,
+  getSpellCandidates, getScrollSpellCandidates, getEquipmentCandidates, getLootCandidates, getDocument, getIndexEntry, getCandidateDocument, getPacksFor,
   getAncestryCandidates, getBackgroundCandidates, getClassCandidates, getHeritageCandidates, getFeatCandidates, getAbilityCandidates, sourceReadiness, describeMissingSources
 } from "./compendium.mjs";
 import {
@@ -113,6 +113,7 @@ export class GeneratorApp extends SpfApp {
       rerollEquipment: GeneratorApp.#onRerollEquipment,
       toggleGearPin: GeneratorApp.#onToggleGearPin,
       swapGear: GeneratorApp.#onSwapGear,
+      swapAbility: GeneratorApp.#onSwapAbility,
       rerollPick: GeneratorApp.#onRerollPick,
       authorizeApiKey: GeneratorApp.#onAuthorizeApiKey,
       configureProvider: GeneratorApp.#onConfigureProvider,
@@ -485,7 +486,9 @@ export class GeneratorApp extends SpfApp {
 
 
   #buildPreviewContext() {
-    return buildCreaturePreviewContext(this.#concept, this.#resolved, this.#gearPins);
+    return buildCreaturePreviewContext(this.#concept, this.#resolved, this.#gearPins, {
+      canSwapAbility: this.#manifest?.mode === "monster"
+    });
   }
 
 
@@ -2246,6 +2249,72 @@ export class GeneratorApp extends SpfApp {
    * already rerolled away from. The AI only chooses an ID from that list; an
    * empty list or an unlisted reply leaves the preview unchanged.
    */
+  static async #onSwapAbility(_event, target) {
+    if (this.#busy || this.#createPending || this.#manifest?.mode !== "monster") return;
+    const concept = this.#concept;
+    const resolved = this.#resolved;
+    const index = Number(target?.dataset?.index);
+    const current = rerollTarget(concept, "ability", index);
+    if (!current || !resolved?.abilities.some((row, i) => (row.slot ?? i) === index && row.entry)) return;
+    const localize = (suffix) => game.i18n.localize(`SIMPLYSF2E.Generator.${suffix}`);
+    this.#beginBusy();
+    const epoch = this.#previewEpoch;
+    const currentPreview = () => this.rendered && this.#previewEpoch === epoch
+      && this.#concept === concept && this.#resolved === resolved;
+    try {
+      const catalog = await getAbilityCandidates([], { limit: Infinity, includeFillable: false });
+      if (!currentPreview()) return;
+      const pool = rerollPool(catalog, { concept, kind: "ability", index });
+      if (!pool.length) {
+        ui.notifications.warn("SIMPLYSF2E.Generator.RerollPickNone", {
+          localize: true, format: { name: current.name }, escape: true
+        });
+        return;
+      }
+      const options = pool.map(({ name, ref }, i) => {
+        const pack = game.packs.get(ref.packId)?.metadata?.label ?? ref.packId;
+        return `<option value="${i}">${esc(`${name} · ${pack}`)}</option>`;
+      }).join("");
+      const candidate = await foundry.applications.api.DialogV2.prompt({
+        window: { title: localize("SwapAbility") },
+        modal: true,
+        position: { width: 510 },
+        content: `<div class="form-group"><label for="spf-ability-choice">${esc(localize("ReplacementAbility"))}</label>
+          <select id="spf-ability-choice" name="abilityChoice">${options}</select></div>`,
+        ok: {
+          label: "SIMPLYSF2E.Generator.SwapAbility",
+          callback: (_event, button) => pool[Number(button.form.elements.abilityChoice.value)]
+        },
+        rejectClose: false
+      });
+      if (!candidate || !currentPreview()) return;
+      const doc = await getCandidateDocument(candidate, getPacksFor("abilities"));
+      const [available] = doc?.type === "action"
+        ? rerollPool([{ ...candidate, name: doc.name }], { concept, kind: "ability", index })
+        : [];
+      const next = available
+        ? await rerollAbilityInto(concept, resolved, { index, candidate: available, exactContent: true })
+        : null;
+      if (!currentPreview()) return;
+      if (!next) {
+        ui.notifications.warn(localize("SwapAbilityUnavailable"));
+        return;
+      }
+      const manifest = completionManifest({ mode: "monster", concept: next.concept, resolved: next.resolved });
+      assertComplete(manifest);
+      this.#concept = next.concept;
+      this.#resolved = next.resolved;
+      this.#manifest = manifest;
+      this.#flashPick = `[data-action="swapAbility"][data-index="${index}"]`;
+    } catch (err) {
+      console.warn(`${MODULE_ID} | ability swap failed`, err);
+      if (currentPreview()) ui.notifications.warn(localize("SwapAbilityUnavailable"));
+    } finally {
+      this.#endBusy();
+      if (this.rendered) await this.render({ parts: ["result"] });
+    }
+  }
+
   static async #onRerollPick(_event, target) {
     const kind = target?.dataset?.kind;
     const index = Number(target?.dataset?.index);

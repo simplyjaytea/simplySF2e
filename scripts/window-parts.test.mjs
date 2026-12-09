@@ -275,6 +275,7 @@ const expectParts = (app, signature, parts) => {
 expectParts("generator", "async #refitMemberLoot(encounter, member, delta) {", ["result"]);
 expectParts("generator", "async #setMemberAdjustment(select) {", ["result"]);
 expectParts("generator", "static async #onForgetRecent(event, target) {", ["result"]);
+expectParts("generator", "static async #onSwapAbility(_event, target) {", ["result"]);
 expectParts("generator", "static async #onUseParty() {", ["brief"]);
 expectParts("generator", "#stepReskinLevel(delta) {", ["brief", "result"]);
 expectParts("generator", "static async #onDismissCharacterReview() {", ["brief", "result"]);
@@ -296,7 +297,7 @@ assert.match(fnBody(source, "async _setStep(key) {"), /await this\.render\(this\
 {
   const generator = sources.generator;
   const starts = [...generator.matchAll(/^    this\.#beginBusy\(\);\n/gm)];
-  assert.equal(starts.length, 11, "eleven Generator runs take the busy flag");
+  assert.equal(starts.length, 12, "twelve Generator operations take the busy flag");
   for (const start of starts) {
     const line = generator.slice(0, start.index).split("\n").length;
     const tryAt = generator.indexOf("\n    try {\n", start.index);
@@ -354,7 +355,7 @@ assert.match(fnBody(source, "async _setStep(key) {"), /await this\.render\(this\
   assert.match(sources.generator, /this\.#manifest = manifest;\s*this\.#flashPick = '\[data-section="loot"\]';\s*\} catch/);
   assert.match(sources.generator, /this\.#manifest = manifest;\s*this\.#flashPick = `\[data-action="rerollPick"\]\[data-kind="\$\{kind\}"\]\[data-index="\$\{index\}"\]`;\s*\} catch/);
   assert.match(sources.generator, /this\.#manifest = manifest;\s*this\.#flashPick = `\[data-section="\$\{category\}"\]`;/);
-  assert.equal(sources.generator.match(/this\.#flashPick = [^n]/g).length, 3, "only successful replacements start a flash");
+  assert.equal(sources.generator.match(/this\.#flashPick = [^n]/g).length, 4, "only successful replacements start a flash");
   assert.match(sources.generator, /if \(partId === "result"\) \{\s*this\.#playFlash\(element\);/);
   assert.match(sources.generator, /#playFlash\(element\) \{\s*if \(this\.#busy \|\| !this\.#flashPick\) return;\s*const selector = this\.#flashPick;\s*this\.#flashPick = null;/);
 
