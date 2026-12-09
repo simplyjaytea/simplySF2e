@@ -551,6 +551,11 @@
           "Title": "Swap one Monster ability",
           "B1": "Pick a different compendium ability in a Monster preview.",
           "B2": "The swap keeps the rest of the draft and uses no AI request."
+        },
+        "ArmorGradeGuidance": {
+          "Title": "Armor grades follow the brief",
+          "B1": "Armor requests show the AI the published levels of the available grades.",
+          "B2": "Clear requests such as “use commercial grade” keep that legal grade."
         }
       }
     },

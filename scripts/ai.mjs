@@ -16,6 +16,7 @@ import { resolveJevConfig } from "./jev.mjs";
 import { jevPickEquipment, jevPickLoot, jevPickCreatureFeats, jevPickCreatureAbilities, jevPickFeats, jevPickCharacterChoices, jevPickSpells, mergeChatJev } from "./jev-picks.mjs";
 import { ABILITY_DAMAGE_TYPES } from "./ability-fill.mjs";
 import { AREA_BLAST_DAMAGE_TYPES } from "./ability-templates.mjs";
+import { EQUIPMENT_GRADES, GRADE_LEVELS, getGradeTiers } from "./runes.mjs";
 
 // One source of truth for ability damage types: the validators' lists build the prompt text.
 // Glossary fills use ABILITY_DAMAGE_TYPES; area blasts use AREA_BLAST_DAMAGE_TYPES.
@@ -329,7 +330,7 @@ async function requestJSON(args) {
         }
         throw err;
       }
-      const structureProblem = taskResponseProblem(args.task, data);
+      const structureProblem = taskResponseProblem(args.task, data, { allowForgeBaseId: args.allowForgeBaseId });
       if (structureProblem) {
         throw new AIRequestError(
           game.i18n.format("SIMPLYSF2E.Errors.BadStructure", { detail: structureProblem }),
@@ -1400,6 +1401,31 @@ Design guidance:
   return { concept: data, usage };
 }
 
+const GRADE_WORD = EQUIPMENT_GRADES.join("|");
+const ARMOR_GRADE_REQUEST = new RegExp(
+  `^(?:please\\s+)?(?:(?:use|choose|pick|make it)\\s+(?:the\\s+)?(${GRADE_WORD})[- ]grade|`
+    + `(?:armor\\s+)?grade\\s*[:=]\\s*(${GRADE_WORD}))\\b`,
+  "i"
+);
+const GRADE_CONDITION = /\b(?:if|unless|provided|depending on)\b/i;
+const GRADE_NEGATION = /\b(?:forbidden|prohibited|disallowed|excluded|banned|not allowed)\b/i;
+
+function requestedArmorGrade(prompt, offered) {
+  const grades = new Set();
+  const clauses = String(prompt).split(/[.!?;,\n]+/).map((clause) => clause.trim());
+  for (const [index, clause] of clauses.entries()) {
+    const match = clause.match(ARMOR_GRADE_REQUEST);
+    if (!match) continue;
+    // Keep conditional and alternative instructions with the model.
+    if (GRADE_CONDITION.test(clause) || GRADE_NEGATION.test(clause) || /\b(?:or|instead of|rather than)\b/i.test(clause)
+      || /^(?:or|otherwise|(?:only )?if|unless|provided|depending on)\b/i.test(clauses[index + 1] ?? "")
+      || /^(?:if|unless|provided|depending on)\b/i.test(clauses[index - 1] ?? "")) return null;
+    grades.add((match[1] ?? match[2]).toLowerCase());
+  }
+  const [grade] = grades;
+  return grades.size === 1 && offered.includes(grade) ? grade : null;
+}
+
 /**
  * Ask the configured model for a runed magic weapon/armor concept (item
  * forge Phase 3). Every choice — base item, potency, secondary rune tier,
@@ -1419,11 +1445,34 @@ export async function generateRunedItemConcept({
   prompt, level, rarity, kind, baseCandidates, runeCandidates = [],
   potencyTiers = [], secondaryTiers = [], grades = [], onProgress, signal
 }) {
-  const availableGrades = grades.length ? grades : ["commercial", "tactical", "advanced", "superior", "elite", "ultimate", "paragon"];
-  const baseList = groupedForgeCatalog(baseCandidates, (candidate) => {
-    const category = kind === "armor" && candidate.category ? ` ${candidate.category} armor` : "";
+  const armor = kind === "armor";
+  const legalGrades = getGradeTiers(kind, level).grades;
+  const offeredArmorGrades = grades.length ? legalGrades.filter((grade) => grades.includes(grade)) : legalGrades;
+  const availableGrades = armor
+    ? (offeredArmorGrades.length ? offeredArmorGrades : legalGrades)
+    : (grades.length ? grades : Object.keys(GRADE_LEVELS.weapon));
+  const requestedGrade = armor ? requestedArmorGrade(prompt, availableGrades) : null;
+  const armorGradeGuide = armor ? [
+    `Legal armor grades (level): ${availableGrades.map((grade) => `${grade} (L${GRADE_LEVELS.armor[grade]})`).join(", ")}.`,
+    `Use "${availableGrades.at(-1)}" for this level-${level} brief unless the GM explicitly requests another legal grade. A specific legal grade in the brief takes priority. Choose a base that can take that grade. A base named with an existing non-commercial grade keeps its published grade.`
+  ].join("\n") + "\n" : "";
+  const baseGroup = (candidate) => {
+    const category = armor && candidate.category ? ` ${candidate.category} armor` : "";
     return `L${candidate.level}${category}`;
-  }, (candidate) => candidate.name);
+  };
+  const encoder = createCandidateEncoder("B");
+  let bases = baseCandidates;
+  if (armor) {
+    // The grouped catalog must display the IDs in the same order they were issued.
+    const groups = new Set(baseCandidates.map(baseGroup));
+    const ordered = [...groups].flatMap((group) => baseCandidates.filter((base) => baseGroup(base) === group));
+    bases = encoder.encode(ordered.map((base, index) => ({ ...base, id: index + 1 })));
+  }
+  const baseList = groupedForgeCatalog(bases, baseGroup, (candidate) =>
+    armor ? `${candidate.id} ${candidate.name}` : candidate.name);
+  const baseField = armor
+    ? '"baseItemId": string, // copy one exact B-number from the base armor list; omit the name'
+    : '"baseItemName": string, // EXACTLY one name from the base weapon list below, copied exactly';
   const runeList = groupedForgeCatalog(runeCandidates, (candidate) => `L${candidate.level}`,
     (candidate) => candidate.name) || "(none available at this level)";
 
@@ -1433,7 +1482,7 @@ Respond with a SINGLE JSON object only. No markdown fences, no commentary.
 
 JSON schema:
 {
-  "baseItemName": string, // EXACTLY one name from the base ${kind} list below, copied exactly
+  ${baseField}
   "grade": string, // EXACTLY one enum from available grades: ${availableGrades.join(", ")}
   "upgrades": string[], // names copied EXACTLY from the upgrades list below (up to 4 upgrades)
   "description": string // 2-4 sentences of evocative flavor: appearance, history, feel. Plain text.
@@ -1445,7 +1494,7 @@ ${baseList}
 Upgrades / modules by item level:
 ${runeList}
 
-Design guidance:
+${armorGradeGuide}Design guidance:
 - Never emit numeric fields, dice formulas, or code. Copy names and choose the offered grade enums; the module supplies all values.
 - Pick a base ${kind}, an appropriate grade, and compatible upgrades that tell a clear story for the GM's concept.`;
   const user = [
@@ -1456,9 +1505,20 @@ Design guidance:
   ].join("\n");
 
   const { data, usage } = await requestJSON({
-    task: AI_TASK.RUNED_ITEM_CONCEPT, system, user, onProgress, signal
+    task: AI_TASK.RUNED_ITEM_CONCEPT, system, user, onProgress, signal, allowForgeBaseId: armor
   });
-  return { concept: data, usage };
+  if (!armor) return { concept: data, usage };
+  const { baseItemId, baseItemName, ...details } = data;
+  const pick = (typeof baseItemId === "string" && baseItemId.trim()) || baseItemName;
+  // Some models return a catalog name with a B-number prefix. The full
+  // offered name is unambiguous even when the model miscopied its number.
+  const [id, ...echoed] = pick.trim().split(/\s+/);
+  const base = /^B\d+$/i.test(id) && echoed.length
+    ? bases.find((candidate) => candidate.name.toLowerCase() === echoed.join(" ").toLowerCase())
+    : encoder.decode(pick);
+  const concept = { ...details, baseItemName: base?.name ?? pick };
+  if (requestedGrade) concept.grade = requestedGrade;
+  return { concept, usage };
 }
 
 /**

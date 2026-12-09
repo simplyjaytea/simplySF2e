@@ -17,6 +17,14 @@ export const RELEASE_NOTES = [
     ]
   },
   {
+    id: "2026-12-09-armor-grade-guidance",
+    title: "SIMPLYSF2E.WhatsNew.Note.ArmorGradeGuidance.Title",
+    bullets: [
+      "SIMPLYSF2E.WhatsNew.Note.ArmorGradeGuidance.B1",
+      "SIMPLYSF2E.WhatsNew.Note.ArmorGradeGuidance.B2"
+    ]
+  },
+  {
     id: "2026-12-08-forge-pricing",
     title: "SIMPLYSF2E.WhatsNew.Note.ForgePricing.Title",
     bullets: [

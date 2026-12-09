@@ -1196,3 +1196,12 @@ The AI requests are shorter and the replies are asked for as one-line JSON. Offl
 | --- | --- | --- | --- | --- | --- |
 | 28a.1 | Open a Monster preview with a compendium ability and pinned gear. Swap the ability, click **Create actor**, then **Place on scene**. Inspect the token’s sheet. Use the replacement in play. | Only that ability changes. The sheet contains its real compendium action, with the same stats, gear, pins in the preview, and other picks. The swap sends zero AI requests. | Generator | | |
 | 28a.2 | Cancel the ability picker. Open it again, then disable its source before confirming. | Cancelling or choosing an unavailable source keeps the original ability and draft. | Generator | | |
+
+## 28b. Item Forge armor grades
+
+| ID | Step | Expected | Where | Result | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 28b.1 | Set armor level to 18. Generate practical armor for a salvage foreman. Repeat with a brief that explicitly asks for commercial grade. | In the standard brief, the model favors Ultimate. In the explicit brief, include “Use commercial grade” as a direct instruction. The preview keeps Commercial when the chosen base permits it. Check the actual grade and level on the preview and on the created item. | Item Forge | | |
+| 28b.2 | Compare five runs of each brief on each of two configured models. | At least 8 of 10 standard previews are Ultimate, all 10 explicit previews are Commercial, and each successful item is at or below the target. Record timing and provider calls for each run. | Item Forge | | |
+| 28b.3 | Compare “Use commercial grade” with “Use commercial grade only if the armor can fit a module.” | The direct request takes priority when it is legal. In the conditional case, the module uses the model’s legal grade decision. | Item Forge | | |
+| 28b.4 | Run the level-18 brief with “Commercial-grade armor is forbidden” and a scripted model response choosing Ultimate. | The preview keeps Ultimate. | Item Forge | | |
