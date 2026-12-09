@@ -2,6 +2,22 @@
 
 Appended by the coordinator when a batch lands on `next`; copied into the PR body and cleared after the merge to `main` (PLAYBOOK §6 step 6).
 
+## December 9 beta candidate
+
+GitHub `next` at `e4840f0` includes PRs #93–#95 since `main` at `7603d1d`. The release owner should copy the applicable QA IDs into the promotion PR. The [playbook](../PLAYBOOK.md#1-where-we-are-rewrite-each-session) records the fixes and offline evidence.
+
+**Live pass pending.** Install the candidate in a licensed SF2e test world and record its revision, Foundry and SF2e versions, provider/model and tester in the [live log](live-log.md). The last inspected world, `sf-test`, had version 0.1.24 and read-only access.
+
+| Workflow | Checks to run in Foundry |
+| --- | --- |
+| Monster, 28a.1–28a.2 | Swap an ability and use it from the placed token’s sheet. Check pins and other picks. Cancel a swap, then try it with the source disabled. |
+| Armor, 28b.1–28b.4 | Compare the preview and created item. Test default Ultimate at level 18, a direct Commercial request, a conditional request and a prohibition. Record calls and timing for both models. |
+| Merchant, 28c.1–28c.5 | Apply two concurrent GM restocks and buy from the existing token as a player. Check total quantity and prices across grades, stale price review, interrupted writes and sold stock on resume. |
+| Item Forge and AI requests, 12l.5–12l.6 and 23t.11–23t.12 | Check per-item pack pricing and the Caramel Cannon price on its sheet. Generate a creature with spellcasting off and verify Forge selections with the configured provider. |
+| Earlier integrated features, 24a–24g and 27m | Exercise saved drafts, pins, encounter edits and placement, run comparisons, Shop/Treasure edits, price loading and cancellation. |
+
+Full steps and expected results are in the [GM checklist](qa-checklist.md#28a-swap-a-monster-ability).
+
 | Batch | QA ids | What is new id |
 | --- | --- | --- |
 | BATCH-1 (2026-11-08) | 5.12 | 2026-11-08-reskin-trample |
@@ -31,6 +47,9 @@ Appended by the coordinator when a batch lands on `next`; copied into the PR bod
 | UI revamp slice 6 (2026-11-14) | 22.1-22.15 (all listening checks) | 2026-11-14-interface-sounds |
 | Rollable abilities and Recall Knowledge (2026-11-14) | 26.1-26.12 | 2026-11-14-targeted-actions |
 | UI pop round (2026-11-14) | 23.1-23.18 (all live looks); 14e.1 reworded | 2026-11-14-pop |
+| Generator prep and encounters (#94) | 24a.1–24a.2, 24b.1–24b.2, 24c.1–24c.2, 24d.1–24d.3, 24g.1–24g.3 | 2026-12-08-monster-prep-drafts, 2026-12-08-encounter-rebalancing, 2026-12-08-ai-run-comparison, 2026-12-08-create-and-place |
+| Shop and Treasure edits (#94) | 24e.1–24e.3, 24f.1–24f.3 | 2026-12-08-shop-stock-editing |
+| Item Forge pricing and shorter AI requests (#94) | 12l.5–12l.6, 23t.11–23t.12 | 2026-12-08-forge-pricing, 2026-12-08-ai-requests |
 | Marketplace generation fixes (2026-12-08) | 27m.1-27m.3 | 2026-12-08-marketplace-fixes |
 | Monster ability swap (2026-12-09) | 28a.1-28a.2 | 2026-12-09-monster-ability-swap |
 | Armor grade guidance (2026-12-09) | 28b.1-28b.4 | 2026-12-09-armor-grade-guidance |
