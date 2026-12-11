@@ -29,7 +29,7 @@ const context = vm.createContext({
   console: { warn() {}, error() {}, log() {}, debug() {} },
   game: { i18n: { localize: (key) => key }, world: { id: "world" }, user: { id: "gm-a", isGM: true } },
   localStorage: { getItem: (key) => draftStore.get(key) ?? null, setItem: (key, data) => draftStore.set(key, data) },
-  ui: { notifications: { warn() {} } },
+  ui: { notifications: { warn() {}, info() {} } },
   foundry: { utils: { randomID: () => "saved" }, applications: { api: { DialogV2: {
     prompt: async ({ ok }) => chooseSwap ? ok.callback(null, { form: { elements: { gearChoice: { value: "0" }, draftName: { value: "Night watch" } } } }) : null
   } } } }

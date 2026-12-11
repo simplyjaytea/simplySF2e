@@ -187,6 +187,8 @@ In a Monster preview, choose **Swap ability** next to a compendium ability to se
 
 Choose **Save draft** on a Monster preview. Open it later from **Saved Monster drafts** with its exact picks, gear pins, and treasure quantities. Up to 20 drafts are stored for this Foundry world and GM in the same browser. A draft whose accepted compendium picks are no longer available stays saved and leaves the current preview intact.
 
+In **Encounter**, choose **Save draft** after reviewing the roster. Give it a name, such as “Dock Patrol.” Up to 20 encounters are saved separately for this world, GM and browser. After reloading, open **Saved encounters**, choose the roster, then **Create all** and **Place on scene**. Reopening checks each creature’s compendium picks and restores counts, Weak or Elite adjustments, XP and fitted treasure without contacting the AI. If a member cannot be restored, its name appears and the saved encounter stays available.
+
 ### Encounter
 
 Set **Party level**, **Party size** and **Threat**, and optionally fill **Describe the encounter theme (optional)**. The AI designs a theme and a set of roles, and SimplySF2e then builds each member through the full creature pipeline. That means one AI round per creature, so encounters cost more tokens than a single monster. Up to three creatures are built at the same time, which cuts the wait for bigger encounters. A local provider (Ollama, LM Studio, or another address on your home network) still builds them one at a time, because most local servers answer one request at a time. If one creature fails, the others stop and nothing is kept.

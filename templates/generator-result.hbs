@@ -31,6 +31,22 @@
   </details>
   {{/if}}
 
+  {{#if encounterDrafts}}
+  <details class="spf-disclosure spf-card" data-fold="encounter-prep-drafts">
+    <summary><span class="spf-disclosure-label"><i class="fa-solid fa-bookmark" aria-hidden="true"></i> {{localize "SIMPLYSF2E.PrepDrafts.EncounterHeading"}}</span></summary>
+    <ul class="spf-recent-list">
+      {{#each encounterDrafts}}
+      <li class="spf-recent-row spf-recent-encounter">
+        <i class="spf-recent-icon fa-solid fa-bookmark" aria-hidden="true"></i>
+        <span class="spf-recent-text"><strong class="spf-recent-name" data-tooltip-text="{{this.name}}">{{this.name}}</strong></span>
+        <button type="button" class="spf-recent-open" data-action="openEncounterDraft" data-draft-kind="encounter" data-draft-id="{{this.id}}" aria-label="{{localize 'SIMPLYSF2E.Recent.OpenAria' name=this.name}}" {{#if @root.busy}}disabled{{/if}}><i aria-hidden="true" class="fa-solid fa-folder-open"></i> {{localize "SIMPLYSF2E.Recent.Open"}}</button>
+        <button type="button" class="spf-icon-btn" data-action="deleteEncounterDraft" data-draft-kind="encounter" data-draft-id="{{this.id}}" aria-label="{{localize 'SIMPLYSF2E.PrepDrafts.DeleteAria' name=this.name}}" {{#if @root.busy}}disabled{{/if}}><i aria-hidden="true" class="fa-solid fa-xmark"></i></button>
+      </li>
+      {{/each}}
+    </ul>
+  </details>
+  {{/if}}
+
   {{#if recent}}
   <section class="spf-recent spf-card" aria-labelledby="spf-recent-heading">
     <h3 id="spf-recent-heading" data-tooltip="{{localize 'SIMPLYSF2E.Recent.Hint'}}"><i aria-hidden="true" class="fa-solid fa-clock-rotate-left"></i> {{localize "SIMPLYSF2E.Recent.Heading"}}</h3>
@@ -154,7 +170,15 @@
   {{/if}}
 
   {{#if showEmptyState}}
-    <p class="spf-empty">{{#if reskinMode}}{{#if reskinSource}}{{localize "SIMPLYSF2E.Generator.EmptyHintReskinReady"}}{{else}}{{localize "SIMPLYSF2E.Generator.EmptyHintReskin"}}{{/if}}{{else}}{{localize "SIMPLYSF2E.Generator.EmptyHint"}}{{/if}}</p>
+    <p class="spf-empty">
+      {{#if reskinMode}}
+        {{#if reskinSource}}{{localize "SIMPLYSF2E.Generator.EmptyHintReskinReady"}}{{else}}{{localize "SIMPLYSF2E.Generator.EmptyHintReskin"}}{{/if}}
+      {{else if encounterMode}}
+        {{#if encounterDrafts}}{{localize "SIMPLYSF2E.Generator.EmptyHintSavedEncounter"}}{{else}}{{localize "SIMPLYSF2E.Generator.EmptyHintEncounter"}}{{/if}}
+      {{else}}
+        {{localize "SIMPLYSF2E.Generator.EmptyHint"}}
+      {{/if}}
+    </p>
   {{/if}}
 
   {{#if preview}}
@@ -431,6 +455,11 @@
       <button type="button" class="spf-primary" data-action="createActor" {{#if busy}}disabled{{else if encounterPreview.allSkipped}}disabled{{/if}}>
         <i aria-hidden="true" class="fa-solid fa-users"></i> {{localize "SIMPLYSF2E.Generator.CreateAll"}}
       </button>
+      {{#if canSaveEncounterDraft}}
+      <button type="button" class="spf-secondary" data-action="saveEncounterDraft" {{#if busy}}disabled{{/if}}>
+        <i aria-hidden="true" class="fa-solid fa-bookmark"></i> {{localize "SIMPLYSF2E.PrepDrafts.Save"}}
+      </button>
+      {{/if}}
       <button type="button" class="spf-danger" data-action="discard" {{#if busy}}disabled{{/if}}>
         <i aria-hidden="true" class="fa-solid fa-trash"></i> {{localize "SIMPLYSF2E.Generator.Discard"}}
       </button>

@@ -10,8 +10,8 @@ function inside(rect, bounds) {
 }
 
 /** Start with the GM's confirmed token. Fit the rest into nearby free grid positions. */
-export function encounterTokenPositions(anchor, tokens, { bounds, step }) {
-  const occupied = [{ x: anchor.x, y: anchor.y, ...anchor.getSize() }];
+export function encounterTokenPositions(anchor, tokens, { bounds, step, obstacles = [] }) {
+  const occupied = [{ x: anchor.x, y: anchor.y, ...anchor.getSize() }, ...obstacles];
   if (!inside(occupied[0], bounds) || !Number.isFinite(step) || step <= 0) return null;
   const positions = [{ x: anchor.x, y: anchor.y }];
   for (const token of tokens) {
@@ -44,7 +44,13 @@ export async function placeCreatedActors({ canvas, actors, isCurrent }) {
   if (!ready()) return [];
   const [anchor] = await layer.placeTokens([tokens[0].toObject()], { create: false });
   if (!anchor || !ready()) return [];
+  // The confirmed anchor belongs to the GM. Only the automatic placements
+  // must avoid the footprints already on this floor, including hidden tokens.
+  const obstacles = Array.from(scene.tokens ?? [])
+    .filter((token) => token.locatedInLevel(level))
+    .map((token) => ({ x: token.x, y: token.y, ...token.getSize() }));
   const positions = encounterTokenPositions(anchor, tokens.slice(1), {
+    obstacles,
     bounds: canvas.dimensions.sceneRect,
     step: canvas.dimensions.size
   });

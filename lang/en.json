@@ -265,6 +265,12 @@
           "B1": "Set each encounter member to Normal, Elite, or Weak in the preview.",
           "B2": "Counts and adjustments update the XP and threat without another AI call."
         },
+        "EncounterDrafts": {
+          "Title": "Save encounters for game night",
+          "B1": "Save a named roster with its counts, adjustments and reviewed picks in this browser.",
+          "B2": "Reopen it from Saved encounters with the AI offline.",
+          "B3": "Automatic token placement skips squares occupied by tokens on the same floor."
+        },
         "MonsterPrepDrafts": {
           "Title": "Keep gear and save Monster drafts",
           "B1": "Name a Monster preview and reopen it after a reload.",
@@ -644,6 +650,8 @@
       "RerollPickInvalid": "The AI did not pick a listed option for {name}. The preview is unchanged. Try the reroll again.",
       "RerollPickBlocked": "{name} cannot be used for this creature (the console says why). The preview is unchanged.",
       "Discard": "Discard",
+      "EmptyHintEncounter": "Choose Preview first to review the roster or Create encounter to create all its actors.",
+      "EmptyHintSavedEncounter": "Open a saved encounter to use it without AI, or choose Preview first to generate a new roster.",
       "EmptyHintReskin": "Nothing generated yet. Drop an NPC above. Reskin and create makes the copy in one step. Preview first shows it here and creates nothing until you confirm.",
       "EmptyHintReskinReady": "Reskin and create makes the copy in one step. Preview first shows it here and creates nothing until you confirm.",
       "XPUnit": "XP",
@@ -1365,6 +1373,10 @@
     },
     "PrepDrafts": {
       "Heading": "Saved Monster drafts",
+      "Saved": "Draft saved in this browser.",
+      "MemberUnavailable": "Could not reopen {name}. Check that its compendium sources are installed and enabled, then reopen the encounter.",
+      "EncounterHeading": "Saved encounters",
+      "DeleteEncounter": "Remove this saved encounter from this browser?",
       "Save": "Save draft",
       "Name": "Draft name",
       "SaveFailed": "Could not save the draft. Clear a saved draft if you have reached the limit of 20.",

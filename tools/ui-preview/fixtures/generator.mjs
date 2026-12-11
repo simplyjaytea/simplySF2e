@@ -110,6 +110,8 @@ export function generatorContext(mode, patch = {}) {
     placing: false,
     recent: null,
     monsterDrafts: [],
+    encounterDrafts: [],
+    canSaveEncounterDraft: false,
     canSaveMonsterDraft: false,
     runHistory: null,
     showEmptyState: true,
@@ -228,6 +230,13 @@ function characterPreview(id, { feats, emptyFeatNotice = null, multiclass = null
 }
 
 export default [
+  {
+    id: "generator-saved-encounter-offline", app: "generator",
+    open: ['[data-fold="encounter-prep-drafts"]'],
+    context: generatorContext("encounter", {
+      ...PROVIDER_ATTENTION, encounterDrafts: [{ id: "patrol", name: "Dock Patrol" }]
+    })
+  },
   ...["monster", "npc", "encounter", "character", "reskin"].map((mode) => ({
     id: `generator-empty-${mode}`,
     app: "generator",
@@ -384,6 +393,8 @@ export default [
         app: "generator",
         context: generatorContext("encounter", {
           input: { level: 4 }, showEmptyState: false, tokenReport: TOKEN_REPORT,
+          canSaveEncounterDraft: !allSkipped,
+          encounterDrafts: [{ id: "patrol", name: "Dock Patrol" }],
           encounterPreview: {
             name: "Ambush at the Failing Lattice", budget: "120", spent: String(spent), overBudget: spent > 120, allSkipped,
             threat: `SIMPLYSF2E.Threat.${encounterThreat(spent, 4)}`,

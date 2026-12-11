@@ -1215,3 +1215,11 @@ The AI requests are shorter and the replies are asked for as one-line JSON. Offl
 | 28c.3 | Interrupt a restock after the stock appears. Click **Resume restock** in the same browser window. | The approved rows are recognized by their item IDs and the stock is added only once. | Shop | | |
 | 28c.4 | While a restock is interrupted, buy out a newly added item. Click **Resume restock**. | The window reports changed inventory. The sold-out item stays sold. | Shop / Actor sheet | | |
 | 28c.5 | Start two sessions as different GMs. With four identical items in stock, review and apply three more in each session at the same time. Include another grade of the item at a different price. | The two approvals add six units in total at the matched price. The other grade and its price stay separate. | Shop / Actor sheet | | |
+
+## 29. Saved encounters and occupied scenes
+
+| ID | Step | Expected | Where | Result | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 29.1 | Save “Dock Patrol” with a Weak sergeant and two guards. Record XP, gear and treasure. Reload as the same GM with the provider offline and open the roster on another scene. | Counts, adjustment, XP and picks match. Create all produces three actors. Place on scene needs one confirmation and zero AI calls. | Generator / scene | | |
+| 29.2 | Disable a pack used by the second member. Reopen while another preview is visible. Restore the pack and retry. | The warning names the member. The current preview and saved roster survive. With the pack restored, the entire roster reopens. | Generator | | |
+| 29.3 | Place beside a party token on the active floor, then try a map with no space for the group. | Automatic placements use free squares. With no room, the map receives no partial group. Cancelling the native preview writes nothing. | Scene | | |

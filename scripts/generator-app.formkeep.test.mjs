@@ -305,7 +305,7 @@ for (const [signature, note] of Object.entries(skipSites)) {
 }
 for (const signature of [
   "static async #onOpenRecent(event, target) {",
-  "static async #onOpenMonsterDraft(_event, target) {"
+  "static async #onOpenPrepDraft(_event, target) {"
 ]) {
   const handler = body(source, signature);
   assert.match(handler, /this\.#readForm\(\);[\s\S]*?this\.#restorePreview\(/, `${signature} reads the current form before opening a preview`);

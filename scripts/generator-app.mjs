@@ -1,3 +1,4 @@
+import { captureEncounterDraft, encounterDraftStoreKey, restoreEncounterDraft } from "./encounter-prep-drafts.mjs";
 import { monsterDraftStoreKey, readMonsterDrafts, writeMonsterDrafts, captureMonsterDraft, restoreMonsterDraft } from "./monster-prep-drafts.mjs";
 import { placeCreatedActors } from "./scene-placement.mjs";
 import {
@@ -121,9 +122,12 @@ export class GeneratorApp extends SpfApp {
       testProvider: GeneratorApp.#onTestProvider,
       cancelGeneration: GeneratorApp.#onCancelGeneration,
       openRecent: GeneratorApp.#onOpenRecent,
-      saveMonsterDraft: GeneratorApp.#onSaveMonsterDraft,
-      openMonsterDraft: GeneratorApp.#onOpenMonsterDraft,
-      deleteMonsterDraft: GeneratorApp.#onDeleteMonsterDraft,
+      saveEncounterDraft() { return this.#savePrepDraft("encounter"); },
+      saveMonsterDraft() { return this.#savePrepDraft("monster"); },
+      openMonsterDraft: GeneratorApp.#onOpenPrepDraft,
+      openEncounterDraft: GeneratorApp.#onOpenPrepDraft,
+      deleteMonsterDraft: GeneratorApp.#onDeletePrepDraft,
+      deleteEncounterDraft: GeneratorApp.#onDeletePrepDraft,
       forgetRecent: GeneratorApp.#onForgetRecent,
       replayRun: GeneratorApp.#onReplayRun,
       compareRun: GeneratorApp.#onCompareRun,
@@ -394,7 +398,10 @@ export class GeneratorApp extends SpfApp {
       created: this.#created,
       placing: this.#placing,
       recent: this.#buildRecentContext(),
-      monsterDrafts: this.#monsterDraftsContext(),
+      monsterDrafts: this.#draftList("monster"),
+      encounterDrafts: this.#input.mode === "encounter" ? this.#draftList("encounter") : [],
+      canSaveEncounterDraft: Boolean(game.user?.isGM && this.#input.mode === "encounter"
+        && this.#encounter?.members.some((member) => member.count > 0)),
       canSaveMonsterDraft: Boolean(game.user?.isGM && this.#input.mode === "monster"
         && this.#previewMeta?.mode === "monster" && this.#manifest?.complete),
       runHistory: this.#aiRuns[this.#input.mode]?.length
@@ -2536,24 +2543,27 @@ export class GeneratorApp extends SpfApp {
     return buildRecentContext(this.#recent);
   }
 
-  #monsterDraftKey() {
-    return monsterDraftStoreKey(game.world.id, game.user.id);
+  #draftKey(kind) {
+    const storeKey = kind === "encounter" ? encounterDraftStoreKey : monsterDraftStoreKey;
+    return storeKey(game.world.id, game.user.id);
   }
 
-  #monsterDraftsContext() {
+  #draftList(kind) {
     if (!game.user?.isGM || !game.world?.id) return [];
     try {
-      return readMonsterDrafts(localStorage, this.#monsterDraftKey())
+      return readMonsterDrafts(localStorage, this.#draftKey(kind))
         .map(({ id, name }) => ({ id, name }));
     } catch {
       return [];
     }
   }
 
-  static async #onSaveMonsterDraft() {
+  async #savePrepDraft(kind) {
     if (!game.user?.isGM || this.#busy || this.#createPending || this.#draftOperation
-      || this.#input.mode !== "monster" || this.#previewMeta?.mode !== "monster" || !this.#manifest?.complete) return;
-    const concept = this.#concept;
+      || this.#input.mode !== kind) return;
+    const isEncounter = kind === "encounter";
+    const preview = isEncounter ? this.#encounter : this.#concept;
+    if (!preview || (!isEncounter && (this.#previewMeta?.mode !== "monster" || !this.#manifest?.complete))) return;
     this.#draftOperation = true;
     try {
       const label = game.i18n.localize("SIMPLYSF2E.PrepDrafts.Save");
@@ -2561,60 +2571,78 @@ export class GeneratorApp extends SpfApp {
         window: { title: label },
         modal: true,
         content: `<div class="form-group"><label for="spf-draft-name">${esc(game.i18n.localize("SIMPLYSF2E.PrepDrafts.Name"))}</label>
-          <input id="spf-draft-name" type="text" maxlength="80" name="draftName" value="${esc(concept.name.slice(0, 80))}" autofocus required></div>`,
+          <input id="spf-draft-name" type="text" maxlength="80" name="draftName" value="${esc(preview.name.slice(0, 80))}" autofocus required></div>`,
         ok: { label, callback: (_event, button) => button.form.elements.draftName.value.trim() },
         rejectClose: false
       });
-      if (!name || this._closed || this.#busy || this.#input.mode !== "monster" || this.#concept !== concept) return;
-      const key = this.#monsterDraftKey();
+      if (isEncounter) await this.#stepQueue;
+      if (!name || this._closed || this.#busy || this.#createPending || this.#input.mode !== kind
+        || preview !== (isEncounter ? this.#encounter : this.#concept)) return;
+      if (isEncounter && !preview.members.some((member) => member.count > 0)) return;
+      const key = this.#draftKey(kind);
       const drafts = readMonsterDrafts(localStorage, key);
-      const draft = captureMonsterDraft({
-        id: foundry.utils.randomID(), name, concept, resolved: this.#resolved,
+      const id = foundry.utils.randomID();
+      const draft = isEncounter ? captureEncounterDraft(id, name, preview) : captureMonsterDraft({
+        id, name, concept: preview, resolved: this.#resolved,
         gearPins: this.#gearPins, rerollRejected: this.#rerollRejected
       });
       writeMonsterDrafts(localStorage, key, [draft, ...drafts]);
-      await this.render({ parts: ["result"] });
     } catch (err) {
-      console.warn(`${MODULE_ID} | monster draft save failed`, err);
+      console.warn(`${MODULE_ID} | draft save failed`, err);
       ui.notifications.warn(game.i18n.localize("SIMPLYSF2E.PrepDrafts.SaveFailed"));
+      return;
     } finally {
       this.#draftOperation = false;
     }
+    ui.notifications.info(game.i18n.localize("SIMPLYSF2E.PrepDrafts.Saved"));
+    await this.render({ parts: ["result"] });
   }
 
-  static async #onOpenMonsterDraft(_event, target) {
+  static async #onOpenPrepDraft(_event, target) {
     if (!game.user?.isGM || this.#busy || this.#createPending || this.#draftOperation) return;
+    const kind = target?.dataset?.draftKind === "encounter" ? "encounter" : "monster";
+    const startingMode = this.#input.mode;
     const epoch = this.#previewEpoch;
     const onScreen = this.#onScreenPreview();
     this.#draftOperation = true;
     try {
-      const draft = readMonsterDrafts(localStorage, this.#monsterDraftKey()).find(({ id }) => id === target?.dataset?.draftId);
+      const draft = readMonsterDrafts(localStorage, this.#draftKey(kind)).find(({ id }) => id === target?.dataset?.draftId);
       if (!draft) return;
-      const state = await restoreMonsterDraft(draft);
+      await this.#stepQueue;
+      const state = kind === "encounter" ? { encounter: await restoreEncounterDraft(draft) } : await restoreMonsterDraft(draft);
       if (this._closed || this.#busy || this.#createPending || epoch !== this.#previewEpoch
-        || onScreen !== this.#onScreenPreview()) return;
+        || onScreen !== this.#onScreenPreview() || this.#input.mode !== startingMode) return;
       this.#readForm();
-      await this.#restorePreview({ mode: "monster", level: state.concept.level, at: Date.now(), tokenUsage: [], state });
+      const level = kind === "encounter" ? state.encounter.partyLevel : state.concept.level;
+      await this.#restorePreview({ mode: kind, level, at: Date.now(), tokenUsage: [], state });
     } catch (err) {
-      console.warn(`${MODULE_ID} | monster draft open failed`, err);
-      ui.notifications.warn(game.i18n.localize("SIMPLYSF2E.PrepDrafts.OpenFailed"));
+      console.warn(`${MODULE_ID} | draft open failed`, err);
+      if (kind === "encounter" && err?.memberName) {
+        ui.notifications.warn("SIMPLYSF2E.PrepDrafts.MemberUnavailable", {
+          localize: true, format: { name: err.memberName }, escape: true
+        });
+      } else {
+        ui.notifications.warn(game.i18n.localize("SIMPLYSF2E.PrepDrafts.OpenFailed"));
+      }
     } finally {
       this.#draftOperation = false;
     }
   }
 
-  static async #onDeleteMonsterDraft(_event, target) {
+  static async #onDeletePrepDraft(_event, target) {
     if (!game.user?.isGM || this.#busy || this.#createPending || this.#draftOperation) return;
+    const kind = target?.dataset?.draftKind === "encounter" ? "encounter" : "monster";
     const id = target?.dataset?.draftId;
     if (!id) return;
     this.#draftOperation = true;
     try {
-      if (!await this._confirm("SIMPLYSF2E.PrepDrafts.DeleteTitle", "SIMPLYSF2E.PrepDrafts.DeleteConfirm")) return;
-      const key = this.#monsterDraftKey();
+      const message = kind === "encounter" ? "SIMPLYSF2E.PrepDrafts.DeleteEncounter" : "SIMPLYSF2E.PrepDrafts.DeleteConfirm";
+      if (!await this._confirm("SIMPLYSF2E.PrepDrafts.DeleteTitle", message)) return;
+      const key = this.#draftKey(kind);
       writeMonsterDrafts(localStorage, key, readMonsterDrafts(localStorage, key).filter((draft) => draft.id !== id));
       await this.render({ parts: ["result"] });
     } catch (err) {
-      console.warn(`${MODULE_ID} | monster draft removal failed`, err);
+      console.warn(`${MODULE_ID} | draft removal failed`, err);
       ui.notifications.warn(game.i18n.localize("SIMPLYSF2E.PrepDrafts.DeleteFailed"));
     } finally {
       this.#draftOperation = false;
