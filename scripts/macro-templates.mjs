@@ -331,7 +331,10 @@ export async function ensureForgeMacroFolder() {
   const existing = game.folders?.find((f) => f.type === "Macro" && f.name === MACRO_FOLDER_NAME);
   if (existing) return existing;
   try {
-    return await Folder.create({ name: MACRO_FOLDER_NAME, type: "Macro" });
+    // LIMITED (1) for all players, like the macros below: without it the folder
+    // (and the macros in it) stay invisible/unusable to the players whose items
+    // carry the Activate links.
+    return await Folder.create({ name: MACRO_FOLDER_NAME, type: "Macro", ownership: { default: 1 } });
   } catch (err) {
     console.warn(`${MODULE_ID} | itemforge: could not create macro folder`, err);
     return null;
@@ -368,6 +371,10 @@ export async function createActivationMacro({ item, concept }) {
     img: item.img ?? "icons/svg/dice-target.svg",
     command,
     folder: folder?.id ?? null,
+    // LIMITED (1) for all players: Foundry v14 requires at least LIMITED
+    // ownership to execute a macro, so the item's player owner can press
+    // Activate; editing the command still needs OWNER (the GM creator).
+    ownership: { default: 1 },
     flags: { simplysf2e: { forgeId: forge.forgeId } }
   });
   if (!macro) return null;
