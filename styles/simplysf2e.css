@@ -1949,6 +1949,22 @@
   font-size: var(--spf-text-sm);
 }
 
+/* Inline field validation (Provider Setup prices, tool-window prompts): the
+   message sits under its field, in text plus weight, never colour alone. */
+.simplysf2e .spf-field-error {
+  display: flex;
+  align-items: baseline;
+  gap: var(--spf-space-sm);
+  margin: 0;
+  font-size: var(--spf-text-sm);
+  font-weight: 600;
+  color: var(--spf-danger-fg);
+}
+
+.simplysf2e .spf-field-error[hidden] {
+  display: none;
+}
+
 /* Manual-copy fallback dialog (not inside a .simplysf2e window). */
 textarea.spf-bug-report-text {
   width: 100%;

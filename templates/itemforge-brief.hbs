@@ -15,7 +15,8 @@
   <p id="spf-kind-hint" class="spf-kind-hint">{{#each kinds}}{{#if this.selected}}<strong>{{localize this.label}}:</strong> {{localize this.hint}}{{/if}}{{/each}}</p>
   <div class="form-group stacked">
     <label for="spf-itemforge-prompt">{{localize "SIMPLYSF2E.ItemForge.Prompt"}}</label>
-    <textarea id="spf-itemforge-prompt" name="prompt" rows="3" placeholder="{{promptPlaceholder}}">{{input.prompt}}</textarea>
+    <textarea id="spf-itemforge-prompt" name="prompt" rows="3" placeholder="{{promptPlaceholder}}"{{#if promptError}} aria-invalid="true" aria-describedby="spf-prompt-error"{{/if}}>{{input.prompt}}</textarea>
+    {{#if promptError}}<p id="spf-prompt-error" class="spf-field-error" role="alert">{{localize "SIMPLYSF2E.ItemForge.NoPrompt"}}</p>{{/if}}
   </div>
   <div class="spf-row spf-itemforge-levelrow">
     <div class="form-group">

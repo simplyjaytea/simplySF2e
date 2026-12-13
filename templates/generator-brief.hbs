@@ -121,20 +121,21 @@
   <div class="form-group stacked">
     {{#if encounterMode}}
       <label for="spf-generator-prompt">{{localize "SIMPLYSF2E.Generator.EncounterTheme"}}</label>
-      <textarea id="spf-generator-prompt" name="prompt" rows="3" placeholder="{{localize 'SIMPLYSF2E.Generator.EncounterThemePlaceholder'}}">{{input.prompt}}</textarea>
+      <textarea id="spf-generator-prompt" name="prompt" rows="3" placeholder="{{localize 'SIMPLYSF2E.Generator.EncounterThemePlaceholder'}}"{{#if promptError}} aria-invalid="true" aria-describedby="spf-prompt-error"{{/if}}>{{input.prompt}}</textarea>
     {{else if characterMode}}
       <label for="spf-generator-prompt">{{localize "SIMPLYSF2E.Generator.CharacterPrompt"}}</label>
-      <textarea id="spf-generator-prompt" name="prompt" rows="3" placeholder="{{localize 'SIMPLYSF2E.Generator.CharacterPromptPlaceholder'}}">{{input.prompt}}</textarea>
+      <textarea id="spf-generator-prompt" name="prompt" rows="3" placeholder="{{localize 'SIMPLYSF2E.Generator.CharacterPromptPlaceholder'}}"{{#if promptError}} aria-invalid="true" aria-describedby="spf-prompt-error"{{/if}}>{{input.prompt}}</textarea>
     {{else if reskinMode}}
       <label for="spf-generator-prompt">{{localize "SIMPLYSF2E.Generator.ReskinPrompt"}}</label>
-      <textarea id="spf-generator-prompt" name="prompt" rows="3" placeholder="{{localize 'SIMPLYSF2E.Generator.ReskinPromptPlaceholder'}}">{{input.prompt}}</textarea>
+      <textarea id="spf-generator-prompt" name="prompt" rows="3" placeholder="{{localize 'SIMPLYSF2E.Generator.ReskinPromptPlaceholder'}}"{{#if promptError}} aria-invalid="true" aria-describedby="spf-prompt-error"{{/if}}>{{input.prompt}}</textarea>
     {{else if npcMode}}
       <label for="spf-generator-prompt">{{localize "SIMPLYSF2E.Generator.NpcPrompt"}}</label>
-      <textarea id="spf-generator-prompt" name="prompt" rows="3" placeholder="{{localize 'SIMPLYSF2E.Generator.NpcPromptPlaceholder'}}">{{input.prompt}}</textarea>
+      <textarea id="spf-generator-prompt" name="prompt" rows="3" placeholder="{{localize 'SIMPLYSF2E.Generator.NpcPromptPlaceholder'}}"{{#if promptError}} aria-invalid="true" aria-describedby="spf-prompt-error"{{/if}}>{{input.prompt}}</textarea>
     {{else}}
       <label for="spf-generator-prompt">{{localize "SIMPLYSF2E.Generator.Prompt"}}</label>
-      <textarea id="spf-generator-prompt" name="prompt" rows="3" placeholder="{{promptPlaceholder}}">{{input.prompt}}</textarea>
+      <textarea id="spf-generator-prompt" name="prompt" rows="3" placeholder="{{promptPlaceholder}}"{{#if promptError}} aria-invalid="true" aria-describedby="spf-prompt-error"{{/if}}>{{input.prompt}}</textarea>
     {{/if}}
+    {{#if promptError}}<p id="spf-prompt-error" class="spf-field-error" role="alert">{{localize "SIMPLYSF2E.Errors.NoPrompt"}}</p>{{/if}}
   </div>
   {{#unless reskinMode}}
   <div class="spf-level-primary">

@@ -42,7 +42,7 @@ import { assertComplete, completionManifest } from "./completion.mjs";
 import { verifyCreatedActor } from "./post-create.mjs";
 import { classSpellTradition, manualNotesContent, supportedClassCandidates, isCompletePCClass } from "./pc-support.mjs";
 import { validateArchetypeSlotPlacement } from "./pc-prerequisites.mjs";
-import { SpfApp, baseUrlCredentialWarning } from "./app-base.mjs";
+import { SpfApp, baseUrlCredentialWarning, bindPromptErrorClear } from "./app-base.mjs";
 import { CONSOLE_HEIGHT, briefFoldContext, modeSlideFrom, windowPartsConfig } from "./window-parts.mjs";
 import { progressView } from "./progress.mjs";
 import { jevKeySource } from "./jev.mjs";
@@ -163,6 +163,8 @@ export class GeneratorApp extends SpfApp {
   #reskinSources = {};
   #busy = false;
   #busyMessage = null;
+  /** Inline prompt validation (D5): set when a generate is refused for an empty prompt. */
+  #promptError = false;
   #error = null;
   #readinessOpen = false;
   /** Brief fold (window-parts.mjs `briefFoldContext`): whether the last idle render had a result, and the GM's own toggle since the last run. */
@@ -322,6 +324,7 @@ export class GeneratorApp extends SpfApp {
       input: this.#input,
       busy: this.#busy,
       busyMessage: this.#busyMessage,
+      promptError: this.#promptError && !this.#input.prompt.trim(),
       canCancel: this._canCancel,
       lastRunCost: this._formatLastRunCost(),
       error: this.#error,
@@ -609,6 +612,7 @@ export class GeneratorApp extends SpfApp {
       }
     }
     if (partId !== "brief") return;
+    bindPromptErrorClear(element, () => { this.#promptError = false; });
     this.#playModeSlide(element);
     // The re-level box on screen now belongs to this source.
     this.#relevelShownFor = this.#reskinSource;
@@ -962,9 +966,10 @@ export class GeneratorApp extends SpfApp {
       return;
     }
     if (!isRandom && !this.#input.prompt.trim() && !replay) {
-      ui.notifications.warn(game.i18n.localize("SIMPLYSF2E.Errors.NoPrompt"));
+      await this.#failEmptyPrompt();
       return;
     }
+    this.#promptError = false;
     this.#stashPreview();
     this.#beginBusy();
     this.#error = null;
@@ -1085,6 +1090,17 @@ export class GeneratorApp extends SpfApp {
   }
 
   /**
+   * Inline prompt validation (D5): flag the brief's prompt field, re-render the
+   * brief part and move focus to the field. Typing clears it (bindPromptErrorClear).
+   */
+  async #failEmptyPrompt() {
+    this.#promptError = true;
+    await this.render({ parts: ["brief"] });
+    this.element?.querySelector?.('[name="prompt"]')?.focus?.();
+    return false;
+  }
+
+  /**
    * Player Character mode: ground a first-draft AI concept into a real
    * ancestry/heritage/background/class, a batch of level-appropriate feats,
    * spells (if the class casts) and equipment — mirrors #runGeneration's
@@ -1095,9 +1111,9 @@ export class GeneratorApp extends SpfApp {
    */
   async #generatePC(isRandom, replay = null) {
     if (!isRandom && !this.#input.prompt.trim() && !replay) {
-      ui.notifications.warn(game.i18n.localize("SIMPLYSF2E.Errors.NoPrompt"));
-      return false;
+      return this.#failEmptyPrompt();
     }
+    this.#promptError = false;
     this.#stashPreview();
     this.#beginBusy();
     this.#error = null;
@@ -2000,9 +2016,9 @@ export class GeneratorApp extends SpfApp {
       return false;
     }
     if (!this.#input.prompt.trim()) {
-      ui.notifications.warn(game.i18n.localize("SIMPLYSF2E.Errors.NoPrompt"));
-      return false;
+      return this.#failEmptyPrompt();
     }
+    this.#promptError = false;
     this.#stashPreview();
     if (replay?.recipe.reskinSource) {
       this.#reskinSource = { ...replay.recipe.reskinSource };

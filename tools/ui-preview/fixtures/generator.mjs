@@ -72,6 +72,7 @@ export function generatorContext(mode, patch = {}) {
     input,
     busy: false,
     busyMessage: null,
+    promptError: false,
     canCancel: false,
     error: null,
     progress: null,
@@ -258,6 +259,7 @@ export default [
     context: generatorContext("monster", { ...PROVIDER_ATTENTION, sourcesReady: false, sourceMissing: "Spells, Feats" })
   },
   { id: "generator-url-credential-warning", app: "generator", context: generatorContext("monster", { ...PROVIDER_URL_WARNING }) },
+  { id: "generator-prompt-error", app: "generator", context: generatorContext("monster", { promptError: true }) },
   { id: "generator-jev-off", app: "generator", context: generatorContext("monster", { jevSource: null }) },
   { id: "generator-readiness-open", app: "generator", context: generatorContext("monster", { readinessOpen: true }) },
   { id: "generator-readiness-open-jev-off", app: "generator", context: generatorContext("monster", { readinessOpen: true, jevSource: null }) },

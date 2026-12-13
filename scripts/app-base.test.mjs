@@ -219,6 +219,30 @@ assert.ok(app._formatLastRunCost().includes("SIMPLYSF2E.Tokens.LastRunEstimated"
     "query secret warns and names the parameter, never the value");
 }
 
+// 1d. Inline prompt validation: typing in a flagged prompt field clears the
+// flag in the DOM (no re-render) and in app state, exactly once.
+{
+  const { bindPromptErrorClear } = appModule.namespace;
+  const listeners = {};
+  const prompt = {
+    attrs: { "aria-invalid": "true", "aria-describedby": "spf-prompt-error" },
+    getAttribute(name) { return this.attrs[name] ?? null; },
+    removeAttribute(name) { delete this.attrs[name]; },
+    addEventListener(type, fn) { listeners[type] = fn; }
+  };
+  const error = { hidden: false };
+  const element = { querySelector: (sel) => (sel.includes("prompt") && !sel.includes("#") ? prompt : error) };
+  let cleared = 0;
+  bindPromptErrorClear(element, () => { cleared += 1; });
+  listeners.input();
+  assert.equal(prompt.attrs["aria-invalid"], undefined, "typing removes aria-invalid");
+  assert.equal(prompt.attrs["aria-describedby"], undefined, "typing removes aria-describedby");
+  assert.equal(error.hidden, true, "typing hides the inline error");
+  assert.equal(cleared, 1, "typing clears the app state once");
+  listeners.input();
+  assert.equal(cleared, 1, "further typing does not re-clear an unflagged field");
+}
+
 // 2. Cancellation lifecycle
 const stepDefs = [
   ["concept", "Concept"],

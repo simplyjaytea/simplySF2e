@@ -28,6 +28,7 @@ export function shopContext(patch = {}) {
   return {
     input,
     busy: false,
+    promptError: false,
     restockPending: false,
     canCancel: false,
     error: null,
@@ -96,6 +97,7 @@ export default [
     context: shopContext({ sourcesReady: false, sourcePackCount: 0, sourceMissing: "Equipment", showEmptyState: true })
   },
   { id: "shop-empty", app: "shop", context: shopContext() },
+  { id: "shop-prompt-error", app: "shop", context: shopContext({ promptError: true }) },
   { id: "shop-empty-attention", app: "shop", context: shopContext({ ...PROVIDER_ATTENTION }) },
   {
     id: "shop-busy",

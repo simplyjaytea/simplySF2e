@@ -58,6 +58,26 @@ export function baseUrlCredentialWarning(state = getProviderRequestConfig()) {
 }
 
 /**
+ * Inline prompt validation (D5): when the brief part renders a flagged prompt
+ * field (`aria-invalid` + `#spf-prompt-error`), typing in it clears the flag in
+ * the DOM and in app state (`clear`) without a re-render, so the caret and the
+ * typed text never move. Binding once per part element, like every other
+ * listener in `_onPartRendered`.
+ */
+export function bindPromptErrorClear(element, clear) {
+  const prompt = element?.querySelector?.('[name="prompt"]');
+  if (!prompt?.addEventListener) return;
+  prompt.addEventListener("input", () => {
+    if (!prompt.getAttribute?.("aria-invalid")) return;
+    prompt.removeAttribute("aria-invalid");
+    prompt.removeAttribute("aria-describedby");
+    const error = element.querySelector?.("#spf-prompt-error");
+    if (error) error.hidden = true;
+    clear?.();
+  });
+}
+
+/**
  * Buttons for the bug-report dialogs. The issue URL carries no report text:
  * the GM pastes the copied report into the new issue.
  */
