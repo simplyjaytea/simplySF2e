@@ -99,7 +99,7 @@ export function allocateCharacterSkills({
     }
   }
   if (trainingBudget !== null && training.length > trainingBudget) {
-    throw new Error("Character skill allowance decreased below training already used during native creation.");
+    throw new Error(globalThis.game?.i18n?.localize?.("SIMPLYSF2E.Errors.SkillAllowanceShrank") ?? "Character skill allowance decreased below training already used during native creation.");
   }
   if (trainingBudget !== null) {
     const reservedTraining = new Set((previous?.events ?? [])
@@ -158,7 +158,7 @@ export function characterSkillSnapshot(actor, backgroundLoreIds = []) {
   const nativeRanks = Object.fromEntries(CORE_SKILLS.map((slug) => [slug, actor.system.skills[slug]?.rank]));
   const lore = backgroundLoreIds.map((id) => {
     const item = actor.items.get(id);
-    if (!item || item.type !== "lore") throw new Error("Background Lore could not be inspected.");
+    if (!item || item.type !== "lore") throw new Error(globalThis.game?.i18n?.localize?.("SIMPLYSF2E.Errors.BackgroundLoreUnavailable") ?? "Background Lore could not be inspected.");
     const key = `lore:${id}`;
     nativeRanks[key] = item.system.proficient.value;
     return { key, id, name: item.name };

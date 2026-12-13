@@ -1745,7 +1745,7 @@ export async function createCharacterActor(concept, resolved, { img = null, sele
     // This does not await detached onCreate updates from other rules/modules.
     const hpMax = actor?.system?.attributes?.hp?.max;
     if (typeof hpMax !== "number" || !Number.isFinite(hpMax) || hpMax <= 0) {
-      throw new Error("simplysf2e | character creation produced no usable derived HP maximum");
+      throw new Error(globalThis.game?.i18n?.localize?.("SIMPLYSF2E.Errors.CharacterHpUnavailable") ?? "Character creation produced no usable derived HP maximum");
     }
 
     // Int-modifier bonus languages (issue #64 item 1): the character gets

@@ -47,11 +47,11 @@ function locationValue(item) {
  * compendium identity, so those are matched by their exact type/name shape.
  */
 export function verifyCreatedActor(actor, manifest, expectedItems) {
-  if (!actor?.id) throw new Error("Post-create verification failed: Foundry returned no actor id");
-  if (!manifest?.complete) throw new Error("Post-create verification requires a complete manifest");
+  if (!actor?.id) throw new Error(globalThis.game?.i18n?.localize?.("SIMPLYSF2E.Errors.PostCreateNoActor") ?? "Post-create verification failed: Foundry returned no actor id");
+  if (!manifest?.complete) throw new Error(globalThis.game?.i18n?.localize?.("SIMPLYSF2E.Errors.PostCreateIncomplete") ?? "Post-create verification requires a complete manifest");
   const items = actorItems(actor);
-  if (!items) throw new Error("Post-create verification failed: actor items are unavailable");
-  if (!Array.isArray(expectedItems)) throw new Error("Post-create verification requires the transaction item list");
+  if (!items) throw new Error(globalThis.game?.i18n?.localize?.("SIMPLYSF2E.Errors.PostCreateItemsUnavailable") ?? "Post-create verification failed: actor items are unavailable");
+  if (!Array.isArray(expectedItems)) throw new Error(globalThis.game?.i18n?.localize?.("SIMPLYSF2E.Errors.PostCreateNoItemList") ?? "Post-create verification requires the transaction item list");
 
   const available = items.map((item) => ({ item, used: false }));
   const missing = [];

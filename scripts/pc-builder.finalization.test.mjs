@@ -173,7 +173,7 @@ for (const max of [undefined, null, "22", NaN, Infinity, 0, -1]) {
   await assert.rejects(async () => {
     const { concept, resolved } = input();
     await createCharacterActor(concept, resolved);
-  }, /no usable derived HP maximum/);
+  }, /Errors\.CharacterHpUnavailable/);
   assert.deepEqual(events, ["create", "embedded:start", "embedded:end", "delete"]);
 }
 

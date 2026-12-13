@@ -1239,7 +1239,14 @@
       "BadJson": "The AI answer was in a format the module could not read. Try again. If it keeps failing, choose a different model.",
       "BadStructure": "The AI answer was incomplete ({detail}). Try again, or choose a more capable model.",
       "NoBestiaryScaffold": "No usable NPC actor was found in the enabled Bestiary Actors sources. Open Compendium Sources, enable a pack with NPC actors, then try again.",
-      "WrongSystem": "SimplySF2e only works in a Starfinder 2e world. Open a world that uses the Starfinder Second Edition (sf2e) game system."
+      "WrongSystem": "SimplySF2e only works in a Starfinder 2e world. Open a world that uses the Starfinder Second Edition (sf2e) game system.",
+      "CharacterHpUnavailable": "Character creation produced no usable derived HP maximum. Try creating the character again.",
+      "SkillAllowanceShrank": "The character's skill allowance decreased below the training already used during native creation. Try creating the character again.",
+      "BackgroundLoreUnavailable": "Background Lore could not be inspected. Try creating the character again.",
+      "PostCreateNoActor": "Post-create verification failed: Foundry returned no actor id. Check the created actor before relying on it.",
+      "PostCreateIncomplete": "Post-create verification requires a complete manifest. This is a module error; please report it with Copy bug report.",
+      "PostCreateItemsUnavailable": "Post-create verification failed: actor items are unavailable. Check the created actor before relying on it.",
+      "PostCreateNoItemList": "Post-create verification requires the transaction item list. This is a module error; please report it with Copy bug report."
     },
     "Shop": {
       "Title": "SimplySF2e Shop",
