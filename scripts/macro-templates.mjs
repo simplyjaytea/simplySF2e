@@ -37,15 +37,17 @@ const MACRO_FOLDER_NAME = "SimplySF2e Item Forge";
 
 /** Resolve the acting actor + this actor's specific forged item (by forgeId). */
 const RESOLVE_ACTOR_AND_ITEM = `
+const loc = (key, fallback) => game.i18n?.localize?.(key) ?? fallback;
+const locf = (key, params, fallback) => game.i18n?.format?.(key, params) ?? fallback;
 const acting = game.user?.character ?? canvas?.tokens?.controlled?.[0]?.actor ?? null;
-if (!acting) { ui.notifications.warn(META.itemName + ": assign a character to your user, or select your token, then activate again."); return; }
+if (!acting) { ui.notifications.warn(META.itemName + ": " + loc("SIMPLYSF2E.ItemForge.MacroNoActor", "assign a character to your user, or select your token, then activate again.")); return; }
 const forgeCopies = Array.from(acting.items ?? []).filter((i) => i.getFlag(MODULE_ID, "forge")?.forgeId === META.forgeId);
 const forgeItem = forgeCopies.find((i) => {
   const uses = i.getFlag(MODULE_ID, "forge")?.uses;
   return i.isInvested !== false && Number.isInteger(uses?.value) && uses.value > 0 && uses.value <= uses.max;
 }) ?? forgeCopies[0] ?? null;
-if (!forgeItem) { ui.notifications.warn(META.itemName + ": the acting character isn't carrying this item."); return; }
-if (forgeItem.isInvested === false) { ui.notifications.warn(META.itemName + ": invest and equip this item before activating it."); return; }
+if (!forgeItem) { ui.notifications.warn(META.itemName + ": " + loc("SIMPLYSF2E.ItemForge.MacroNotCarried", "the acting character isn't carrying this item.")); return; }
+if (forgeItem.isInvested === false) { ui.notifications.warn(META.itemName + ": " + loc("SIMPLYSF2E.ItemForge.MacroNotInvested", "invest and equip this item before activating it.")); return; }
 `;
 
 /** Block when out of daily charges (does NOT consume). */
@@ -53,11 +55,11 @@ const CHARGE_CHECK = `
 const forgeFlag = forgeItem.getFlag(MODULE_ID, "forge") ?? {};
 const forgeUses = forgeFlag.uses ?? null;
 if (!Number.isInteger(forgeUses?.value) || !Number.isInteger(forgeUses?.max) || forgeUses.max < 1 || forgeUses.value < 0 || forgeUses.value > forgeUses.max || forgeUses.per !== "day") {
-  ui.notifications.warn(META.itemName + ": its activation counter is missing or invalid. Ask the GM to repair this item before activating it.");
+  ui.notifications.warn(META.itemName + ": " + loc("SIMPLYSF2E.ItemForge.MacroCounterInvalid", "its activation counter is missing or invalid. Ask the GM to repair this item before activating it."));
   return;
 }
 if (forgeUses.value === 0) {
-  ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: acting }), content: "<strong>" + META.itemName + "</strong> has no activations remaining. It recharges during daily preparations." });
+  ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: acting }), content: locf("SIMPLYSF2E.ItemForge.MacroNoActivations", { item: META.itemName }, "<strong>" + META.itemName + "</strong> has no activations remaining. It recharges during daily preparations.") });
   return;
 }
 `;
@@ -70,11 +72,11 @@ if (forgeUses.value === 0) {
 const CHARGE_CONSUME = `
 try {
   await forgeItem.setFlag(MODULE_ID, "forge", foundry.utils.mergeObject(forgeFlag, { uses: { value: forgeUses.value - 1 } }, { inplace: false }));
-  if (forgeItem.getFlag(MODULE_ID, "forge")?.uses?.value !== forgeUses.value - 1) throw new Error("Activation counter update was not retained");
+  if (forgeItem.getFlag(MODULE_ID, "forge")?.uses?.value !== forgeUses.value - 1) throw new Error(loc("SIMPLYSF2E.ItemForge.MacroCounterNotRetained", "Activation counter update was not retained"));
 }
 catch (e) {
   console.error(MODULE_ID + " | itemforge: failed to decrement charges", e);
-  ui.notifications.warn(META.itemName + ": the activation charge could not be saved. No effect was applied; try again after resolving the item update error.");
+  ui.notifications.warn(META.itemName + ": " + loc("SIMPLYSF2E.ItemForge.MacroChargeSaveFailed", "the activation charge could not be saved. No effect was applied; try again after resolving the item update error."));
   return;
 }
 `;
@@ -82,7 +84,7 @@ catch (e) {
 /** Require at least one target; abort (without consuming) when none. */
 const REQUIRE_TARGETS = `
 const targets = Array.from(game.user?.targets ?? []).filter((t) => t?.actor);
-if (!targets.length) { ui.notifications.warn(META.itemName + ": target one or more tokens first, then activate again."); return; }
+if (!targets.length) { ui.notifications.warn(META.itemName + ": " + loc("SIMPLYSF2E.ItemForge.MacroNoTargets", "target one or more tokens first, then activate again.")); return; }
 `;
 
 /**
@@ -129,31 +131,31 @@ if (P.saveType && P.dc) {
       const save = t.actor.saves?.[P.saveType];
       if (save && typeof save.roll === "function") {
         await save.roll({ dc: { value: P.dc }, item: forgeItem, extraRollOptions: ["item:activation:" + META.forgeId] });
-      } else { throw new Error("no '" + P.saveType + "' save statistic on actor"); }
+      } else { throw new Error(locf("SIMPLYSF2E.ItemForge.MacroSaveStatMissing", { saveType: P.saveType }, "no '" + P.saveType + "' save statistic on actor")); }
     } catch (e) {
       console.error(MODULE_ID + " | itemforge: save roll failed", e);
-      ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: t.actor }), content: escHtml(t.actor.name) + " must attempt a DC " + P.dc + " " + P.saveType + " save." });
+      ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: t.actor }), content: locf("SIMPLYSF2E.ItemForge.MacroMustAttemptSave", { name: escHtml(t.actor.name), dc: P.dc, saveType: P.saveType }, escHtml(t.actor.name) + " must attempt a DC " + P.dc + " " + P.saveType + " save.") });
     }
   }
 }
-const saveNote = P.saveType ? (" — DC " + P.dc + " " + (P.basicSave ? "basic " : "") + P.saveType + " save") : "";
+const saveNote = P.saveType ? locf("SIMPLYSF2E.ItemForge.MacroSaveNote", { dc: P.dc, basic: P.basicSave ? "basic " : "", saveType: P.saveType }, " — DC " + P.dc + " " + (P.basicSave ? "basic " : "") + P.saveType + " save") : "";
 try {
   const DamageRoll = game.pf2e?.DamageRoll ?? CONFIG.Dice?.rolls?.find((r) => r.name === "DamageRoll");
-  if (!DamageRoll) throw new Error("DamageRoll class unavailable");
+  if (!DamageRoll) throw new Error(loc("SIMPLYSF2E.ItemForge.MacroDamageRollUnavailable", "DamageRoll class unavailable"));
   const roll = await new DamageRoll("(" + P.damageDice + ")[" + P.damageType + "]").evaluate();
   await roll.toMessage({
     speaker: ChatMessage.getSpeaker({ actor: acting }),
-    flavor: "<strong>" + META.itemName + "</strong>" + saveNote,
+    flavor: locf("SIMPLYSF2E.ItemForge.MacroDamageFlavor", { item: META.itemName, note: saveNote }, "<strong>" + META.itemName + "</strong>" + saveNote),
     flags: { pf2e: { context: { type: "damage-roll" } } }
   });
 } catch (e) {
   console.error(MODULE_ID + " | itemforge: damage card failed, falling back to a plain roll", e);
   try {
     const roll = await new Roll(P.damageDice).evaluate();
-    await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor: acting }), flavor: META.itemName + ": " + P.damageDice + " " + P.damageType + " damage" + saveNote + " (apply manually)." });
+    await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor: acting }), flavor: locf("SIMPLYSF2E.ItemForge.MacroDamageManualFlavor", { item: META.itemName, dice: P.damageDice, type: P.damageType, note: saveNote }, META.itemName + ": " + P.damageDice + " " + P.damageType + " damage" + saveNote + " (apply manually).") });
   } catch (e2) {
     console.error(MODULE_ID + " | itemforge: plain damage roll failed", e2);
-    ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: acting }), content: META.itemName + ": deal " + P.damageDice + " " + P.damageType + " damage" + saveNote + " (apply manually)." });
+    ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: acting }), content: locf("SIMPLYSF2E.ItemForge.MacroDealDamageManual", { item: META.itemName, dice: P.damageDice, type: P.damageType, note: saveNote }, META.itemName + ": deal " + P.damageDice + " " + P.damageType + " damage" + saveNote + " (apply manually).") });
   }
 }
 `;
@@ -170,21 +172,21 @@ const targets = Array.from(game.user?.targets ?? []).filter((t) => t?.actor);
 const healActor = targets[0]?.actor ?? acting;
 try {
   const DamageRoll = game.pf2e?.DamageRoll ?? CONFIG.Dice?.rolls?.find((r) => r.name === "DamageRoll");
-  if (!DamageRoll) throw new Error("DamageRoll class unavailable");
+  if (!DamageRoll) throw new Error(loc("SIMPLYSF2E.ItemForge.MacroDamageRollUnavailable", "DamageRoll class unavailable"));
   const roll = await new DamageRoll("(" + P.healDice + ")[healing]").evaluate();
   await roll.toMessage({
     speaker: ChatMessage.getSpeaker({ actor: healActor }),
-    flavor: "<strong>" + META.itemName + "</strong> — healing " + escHtml(healActor.name),
+    flavor: locf("SIMPLYSF2E.ItemForge.MacroHealFlavor", { item: META.itemName, name: escHtml(healActor.name) }, "<strong>" + META.itemName + "</strong> — healing " + escHtml(healActor.name)),
     flags: { pf2e: { context: { type: "damage-roll" } } }
   });
 } catch (e) {
   console.error(MODULE_ID + " | itemforge: heal card failed, falling back to a plain roll", e);
   try {
     const roll = await new Roll(P.healDice).evaluate();
-    await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor: healActor }), flavor: META.itemName + ": heal " + escHtml(healActor.name) + " for the rolled amount." });
+    await roll.toMessage({ speaker: ChatMessage.getSpeaker({ actor: healActor }), flavor: locf("SIMPLYSF2E.ItemForge.MacroHealRolled", { item: META.itemName, name: escHtml(healActor.name) }, META.itemName + ": heal " + escHtml(healActor.name) + " for the rolled amount.") });
   } catch (e2) {
     console.error(MODULE_ID + " | itemforge: plain heal roll failed", e2);
-    ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: healActor }), content: META.itemName + ": heal " + escHtml(healActor.name) + " for " + P.healDice + "." });
+    ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: healActor }), content: locf("SIMPLYSF2E.ItemForge.MacroHealDice", { item: META.itemName, name: escHtml(healActor.name), dice: P.healDice }, META.itemName + ": heal " + escHtml(healActor.name) + " for " + P.healDice + ".") });
   }
 }
 `;
@@ -220,13 +222,13 @@ for (const t of targets) {
           // save-negates effect into an always-hit one. Degrade the same way
           // as a failed API call: tell the table to adjudicate it themselves.
           console.warn(MODULE_ID + " | itemforge: could not read the save's degree of success; skipping auto-apply so the table can adjudicate manually");
-          ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: tActor }), content: escHtml(tActor.name) + " attempted a DC " + P.dc + " " + P.saveType + " save (result unclear to the macro) — apply " + P.conditionSlug + valueText + durationText + " manually if it failed." });
+          ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: tActor }), content: locf("SIMPLYSF2E.ItemForge.MacroSaveUnclear", { name: escHtml(tActor.name), dc: P.dc, saveType: P.saveType, condition: P.conditionSlug, value: valueText, duration: durationText }, escHtml(tActor.name) + " attempted a DC " + P.dc + " " + P.saveType + " save (result unclear to the macro) — apply " + P.conditionSlug + valueText + durationText + " manually if it failed.") });
           applies = false;
         }
-      } else { throw new Error("no '" + P.saveType + "' save statistic on actor"); }
+      } else { throw new Error(locf("SIMPLYSF2E.ItemForge.MacroSaveStatMissing", { saveType: P.saveType }, "no '" + P.saveType + "' save statistic on actor")); }
     } catch (e) {
       console.error(MODULE_ID + " | itemforge: condition save roll failed", e);
-      ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: tActor }), content: escHtml(tActor.name) + " must attempt a DC " + P.dc + " " + P.saveType + " save; on a failure, apply " + P.conditionSlug + valueText + durationText + "." });
+      ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: tActor }), content: locf("SIMPLYSF2E.ItemForge.MacroMustAttemptApply", { name: escHtml(tActor.name), dc: P.dc, saveType: P.saveType, condition: P.conditionSlug, value: valueText, duration: durationText }, escHtml(tActor.name) + " must attempt a DC " + P.dc + " " + P.saveType + " save; on a failure, apply " + P.conditionSlug + valueText + durationText + ".") });
       applies = false;
     }
   }
@@ -236,11 +238,11 @@ for (const t of targets) {
       await tActor.increaseCondition(P.conditionSlug, P.value ? { value: P.value } : {});
     } else if (typeof tActor.toggleCondition === "function") {
       await tActor.toggleCondition(P.conditionSlug);
-    } else { throw new Error("no condition API on actor"); }
-    ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: acting }), content: "<strong>" + META.itemName + "</strong>: applied " + P.conditionSlug + valueText + durationText + " to " + escHtml(tActor.name) + "." });
+    } else { throw new Error(loc("SIMPLYSF2E.ItemForge.MacroNoConditionApi", "no condition API on actor")); }
+    ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: acting }), content: locf("SIMPLYSF2E.ItemForge.MacroAppliedCondition", { item: META.itemName, condition: P.conditionSlug, value: valueText, duration: durationText, target: escHtml(tActor.name) }, "<strong>" + META.itemName + "</strong>: applied " + P.conditionSlug + valueText + durationText + " to " + escHtml(tActor.name) + ".") });
   } catch (e) {
     console.error(MODULE_ID + " | itemforge: condition application failed", e);
-    ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: acting }), content: "<strong>" + META.itemName + "</strong>: apply " + P.conditionSlug + valueText + durationText + " to " + escHtml(tActor.name) + " manually." });
+    ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: acting }), content: locf("SIMPLYSF2E.ItemForge.MacroApplyConditionManual", { item: META.itemName, condition: P.conditionSlug, value: valueText, duration: durationText, target: escHtml(tActor.name) }, "<strong>" + META.itemName + "</strong>: apply " + P.conditionSlug + valueText + durationText + " to " + escHtml(tActor.name) + " manually.") });
   }
 }
 `;
@@ -271,10 +273,10 @@ const effectData = {
 };
 try {
   await acting.createEmbeddedDocuments("Item", [effectData]);
-  ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: acting }), content: "<strong>" + escHtml(acting.name) + "</strong> activates <strong>" + META.itemName + "</strong>: " + escHtml(P.effectName) + "." });
+  ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: acting }), content: locf("SIMPLYSF2E.ItemForge.MacroActivates", { actor: escHtml(acting.name), item: META.itemName, effect: escHtml(P.effectName) }, "<strong>" + escHtml(acting.name) + "</strong> activates <strong>" + META.itemName + "</strong>: " + escHtml(P.effectName) + ".") });
 } catch (e) {
   console.error(MODULE_ID + " | itemforge: selfBuff effect creation failed", e);
-  ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: acting }), content: "<strong>" + META.itemName + "</strong>: apply <em>" + escHtml(P.effectName) + "</em> to " + escHtml(acting.name) + " manually. " + (P.description || "") });
+  ChatMessage.create({ speaker: ChatMessage.getSpeaker({ actor: acting }), content: locf("SIMPLYSF2E.ItemForge.MacroApplyEffectManual", { item: META.itemName, effect: escHtml(P.effectName), actor: escHtml(acting.name), description: P.description || "" }, "<strong>" + META.itemName + "</strong>: apply <em>" + escHtml(P.effectName) + "</em> to " + escHtml(acting.name) + " manually. " + (P.description || "")) });
 }
 `;
 
@@ -320,7 +322,7 @@ ${body}
       return assemble(SELF_BUFF_BODY, extra);
     }
     default:
-      throw new Error(`unknown activation template "${template}"`);
+      throw new Error(globalThis.game?.i18n?.format?.("SIMPLYSF2E.ItemForge.MacroUnknownTemplate", { template }) ?? `unknown activation template "${template}"`);
   }
 }
 

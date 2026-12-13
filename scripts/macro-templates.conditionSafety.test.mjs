@@ -134,3 +134,18 @@ console.log("macro/item-builder AI-text escaping check: all assertions passed");
     "companion macro grants LIMITED (1): players can execute it, only the GM can edit it");
   console.log("macro ownership check: all assertions passed");
 }
+
+/* -------------------- macro-body localization -------------------- */
+
+// Every player-visible macro string goes through loc/locf with an English
+// fallback (the generic i18n-keys scan does not see loc/locf calls, so check
+// the referenced keys exist here), and no bare literal throw remains.
+{
+  const source = await readFile(new URL("./macro-templates.mjs", import.meta.url), "utf8");
+  const lang = JSON.parse(await readFile(new URL("../lang/en.json", import.meta.url), "utf8"));
+  const keys = [...new Set([...source.matchAll(/SIMPLYSF2E\.ItemForge\.(Macro\w+)/g)].map((m) => m[1]))];
+  assert.ok(keys.length >= 20, `macro bodies reference their strings (found ${keys.length} keys)`);
+  for (const key of keys) assert.equal(typeof lang.SIMPLYSF2E.ItemForge[key], "string", `ItemForge.${key} exists in lang/en.json`);
+  assert.doesNotMatch(source, /throw new Error\("/, "no literal macro/module error text remains");
+  console.log("macro localization check: all assertions passed");
+}
