@@ -722,6 +722,8 @@
       "AuthorizeApiKey": "Authorize for this endpoint",
       "ApiKeyAuthorized": "API key authorized for the current endpoint.",
       "ApiKeyAuthorizationFailed": "The API endpoint changed before authorization completed. Review it and try again.",
+      "StoredUrlUserinfo": "The saved provider URL contains a user name or password that every player's browser can read. Open AI Provider Setup to remove it, then change that password at the provider.",
+      "StoredUrlSecret": "The saved provider URL contains a secret in its query string ({name}) that every player's browser can read. Open AI Provider Setup to remove it, then replace that key at the provider.",
       "ProviderReady": "Provider configuration is ready",
       "CompendiumContent": "Compendium content",
       "JevRow": "Fast picks: Jev",

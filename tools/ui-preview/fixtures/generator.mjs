@@ -2,7 +2,7 @@
 // builders in scripts/generator-context/*.mjs (rows, creature-preview,
 // encounter-preview, reskin-context, pc-preview, result-context).
 import {
-  RARITIES, providerContext, PROVIDER_ATTENTION, TOKEN_REPORT, TOKEN_REPORT_COST, TOKEN_REPORT_PARTIAL, progressAt, MONSTER_STEPS,
+  RARITIES, providerContext, PROVIDER_ATTENTION, PROVIDER_URL_WARNING, TOKEN_REPORT, TOKEN_REPORT_COST, TOKEN_REPORT_PARTIAL, progressAt, MONSTER_STEPS,
   concept, computeStats, adjustedStats, localize
 } from "./_shared.mjs";
 import { signed } from "../../../scripts/text.mjs";
@@ -257,6 +257,7 @@ export default [
     app: "generator",
     context: generatorContext("monster", { ...PROVIDER_ATTENTION, sourcesReady: false, sourceMissing: "Spells, Feats" })
   },
+  { id: "generator-url-credential-warning", app: "generator", context: generatorContext("monster", { ...PROVIDER_URL_WARNING }) },
   { id: "generator-jev-off", app: "generator", context: generatorContext("monster", { jevSource: null }) },
   { id: "generator-readiness-open", app: "generator", context: generatorContext("monster", { readinessOpen: true }) },
   { id: "generator-readiness-open-jev-off", app: "generator", context: generatorContext("monster", { readinessOpen: true, jevSource: null }) },

@@ -102,6 +102,15 @@ const mocks = {
   lastRunTokenTotal,
   runCost,
   formatCost,
+  // Test double for settings' credential scan: reason from the URL shape, first query name.
+  apiBaseUrlCredentialInfo: (value) => {
+    try {
+      const url = new URL(String(value));
+      if (url.username || url.password) return { reason: "userinfo", name: "" };
+      const name = url.searchParams.keys().next().value ?? "";
+      return { reason: name ? "query-secret" : null, name };
+    } catch { return { reason: null, name: "" }; }
+  },
   getActiveProviderPrices: () => activePrices
 };
 
@@ -196,6 +205,18 @@ assert.ok(app._formatLastRunCost().includes("SIMPLYSF2E.Tokens.LastRunEstimated"
   assert.ok(opaque._buildTokenReport().costText.includes("CostPartialUnavailable"),
     "total-only usage with manual prices: unavailable, not blank");
   activePrices = { inputPerM: null, outputPerM: null };
+}
+
+// 1c. Stored-URL credential warning for the shared status bar.
+{
+  const { baseUrlCredentialWarning } = appModule.namespace;
+  assert.equal(baseUrlCredentialWarning({ baseUrlCredential: null, baseUrl: "https://api.example.com/v1" }), null,
+    "clean saved URL: no warning");
+  assert.ok(baseUrlCredentialWarning({ baseUrlCredential: "userinfo", baseUrl: "https://user:pass@api.example.com/v1" }).includes("StoredUrlUserinfo"),
+    "userinfo in the saved URL warns in the tool windows");
+  const secret = baseUrlCredentialWarning({ baseUrlCredential: "query-secret", baseUrl: "https://api.example.com/v1?api_key=abc" });
+  assert.ok(secret.includes("StoredUrlSecret") && secret.includes("api_key"),
+    "query secret warns and names the parameter, never the value");
 }
 
 // 2. Cancellation lifecycle

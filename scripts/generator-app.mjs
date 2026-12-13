@@ -42,7 +42,7 @@ import { assertComplete, completionManifest } from "./completion.mjs";
 import { verifyCreatedActor } from "./post-create.mjs";
 import { classSpellTradition, manualNotesContent, supportedClassCandidates, isCompletePCClass } from "./pc-support.mjs";
 import { validateArchetypeSlotPlacement } from "./pc-prerequisites.mjs";
-import { SpfApp } from "./app-base.mjs";
+import { SpfApp, baseUrlCredentialWarning } from "./app-base.mjs";
 import { CONSOLE_HEIGHT, briefFoldContext, modeSlideFrom, windowPartsConfig } from "./window-parts.mjs";
 import { progressView } from "./progress.mjs";
 import { jevKeySource } from "./jev.mjs";
@@ -328,6 +328,7 @@ export class GeneratorApp extends SpfApp {
       canReportBug: this._canReportBug(this.#error),
       progress: progressView(this._progress, this._elapsedUnits()),
       apiKeyWarning: authWarningKey ? game.i18n.localize(authWarningKey) : null,
+      baseUrlCredentialWarning: baseUrlCredentialWarning(authState),
       providerBaseUrl: authState.baseUrl,
       provider: authState.provider,
       connectionName: authState.connectionName,

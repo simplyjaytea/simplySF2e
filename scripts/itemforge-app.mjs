@@ -14,7 +14,7 @@ import {
 import { createActivationMacro } from "./macro-templates.mjs";
 import { SourcesConfigApp } from "./sources-app.mjs";
 import { gpToCredits } from "./currency.mjs";
-import { SpfApp } from "./app-base.mjs";
+import { SpfApp, baseUrlCredentialWarning } from "./app-base.mjs";
 import { CONSOLE_HEIGHT, windowPartsConfig } from "./window-parts.mjs";
 import { progressView } from "./progress.mjs";
 import { getPacksFor, describeMissingSources } from "./compendium.mjs";
@@ -121,6 +121,7 @@ export class ItemForgeApp extends SpfApp {
       canReportBug: this._canReportBug(this.#error),
       progress: progressView(this._progress, this._elapsedUnits()),
       apiKeyWarning: authWarningKey ? game.i18n.localize(authWarningKey) : null,
+      baseUrlCredentialWarning: baseUrlCredentialWarning(authState),
       providerBaseUrl: authState.baseUrl,
       provider: authState.provider,
       connectionName: authState.connectionName,

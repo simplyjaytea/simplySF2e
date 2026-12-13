@@ -1,6 +1,7 @@
 import { testProviderConnection } from "./ai.mjs";
 import {
   MODULE_ID,
+  apiBaseUrlCredentialInfo,
   getActiveProviderPrices,
   getJevRequestConfig,
   getProviderRequestConfig,
@@ -37,6 +38,23 @@ export function anotherRunInProgress(self) {
     if (app !== self && (app?._progress || app?._generationAbort)) return true;
   }
   return false;
+}
+
+/**
+ * Non-blocking status-bar warning when the saved provider URL itself carries a
+ * credential (userinfo or a key-like query parameter): every connected player's
+ * browser can read the world-saved URL, so the tool windows surface the same
+ * warning Provider Setup shows in its form. `state` is a getProviderRequestConfig()
+ * result; the reason comes from it, the parameter name from a fresh scan.
+ */
+export function baseUrlCredentialWarning(state = getProviderRequestConfig()) {
+  const reason = state?.baseUrlCredential ?? null;
+  if (reason === "userinfo") return game.i18n.localize("SIMPLYSF2E.Generator.StoredUrlUserinfo");
+  if (reason === "query-secret") {
+    const name = state?.baseUrl ? apiBaseUrlCredentialInfo(state.baseUrl).name : "";
+    return game.i18n.format("SIMPLYSF2E.Generator.StoredUrlSecret", { name });
+  }
+  return null;
 }
 
 /**
