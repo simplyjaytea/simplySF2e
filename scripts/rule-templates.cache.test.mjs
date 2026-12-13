@@ -29,6 +29,7 @@ function fakePack(id, rows) {
     gate: null,
     async getIndex() {
       pack.indexCalls += 1;
+      if (pack.failTimes > 0) { pack.failTimes -= 1; throw new Error("pack index unavailable (fixture)"); }
       if (pack.gate) await pack.gate;
       else await tick();
       return rows.map((r) => structuredClone(r));
@@ -82,6 +83,20 @@ try {
   c.gate = null;
   await getForgeEffectCatalog(20, "common");
   assert.equal(c.indexCalls, 2, "(d) stale in-flight load did not repopulate the cache");
+
+  // (e) a failed index load is not cached as an empty pack: the next call retries
+  // without needing a cache clear, and a successful retry is then cached.
+  clearCompendiumCaches();
+  const flaky = fakePack("sf2e.eq-flaky", [boots("f1", "Flaky Boots")]);
+  flaky.failTimes = 1;
+  storedSources = { equipment: ["sf2e.eq-flaky"] };
+  const failed = await getForgeEffectCatalog(20, "common");
+  assert.equal(failed.length, 0, "(e) the failed load yields no exemplars");
+  const retried = await getForgeEffectCatalog(20, "common");
+  assert.equal(flaky.indexCalls, 2, "(e) the next call retries the pack instead of serving the cached failure");
+  assert.ok(retried.length > 0, "(e) the retry finds the exemplar");
+  await getForgeEffectCatalog(20, "common");
+  assert.equal(flaky.indexCalls, 2, "(e) the successful retry is cached");
 } finally {
   console.warn = originalWarn;
 }

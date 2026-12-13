@@ -12,6 +12,7 @@ import {
 } from "./provider-connect.mjs";
 import { PROVIDER_PRESETS, ProviderSetupApp } from "./provider-setup-app.mjs";
 import { SourcesConfigApp } from "./sources-app.mjs";
+import { anotherRunInProgress } from "./app-base.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 const GOOGLE_PRESET = {
@@ -239,6 +240,12 @@ export class WelcomeApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static async #onConnect() {
     if (this.#busy || this.#connectDisabled()) return;
+    // Connect saves the active connection, which a run in another window reads
+    // per request: refuse, like Provider Setup's save/switch/Create/Delete.
+    if (anotherRunInProgress(this)) {
+      ui.notifications.warn("SIMPLYSF2E.ProviderSetup.BusySwitch", { localize: true });
+      return;
+    }
     this.#connectionSnapshot = snapshotProviderConnection();
     const { preset, baseUrl } = this.#draft();
     try {
