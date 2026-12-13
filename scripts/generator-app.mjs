@@ -1927,7 +1927,7 @@ export class GeneratorApp extends SpfApp {
     try {
       actor = uuid ? await fromUuid(uuid) : null;
       if (!current()) return;
-      if (uuid && !actor) throw new Error("Reskin source not found");
+      if (uuid && !actor) throw new Error(game.i18n.localize("SIMPLYSF2E.Generator.ReskinSourceGone"));
       if (actor?.documentName !== "Actor" || actor.type !== "npc") {
         ui.notifications.warn(game.i18n.localize("SIMPLYSF2E.Generator.ReskinNotNpc"));
         return;

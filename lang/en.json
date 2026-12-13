@@ -1272,7 +1272,17 @@
       "PostCreateNoActor": "Post-create verification failed: Foundry returned no actor id. Check the created actor before relying on it.",
       "PostCreateIncomplete": "Post-create verification requires a complete manifest. This is a module error; please report it with Copy bug report.",
       "PostCreateItemsUnavailable": "Post-create verification failed: actor items are unavailable. Check the created actor before relying on it.",
-      "PostCreateNoItemList": "Post-create verification requires the transaction item list. This is a module error; please report it with Copy bug report."
+      "PostCreateNoItemList": "Post-create verification requires the transaction item list. This is a module error; please report it with Copy bug report.",
+      "InvalidEncounterDraft": "Invalid encounter draft. Save the encounter again, then reopen it.",
+      "InvalidEncounterMember": "Invalid encounter member in the saved draft. Save the encounter again, then reopen it.",
+      "UnknownMonsterDraftFormat": "Unknown monster draft format. The saved draft was not opened.",
+      "MonsterDraftLimit": "Monster draft limit exceeded. Delete a saved draft, then try again.",
+      "InvalidMonsterLevel": "Invalid monster level in the saved draft. The draft was not opened.",
+      "SavedPicksChanged": "The saved compendium picks changed. Check Compendium Sources, then open the draft again.",
+      "InvalidSavedCurrency": "Invalid saved currency in the draft. The draft was not opened.",
+      "SavedCurrencyUnavailable": "A saved currency template is unavailable. The draft was not opened.",
+      "InvalidCurrencyPosition": "Invalid currency position in the draft. The draft was not opened.",
+      "PreviousApiKeyBindingNotRestored": "Previous API key endpoint binding was not restored. Check AI Provider Setup before using the connection."
     },
     "Shop": {
       "Title": "SimplySF2e Shop",

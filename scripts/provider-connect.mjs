@@ -51,7 +51,7 @@ export function restoreProviderConnection(
     });
     const restoredBinding = await read(SETTINGS.apiKeyBaseUrl);
     if (restoredBinding !== snapshot[SETTINGS.apiKeyBaseUrl]) {
-      throw new Error("Previous API key endpoint binding was not restored");
+      throw new Error(globalThis.game?.i18n?.localize?.("SIMPLYSF2E.Errors.PreviousApiKeyBindingNotRestored") ?? "Previous API key endpoint binding was not restored");
     }
     return restoredBinding;
   });
