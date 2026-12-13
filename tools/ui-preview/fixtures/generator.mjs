@@ -203,7 +203,7 @@ function multiclassPicker(selected) {
 }
 
 /** Character preview window; buildPCPreviewContext() (pc-preview.mjs) supplies the feat rows and emptyFeatNotice. */
-function characterPreview(id, { feats, emptyFeatNotice = null, multiclass = null }) {
+function characterPreview(id, { feats, emptyFeatNotice = null, multiclass = null, classPaths = [] }) {
   const pcConcept = { name: "Kess Vandrel", level: 3, blurb: "A disgraced envoy who still believes in the mission.", spellcasting: { tradition: "occult" }, backstory: "Kess left the Pact Worlds diplomatic corps after a treaty she negotiated was used as cover for a raid." };
   return {
     id,
@@ -212,7 +212,7 @@ function characterPreview(id, { feats, emptyFeatNotice = null, multiclass = null
       input: { level: 3 }, showEmptyState: false, tokenReport: TOKEN_REPORT,
       pcPreview: {
         concept: pcConcept,
-        ancestry: named("Human"), heritage: named("Skilled Heritage Human", false), background: named("Diplomatic Attaché"), class: named("Envoy"),
+        ancestry: named("Human"), heritage: named("Skilled Heritage Human", false), background: named("Diplomatic Attaché"), class: named("Envoy"), classPaths,
         skillPriorities: [{ name: "Diplomacy" }, { name: "Society" }, { name: "Intimidation" }],
         automaticSkills: false,
         spellcastingNotice: "Spellcasting data for this class is incomplete in the installed system; spells were picked best-effort.",
@@ -414,7 +414,8 @@ export default [
   // the emptyFeatNotice build in buildPCPreviewContext() (pc-preview.mjs): a found feat has no empty
   // flag set; an empty slot is { found: false, empty: true } and the notice lists it.
   characterPreview("generator-character-preview", {
-    feats: [{ ...named("Nimble Dodge"), empty: false }, { ...named("Hobnobber", false), empty: false }]
+    feats: [{ ...named("Nimble Dodge"), empty: false }, { ...named("Hobnobber", false), empty: false }],
+    classPaths: [{ name: "Sharpshooter" }]
   }),
   characterPreview("generator-character-multiclass-preview", {
     feats: [{ ...named("Mystic Dedication"), empty: false }, { ...named("Nimble Dodge"), empty: false }],

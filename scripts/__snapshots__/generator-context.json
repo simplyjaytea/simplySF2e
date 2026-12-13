@@ -1136,6 +1136,11 @@
       "name": "Soldier",
       "found": true
     },
+    "classPaths": [
+      {
+        "name": "Sharpshooter"
+      }
+    ],
     "skillPriorities": [
       {
         "name": "Athletics"
@@ -1304,6 +1309,11 @@
       "name": "Soldier",
       "found": false
     },
+    "classPaths": [
+      {
+        "name": "Sharpshooter"
+      }
+    ],
     "skillPriorities": [
       {
         "name": "Athletics"
