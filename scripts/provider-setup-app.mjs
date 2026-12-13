@@ -590,12 +590,19 @@ export class ProviderSetupApp extends HandlebarsApplicationMixin(ApplicationV2) 
   }
 
   /**
-   * Save the chat connection form. Returns null, writing nothing, when the active
-   * connection changed in another window since this form was rendered: the edits
-   * belong to a connection that is no longer active, so the form reloads instead.
+   * Save the chat connection form. Returns null, writing nothing, when another
+   * window is running a generation, or when the active connection changed in
+   * another window since this form was rendered: the edits belong to a
+   * connection that is no longer active, so the form reloads instead.
    * Callers stop on null.
    */
   static async #saveSettings({ notify = true, requireModel = true } = {}) {
+    // Saving writes the active connection a run in another window reads per
+    // request: refuse, like switch/Create/Delete already do. Callers stop on null.
+    if (anotherRunInProgress(this)) {
+      ui.notifications.warn("SIMPLYSF2E.ProviderSetup.BusySwitch", { localize: true });
+      return null;
+    }
     if (this.#formIsStale()) {
       ui.notifications.warn("SIMPLYSF2E.ProviderSetup.StaleConnection", { localize: true });
       await this.#reloadForm();

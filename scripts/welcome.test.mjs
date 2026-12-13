@@ -77,6 +77,17 @@ const actions = [...new Set([...template.matchAll(/data-action="(\w+)"/g)].map((
 assert.ok(actions.length >= 4, "template declares its actions");
 for (const action of actions) assert.match(app, new RegExp(`\\b${action}: WelcomeApp\\.#`), `action ${action} is wired`);
 
+// Connect writes the active connection (saveProviderConnection), so it must refuse
+// while a generation runs in another window, like Provider Setup's save/switch do.
+assert.match(app, /import \{ anotherRunInProgress \} from "\.\/app-base\.mjs";/, "Welcome imports the shared run check");
+const connectStart = app.indexOf("static async #onConnect()");
+const connectBody = app.slice(connectStart, app.indexOf("static #onSample", connectStart));
+assert.match(connectBody, /anotherRunInProgress\(this\)/, "Connect refuses while another window runs");
+assert.ok(
+  connectBody.indexOf("anotherRunInProgress(this)") < connectBody.indexOf("saveProviderConnection({"),
+  "the run check precedes the first save"
+);
+
 // The welcome stylesheet ships.
 assert.ok(manifest.styles.includes("styles/apps/welcome.css"), "module.json lists welcome.css");
 

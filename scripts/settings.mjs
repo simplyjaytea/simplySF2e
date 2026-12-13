@@ -584,6 +584,26 @@ export function isKeySafeEndpoint(value) {
 }
 
 /**
+ * True for a plain-http loopback endpoint (`localhost`, `*.localhost`,
+ * `127.0.0.0/8`, `[::1]`). Chrome and Firefox treat loopback as a potentially
+ * trustworthy origin, so an HTTPS page may fetch it without a mixed-content
+ * block (Foundry's desktop app is Chromium); Safari still blocks it, where the
+ * ordinary network guidance applies instead. A DNS name that merely starts
+ * with `127.` is not loopback: a full IPv4 quad is required.
+ */
+export function isLoopbackEndpoint(value) {
+  try {
+    const url = new URL(normalizeApiBaseUrl(value));
+    if (url.protocol !== "http:") return false;
+    const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "");
+    return host === "localhost" || host.endsWith(".localhost") || host === "::1"
+      || (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(host) && host.startsWith("127."));
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Compact provider metadata for the generator header. This is deliberately
  * inferred from the endpoint instead of stored as a second provider setting,
  * so custom OpenAI-compatible gateways remain first-class and cannot drift
@@ -997,7 +1017,10 @@ export function getProviderAuthWarningKey(
     return "SIMPLYSF2E.Generator.NoApiKey";
   }
   try {
-    if (pageProtocol === "https:" && new URL(state.baseUrl).protocol === "http:") {
+    // Loopback http is exempt: Chrome/Firefox (and the Chromium desktop app)
+    // allow mixed content to it, so a local Ollama/LM Studio provider works
+    // from an HTTPS-served Foundry. Private-LAN and internet http still warn.
+    if (pageProtocol === "https:" && new URL(state.baseUrl).protocol === "http:" && !isLoopbackEndpoint(state.baseUrl)) {
       return "SIMPLYSF2E.Errors.MixedContentProvider";
     }
   } catch {

@@ -175,7 +175,11 @@ export function normalizePCConcept(raw, { level }) {
 export function pcStartingWealthGp(level, amount = "standard") {
   const lv = Math.min(Math.max(Math.round(Number(level)) || 1, 1), 20);
   const gp = PC_WEALTH_BY_LEVEL[lv - 1];
-  return Math.round(gp * (T.TREASURE_AMOUNT_MULTIPLIER[amount] ?? 1));
+  // Exact, not rounded to whole gp: stingy/generous scaling lands on half-gp
+  // steps (5 credits), which the gp-denominated budgets and credit coin
+  // padding represent exactly. Whole-gp rounding overpaid by up to 5 credits
+  // (level-1 stingy 75 credits became 80).
+  return gp * (T.TREASURE_AMOUNT_MULTIPLIER[amount] ?? 1);
 }
 
 /** Same lump sum as `pcStartingWealthGp`, surfaced in credits at 1 gp = 10 credits. */

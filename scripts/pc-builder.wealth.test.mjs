@@ -48,10 +48,12 @@ for (const [lv, gp] of Object.entries(EXPECTED)) {
 
 /* ---- Treasure amount multiplier still applies -------------------------- */
 
-// Level 1, generous: Math.round(15 * 1.5) = Math.round(22.5) = 23.
-assert.equal(pcStartingWealthGp(1, "generous"), 23, "level-1 generous must be round(15 * 1.5) = 23");
-// Level 1, stingy: Math.round(15 * 0.5) = Math.round(7.5) = 8 (JS rounds .5 up).
-assert.equal(pcStartingWealthGp(1, "stingy"), 8, "level-1 stingy must be round(15 * 0.5) = 8");
+// No whole-gp rounding: the table values scaled by 0.5/1.5 land on exact
+// half-gp steps (5 credits), which the coin padding represents exactly.
+// Rounding to whole gp overpaid stingy/generous PCs by up to 5 credits
+// (level-1 stingy: 75 credits became 80).
+assert.equal(pcStartingWealthGp(1, "generous"), 22.5, "level-1 generous must be exact: 15 * 1.5 = 22.5 gp");
+assert.equal(pcStartingWealthGp(1, "stingy"), 7.5, "level-1 stingy must be exact: 15 * 0.5 = 7.5 gp");
 assert.equal(pcStartingWealthGp(5, "generous"), 405, "level-5 generous must be round(270 * 1.5) = 405");
 assert.equal(pcStartingWealthGp(10, "stingy"), 1150, "level-10 stingy must be round(2300 * 0.5) = 1150");
 // An unknown amount falls back to a 1x multiplier rather than NaN.
@@ -80,8 +82,11 @@ for (const lv of [1, 2, 5, 10, 20]) {
 }
 
 assert.equal(pcStartingWealthCredits(1), 150, "level-1 standard wealth is 150 credits (15 gp × 10)");
-assert.equal(pcStartingWealthCredits(1, "generous"), gpToCredits(23));
+assert.equal(pcStartingWealthCredits(1, "generous"), 225, "level-1 generous is exactly 225 credits");
+assert.equal(pcStartingWealthCredits(1, "stingy"), 75, "level-1 stingy is exactly 75 credits (not rounded up to 80)");
+assert.equal(pcStartingWealthCredits(3, "stingy"), 375, "level-3 stingy is exactly 375 credits (75 gp × 0.5 × 10)");
 assert.equal(pcStartingWealthCredits(5), 2700);
+assert.equal(pcStartingWealthCredits(5, "generous"), gpToCredits(405));
 assert.equal(pcStartingWealthCredits(20), 1_120_000);
 
 console.log("pc-builder starting-wealth regression check: all assertions passed");

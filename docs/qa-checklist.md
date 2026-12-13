@@ -1247,3 +1247,12 @@ The AI requests are shorter and the replies are asked for as one-line JSON. Offl
 | 29x.1 | Preview a Monster with a missing spell. Switch to NPC and back without generating again. | NPC shows its own brief and has no Monster Create or Replace spell actions. Monster shows the same blocked preview on return. | Generator | | |
 | 29x.2 | From the Actors sidebar, select a slow compendium source for Reskin. Immediately drop another NPC into Reskin. Then try a source that cannot be opened. | The most recent successful selection displays its own data. The failed source leaves that selection in place and shows a warning. | Generator | | |
 | 29x.3 | Create an NPC using a scaffold with a placeholder portrait and a still-image token mapped by an art module. Open the handout as a player and narrow its journal window. Repeat with an animated token. | The still image becomes the portrait and stays inside the journal page. The animated token keeps its world token art and supplies no handout portrait. | NPC / Journal | | |
+
+## 30. Deferred fixes (2026-12-13)
+
+| ID | Step | Expected | Where | Result | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 30.1 | In an HTTPS-served Foundry, connect a loopback provider (`http://localhost:11434/v1`, Ollama) and generate a monster. Then set a plain-http private-network address (`http://192.168.x.x`) and reopen the Generator. | The loopback provider shows no mixed-content warning and the run works (browser permitting). The network address still shows the mixed-content warning and generation stays blocked. | Provider Setup / Generator | | |
+| 30.2 | Start a long generation in the Generator. While it runs, open Provider Setup and press Save, Save & Test and Load models. Also open Welcome (module API) and press Connect. | Each press is refused with the "run in progress" notice and nothing is saved or tested. After the run finishes, the same presses save normally. | Provider Setup / Welcome | | |
+| 30.3 | Create a level 1 character with Treasure amount Stingy, and a level 3 character with Stingy. Add up the created character's gear value and coin remainder. | Total starting assets are exactly 75 credits (level 1) and 375 credits (level 3), with no rounding up to whole gold pieces. | Generator (Character) | | |
+| 30.4 | Generate a shop with stock in more than one quantity. Read the price column header at wide and narrow (~460 px) window widths. | The header reads "Credits each" wide and "Cr. each" narrow, and each row's price times its quantity sums to the total stock value line. | Shop | | |
