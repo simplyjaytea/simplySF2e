@@ -23,11 +23,11 @@ export async function restoreEncounterDraft(draft) {
   const { name, partyLevel, partySize, budget } = draft;
   if (typeof name !== "string" || !name.trim() || !inRange(partyLevel, 1, 20)
     || !inRange(partySize, 1, 8) || !validBudget(budget) || !Array.isArray(draft.members)
-    || !draft.members.some((member) => member.count > 0)) throw new Error("Invalid encounter draft");
+    || !draft.members.some((member) => member.count > 0)) throw new Error(globalThis.game?.i18n?.localize?.("SIMPLYSF2E.Errors.InvalidEncounterDraft") ?? "Invalid encounter draft");
   const members = [];
   for (const { role, count, treasureGroupBudget, creature } of draft.members) {
     if (!["boss", "minion"].includes(role) || !inRange(count, 0, 8) || !validBudget(treasureGroupBudget)) {
-      throw new Error("Invalid encounter member");
+      throw new Error(globalThis.game?.i18n?.localize?.("SIMPLYSF2E.Errors.InvalidEncounterMember") ?? "Invalid encounter member");
     }
     // Restore even skipped members, since the GM can add them back after opening.
     let restored;

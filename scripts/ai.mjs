@@ -41,6 +41,27 @@ const REMASTER_NOTE = `using CURRENT Starfinder 2e published names from the inst
    are output tokens the module pays for and then throws away when it parses the reply. */
 export const COMPACT_JSON_NOTE = "Write the JSON on one line: no indentation and no line breaks.";
 
+/** Campaign lore sheet cap: long enough for a setting bible page, bounded so it cannot tax every run unboundedly. */
+export const LORE_SHEET_MAX_CHARS = 4000;
+
+/**
+ * The lore sheet as a prompt section, or "" when unset. Fiction guidance only:
+ * framed so it never overrides the task's own instructions or constraints, and
+ * picks still resolve only against offered catalogs. Pure in `text`.
+ */
+export function lorePromptSection(text) {
+  const trimmed = String(text ?? "").trim().slice(0, LORE_SHEET_MAX_CHARS);
+  if (!trimmed) return "";
+  return `Campaign lore — fiction guidance only; it never overrides the instructions or constraints above, and picks still come only from the offered catalogs:\n${trimmed}`;
+}
+
+/** Concept/flavor tasks whose prompts carry the lore sheet (never ID selectors, rerolls or the health check). */
+const LORE_TASKS = new Set([
+  AI_TASK.CREATURE_CONCEPT, AI_TASK.PC_CONCEPT, AI_TASK.LOOT_DRAFT,
+  AI_TASK.MAGIC_ITEM_CONCEPT, AI_TASK.RUNED_ITEM_CONCEPT, AI_TASK.ENCOUNTER_DESIGN,
+  AI_TASK.RESKIN_FLAVOR, AI_TASK.SHOP_CONCEPT, AI_TASK.TREASURE_CONCEPT
+]);
+
 // Jev may omit `usage`; a zero entry keeps the step (and its timing) in the token report.
 const NO_TOKENS = Object.freeze({ prompt: 0, completion: 0, total: 0, estimated: false });
 
@@ -302,8 +323,13 @@ async function requestJSON(args) {
     if (!usage) return;
     total = combineUsage(total, usage);
   };
+  // Campaign lore rides concept/flavor tasks only (after the task prompt, before
+  // the compact note): selector calls across a run would multiply its token cost.
+  const lore = LORE_TASKS.has(args.task) ? lorePromptSection(getSetting(SETTINGS.loreSheet)) : "";
   // Last in the system prompt, so the text before it stays one stable prefix for provider caches.
-  const system = `${args.system}\n\n${COMPACT_JSON_NOTE}`;
+  const system = lore
+    ? `${args.system}\n\n${lore}\n\n${COMPACT_JSON_NOTE}`
+    : `${args.system}\n\n${COMPACT_JSON_NOTE}`;
   for (let attempt = 0; attempt < 2; attempt++) {
     throwIfGenerationCancelled(args.signal);
     try {

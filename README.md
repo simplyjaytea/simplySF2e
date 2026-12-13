@@ -70,7 +70,7 @@ For named connections, custom endpoints, manual model IDs or saving without a te
 - **Ollama:** add your Foundry address to `OLLAMA_ORIGINS`.
 - **LM Studio:** enable CORS (Developer → Server Settings, or `lms server start --cors`) and authentication.
 - The local server must already be running before you test or generate.
-- A Foundry page served over **HTTPS** cannot call a provider on plain **HTTP**. Browsers block that request. Serve the provider over HTTPS, or open Foundry over HTTP on the same trusted network.
+- A Foundry page served over **HTTPS** cannot call a provider on plain **HTTP** at a network address: browsers block that request. The exception is your own computer: `localhost`, `127.x` and `[::1]` providers (Ollama, LM Studio) work from an HTTPS page in Chrome, Firefox and the Foundry desktop app. Safari still blocks them; there, serve the provider over HTTPS or open Foundry over HTTP on the same trusted network.
 
 **Saved connections (the connection bank).** You can keep several named connections, for example a hosted model and a local one, and switch between them.
 
@@ -79,10 +79,10 @@ For named connections, custom endpoints, manual model IDs or saving without a te
 - **New connection** (the + button) adds a connection and makes it active. A new connection never copies a key from another connection.
 - **Delete connection** (the trash button) removes the active connection. You cannot delete the last one.
 - AI Provider Setup and Compendium Sources are single windows: opening one again from another tool brings the open window to the front with your unsaved edits intact.
-- If a URL saved before this rule still contains a password or key, AI Provider Setup shows a warning under the field until you remove it. Then replace that secret at the provider, because players could read it.
-- When you have more than one saved connection, the generator and Item Forge headers show a drop-down so you can switch without opening setup. Switching is refused while another window is generating. The headers also have **Test provider connection** and **Configure AI provider** buttons.
+- If a URL saved before this rule still contains a password or key, AI Provider Setup shows a warning under the field, and every tool window's status strip shows it too, until you remove it. Then replace that secret at the provider, because players could read it.
+- When you have more than one saved connection, the generator and Item Forge headers show a drop-down so you can switch without opening setup. Switching, saving, testing and loading models are refused while another window is generating, so a run never picks up a half-changed connection. The headers also have **Test provider connection** and **Configure AI provider** buttons.
 
-**Tokens and run cost.** After each run, a folded **Token usage** line under the preview shows the run total and cost; open it to list each step. Estimated token counts are marked with ≈. The report shows cost when the provider reports it (OpenRouter does). For other providers, enter optional **Input price** and **Output price** (USD per 1M tokens) under **Cost estimate** on the connection in AI Provider Setup (the section opens by itself if a price is invalid). Manual estimates are marked with ≈. If only some requests can be priced, the report says **at least** instead. Prices are saved with the connection and used only when the provider reports no cost. Leaving them empty shows no cost for an unpriced request. Your chat connection's manual prices never apply to Jev.
+**Tokens and run cost.** After each run, a folded **Token usage** line under the preview shows the run total and cost; open it to list each step. Estimated token counts are marked with ≈. The report shows cost when the provider reports it (OpenRouter does). For other providers, enter optional **Input price** and **Output price** (USD per 1M tokens) under **Cost estimate** on the connection in AI Provider Setup (the section opens by itself if a price is invalid). Manual estimates are marked with ≈. If only some requests can be priced, the report says **at least** instead. If prices are set but a reply gives no per-side token split to price, the report says **unavailable** rather than showing nothing. Prices are saved with the connection and used only when the provider reports no cost. With no prices and no provider cost there is no cost line. Your chat connection's manual prices never apply to Jev.
 
 ### Fast picks (Jev)
 
@@ -148,7 +148,7 @@ Every mode except Reskin has three ways to start:
 
 **Recent previews** keeps the last five previews you moved away from, so a paid AI run is not lost when you generate again. **Open** brings one back in its own mode so you can review or create it, and the **x** removes it. Creating an actor takes its preview off the list. The list lasts until Foundry reloads.
 
-Text you have typed stays in the form when you press other buttons in the window (a counter, a reroll, Dismiss), so an unfinished description is not lost.
+Text you have typed stays in the form when you press other buttons in the window (a counter, a reroll, Dismiss), so an unfinished description is not lost. Pressing Create or Preview first with an empty description marks the field inline ("Fill in the Describe box first") and moves focus to it; typing clears the mark. The same applies to the Shop and Item Forge descriptions.
 
 While a generation runs, a progress bar names each step, shows how long each finished step took, and has a **Cancel generation** button. Tokens that streamed in before a cancel or a timeout are still counted. After each run the window shows a folded token usage line; open it for each step. Steps Jev can answer also show how long they took and which model answered.
 
@@ -157,6 +157,7 @@ AI-written prose is shown as text, not as Foundry commands. It cannot add links,
 **Advanced options** (a fold-out under the description) holds:
 
 - **Preset**: a flavor guide for the AI. It offers the eight Standard classes (Envoy, Mechanic, Mystic, Operative, Solarian, Soldier, Technomancer, Witchwarper), four Starfinder Archetypes (Corp Enforcer, Free Captain (Pirate), Street Cyberdoc, Bounty Hunter), and your own custom presets. **Manage presets** lets you create, edit, duplicate, delete, export and import custom presets as JSON. Custom presets are saved in the world.
+- **Campaign lore**: the same **Manage presets** window holds a world-shared lore sheet (up to 4,000 characters): factions, tone, names to reuse or avoid. **Save lore** stores it; its text is added to concept prompts only (creature, character, item, encounter, reskin, shop and treasure themes), never to the picking steps, so it costs roughly its own length once per concept rather than per pick. The window shows a rough token estimate; each run's token report shows the real usage. It shapes fiction only — picks still come only from your compendiums.
 - **Rarity**: the creature's rarity. In Character mode this becomes **Rarity cap**, which excludes ancestries, backgrounds and heritages rarer than the cap.
 - **Monster Adjustment**: **Normal**, **Elite (+1 Level)** or **Weak (-1 Level)** (not shown in Character or Encounter mode). It applies to single Monster and NPC generation.
 - **Treasure amount**: **Stingy**, **Standard** or **Generous**.
@@ -205,7 +206,7 @@ In an encounter preview, change each member's count or set it to Normal, Elite, 
 
 Fill **Describe the character** and set **Level** (1–20). Character generation is **complete-only**: it supports only the eight published Starfinder 2e classes (Envoy, Mechanic, Mystic, Operative, Solarian, Soldier, Technomancer, Witchwarper). If none of them is available in your enabled packs, the generator says so.
 
-SimplySF2e picks a real ancestry, heritage, background and class, plus feats, skills, equipment, starting wealth and (for Mystic, Technomancer and Witchwarper) spells. It puts them on a character actor, and the sf2e system works out AC, HP, saves and proficiencies itself. The preview shows **Skill priorities** and the picks with their match marks.
+SimplySF2e picks a real ancestry, heritage, background and class, plus feats, skills, equipment, starting wealth and (for Mystic, Technomancer and Witchwarper) spells. It puts them on a character actor, and the sf2e system works out AC, HP, saves and proficiencies itself. The preview shows the chosen class path (fighting style, specialization, exocortex or programming language), **Skill priorities** and the picks with their match marks.
 
 - **Feats** are checked against what the character will have at each level: its attributes (for example "Charisma +2"), skill ranks, heritage and class path. General feat slots can also hold skill feats, as in the system. If no legal feat exists for a slot, the character is still created with that slot empty, and the GM gets a whisper naming the slots to fill by hand. An illegal feat is never placed: an ancestry or class slot only takes a feat with that ancestry's or class's own trait, and a feat the ancestry, heritage, background or class path already grants is not picked again.
 - **Mystic and Witchwarper** spells use the tradition of the chosen connection or paradox, whatever the description says. If that tradition cannot be read, no class spell entry is made and the preview says so.
@@ -258,7 +259,7 @@ Pick an **Item type** from the compact row of kinds (its description shows below
 Notes:
 
 - Passive effects come only from real published items. If none survive the checks, the preview says the item will be flavor-only and suggests regenerating. If some effect kinds have no published source at your chosen level and rarity, the Forge lists them as not offered.
-- An activated power is a pre-written script macro named "Activate: *item name*", stored in a **SimplySF2e Item Forge** macro folder and linked from the item's description by an **Activate** link. The item is limited to once per day, and its uses refill when the owner uses the system's Rest for the Night. Deleting the last copy of a forged item also deletes its macro.
+- An activated power is a pre-written script macro named "Activate: *item name*", stored in a **SimplySF2e Item Forge** macro folder and linked from the item's description by an **Activate** link. Players can press Activate on their own items (the macro and folder grant Limited ownership: executable, not editable). The item is limited to once per day, and its uses refill when the owner uses the system's Rest for the Night. Deleting the last copy of a forged item also deletes its macro.
 - Prices preview in credits. The system recalculates the final price and level of graded weapons and armor itself.
 - Upgrades that install into any weapon or any armor are used, plus upgrades made for projectile weapons when the base weapon is in the projectile group. Upgrades restricted to other weapon or armor traits are skipped. The preview names any requested upgrade that did not fit, either because no slot was free or because it is not made for that weapon.
 - A created item keeps one grade label, and a base item that already has a published grade keeps it.
@@ -268,7 +269,7 @@ Notes:
 
 Fill **What does it sell, and who runs it?**, then set **Shop level** (0–20), **Stock size** (Small 8, Standard 16 or Large 24 items) and **Rarest stock** (Common, Uncommon or Rare). Press **Generate shop**.
 
-The AI writes the shop's name, keeper and description, and picks the stock from a list of real items in your equipment compendium: items of the shop's level or lower, of the kinds it sells, no rarer than your setting. It never names an item or a price itself. Each row shows the item's published level and price in credits. Consumables and ammunition are stocked 3 at a time, everything else singly. Remove any row with its **×** button. **Generate another shop** keeps the current preview until the new one is ready.
+The AI writes the shop's name, keeper and description, and picks the stock from a list of real items in your equipment compendium: items of the shop's level or lower, of the kinds it sells, no rarer than your setting. It never names an item or a price itself. Each row shows the item's published level and its price per item ("Credits each"); quantity is a separate column. Consumables and ammunition are stocked 3 at a time, everything else singly. Remove any row with its **×** button. **Generate another shop** keeps the current preview until the new one is ready.
 
 Click a row’s quantity to edit it or choose an alternative of the same item type within the preview’s original level and rarity limits. The shortlist shows the compendium source and price. **Undo remove** restores the last removed row with its quantity.
 
@@ -290,7 +291,7 @@ The budget is a number from the *Starfinder GM Core* Treasure by Level table, sh
 
 Generated loot and character wealth use Starfinder currency: **Credits** (as a Credstick item) and **UPB**. Both are copied from the templates bundled with the sf2e system. If the AI talks about gold, silver, copper or platinum, the amount is converted to credits at the system's rate (1 gp = 10 credits; 1 credit = 1 UPB = 1 sp). Treasure budgets and starting wealth are shown in credits.
 
-Treasure per level follows the *Starfinder GM Core* Party Treasure table. Player-character starting wealth follows the *Starfinder GM Core* Character Wealth table (Lump Sum column).
+Treasure per level follows the *Starfinder GM Core* Party Treasure table. Player-character starting wealth follows the *Starfinder GM Core* Character Wealth table (Lump Sum column), scaled exactly by your **Treasure amount**: Stingy and Generous land on exact credit amounts (a level-1 Stingy character starts with 75 credits), never rounded up to whole gold pieces.
 
 ## What you still review by hand
 
@@ -344,7 +345,7 @@ Before you roll back, back up your world.
 
 - **What is sent.** Each generation sends your description, the generator's own instructions, and lists of candidate compendium entries (spells, feats, equipment, abilities and so on, mostly by name with the details the AI needs to choose between them) to the provider of the active connection. [Fast picks (Jev)](#fast-picks-jev) go to openrouter.ai or TypeSafe instead, using Jev's chosen source. A Reskin also sends the dropped creature's name, level, rarity, traits, blurb and the names of its strikes and abilities. Nothing else in the world is sent. A hosted provider's own data policy applies to what it receives. A local Ollama or LM Studio server keeps everything on your machine.
 - **Where keys live.** API keys, the saved-connections list and manual prices are stored in **client** scope, meaning in your own browser only. They are not synced to the world or to other users, and the normal settings screen never displays them. Each key is sent, as a bearer token, only to the exact endpoint it was authorized for. Because keys are per browser, a second GM, or you on another computer, must enter the key again.
-- **What is shared with the world.** The active **API Base URL** and **Model** are **world** settings, so every client in the world can read them. Switching connections updates them for the world. Because of that, a URL that carries a user name, password or key-like query parameter is refused when you save. Temperature, max tokens, request timeout, run token budget, run deadline, Free Archetype, compendium sources and custom presets are also world settings.
+- **What is shared with the world.** The active **API Base URL** and **Model** are **world** settings, so every client in the world can read them. Switching connections updates them for the world. Because of that, a URL that carries a user name, password or key-like query parameter is refused when you save. Temperature, max tokens, request timeout, run token budget, run deadline, Free Archetype, compendium sources, custom presets and the campaign lore sheet are also world settings.
 - **Bug reports.** Copying a report does not send it anywhere. **Open GitHub issue** opens the issue form without the report. GitHub receives the report only if you paste it and submit the issue.
 
 ## Status

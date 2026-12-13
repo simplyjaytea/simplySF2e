@@ -98,6 +98,7 @@ const mocks = {
   freeArchetypeNeedsPrerequisiteValidation, manualNotesContent, validateArchetypeSlotPlacement: recordPlacement, jevKeySource: () => "connection",
   supportedClassCandidates: (candidates) => candidates,
   getProviderRequestConfig: () => ({}), getProviderAuthWarningKey: () => null,
+  baseUrlCredentialWarning: () => null, bindPromptErrorClear: () => {},
   BUILT_IN_PRESETS: [], getCustomPresets: () => [], findPreset: () => null, examplePrompt: () => "",
   presetPickerGroups: () => ({ selectedId: "", standard: [], custom: [] }),
   THREATS: {}, TREASURE_AMOUNT_MULTIPLIER: {}, randomBrief: () => "A dwarf",

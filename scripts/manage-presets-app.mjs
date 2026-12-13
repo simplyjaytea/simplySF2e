@@ -1,4 +1,4 @@
-import { MODULE_ID } from "./settings.mjs";
+import { MODULE_ID, SETTINGS, getSetting } from "./settings.mjs";
 import { TREASURE_AMOUNT_MULTIPLIER } from "./tables.mjs";
 import { esc } from "./text.mjs";
 import {
@@ -106,7 +106,8 @@ export class ManagePresetsApp extends HandlebarsApplicationMixin(ApplicationV2) 
       deletePreset: ManagePresetsApp.#onDelete,
       exportPreset: ManagePresetsApp.#onExport,
       exportAll: ManagePresetsApp.#onExportAll,
-      importPresets: ManagePresetsApp.#onImport
+      importPresets: ManagePresetsApp.#onImport,
+      saveLore: ManagePresetsApp.#onSaveLore
     }
   };
 
@@ -124,7 +125,21 @@ export class ManagePresetsApp extends HandlebarsApplicationMixin(ApplicationV2) 
   }
 
   async _prepareContext() {
-    return { presets: getCustomPresets() };
+    const loreText = String(getSetting(SETTINGS.loreSheet) ?? "");
+    return {
+      presets: getCustomPresets(),
+      loreText,
+      // Rough pre-run estimate (actual per-run usage is in each token report).
+      loreTokens: Math.ceil(loreText.trim().length / 4)
+    };
+  }
+
+  static async #onSaveLore() {
+    // Trimmed and capped to the same bound ai.mjs applies again at prompt time.
+    const text = String(this.element?.querySelector('[name="loreSheet"]')?.value ?? "").trim().slice(0, 4000);
+    await game.settings.set(MODULE_ID, SETTINGS.loreSheet, text);
+    ui.notifications.info(game.i18n.localize("SIMPLYSF2E.Presets.LoreSaved"));
+    await this.#refresh();
   }
 
   async #refresh() {

@@ -102,6 +102,15 @@ const mocks = {
   lastRunTokenTotal,
   runCost,
   formatCost,
+  // Test double for settings' credential scan: reason from the URL shape, first query name.
+  apiBaseUrlCredentialInfo: (value) => {
+    try {
+      const url = new URL(String(value));
+      if (url.username || url.password) return { reason: "userinfo", name: "" };
+      const name = url.searchParams.keys().next().value ?? "";
+      return { reason: name ? "query-secret" : null, name };
+    } catch { return { reason: null, name: "" }; }
+  },
   getActiveProviderPrices: () => activePrices
 };
 
@@ -187,7 +196,51 @@ assert.ok(app._formatLastRunCost().includes("SIMPLYSF2E.Tokens.LastRunEstimated"
   const legacy = new TestApp();
   legacy._tokenUsage = [{ label: "old", usage }];
   assert.equal(legacy._buildTokenReport().costText, null, "legacy entry without prices: no cost");
+  // Total-only usage (no prompt/completion split) with manual prices set: the cost
+  // line says unavailable (partial) instead of disappearing entirely.
+  activePrices = { inputPerM: 1, outputPerM: 1 };
+  currentConnection = "priced-conn";
+  const opaque = new TestApp();
+  opaque._recordTokens("A", { prompt: 0, completion: 0, total: 500, estimated: false });
+  assert.ok(opaque._buildTokenReport().costText.includes("CostPartialUnavailable"),
+    "total-only usage with manual prices: unavailable, not blank");
   activePrices = { inputPerM: null, outputPerM: null };
+}
+
+// 1c. Stored-URL credential warning for the shared status bar.
+{
+  const { baseUrlCredentialWarning } = appModule.namespace;
+  assert.equal(baseUrlCredentialWarning({ baseUrlCredential: null, baseUrl: "https://api.example.com/v1" }), null,
+    "clean saved URL: no warning");
+  assert.ok(baseUrlCredentialWarning({ baseUrlCredential: "userinfo", baseUrl: "https://user:pass@api.example.com/v1" }).includes("StoredUrlUserinfo"),
+    "userinfo in the saved URL warns in the tool windows");
+  const secret = baseUrlCredentialWarning({ baseUrlCredential: "query-secret", baseUrl: "https://api.example.com/v1?api_key=abc" });
+  assert.ok(secret.includes("StoredUrlSecret") && secret.includes("api_key"),
+    "query secret warns and names the parameter, never the value");
+}
+
+// 1d. Inline prompt validation: typing in a flagged prompt field clears the
+// flag in the DOM (no re-render) and in app state, exactly once.
+{
+  const { bindPromptErrorClear } = appModule.namespace;
+  const listeners = {};
+  const prompt = {
+    attrs: { "aria-invalid": "true", "aria-describedby": "spf-prompt-error" },
+    getAttribute(name) { return this.attrs[name] ?? null; },
+    removeAttribute(name) { delete this.attrs[name]; },
+    addEventListener(type, fn) { listeners[type] = fn; }
+  };
+  const error = { hidden: false };
+  const element = { querySelector: (sel) => (sel.includes("prompt") && !sel.includes("#") ? prompt : error) };
+  let cleared = 0;
+  bindPromptErrorClear(element, () => { cleared += 1; });
+  listeners.input();
+  assert.equal(prompt.attrs["aria-invalid"], undefined, "typing removes aria-invalid");
+  assert.equal(prompt.attrs["aria-describedby"], undefined, "typing removes aria-describedby");
+  assert.equal(error.hidden, true, "typing hides the inline error");
+  assert.equal(cleared, 1, "typing clears the app state once");
+  listeners.input();
+  assert.equal(cleared, 1, "further typing does not re-clear an unflagged field");
 }
 
 // 2. Cancellation lifecycle

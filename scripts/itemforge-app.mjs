@@ -14,7 +14,7 @@ import {
 import { createActivationMacro } from "./macro-templates.mjs";
 import { SourcesConfigApp } from "./sources-app.mjs";
 import { gpToCredits } from "./currency.mjs";
-import { SpfApp } from "./app-base.mjs";
+import { SpfApp, baseUrlCredentialWarning, bindPromptErrorClear } from "./app-base.mjs";
 import { CONSOLE_HEIGHT, windowPartsConfig } from "./window-parts.mjs";
 import { progressView } from "./progress.mjs";
 import { getPacksFor, describeMissingSources } from "./compendium.mjs";
@@ -83,6 +83,8 @@ export class ItemForgeApp extends SpfApp {
   /** Form values, kept across re-renders. "kind": "wondrous"|"augmentation"|"crystal"|"weapon"|"armor". */
   #input = { prompt: "", level: 4, rarity: "common", kind: "wondrous" };
   #busy = false;
+  /** Inline prompt validation (D5): set when a generate is refused for an empty prompt. */
+  #promptError = false;
   #error = null;
   #readinessOpen = false;
   #concept = null;
@@ -102,6 +104,7 @@ export class ItemForgeApp extends SpfApp {
 
   _onPartRendered(partId, element) {
     super._onPartRendered?.(partId, element);
+    if (partId === "brief") bindPromptErrorClear(element, () => { this.#promptError = false; });
     if (partId !== "status") return;
     element.querySelector("details[data-readiness]")?.addEventListener("toggle", (event) => {
       this.#readinessOpen = event.currentTarget.open;
@@ -115,12 +118,14 @@ export class ItemForgeApp extends SpfApp {
     return {
       input: this.#input,
       busy: this.#busy,
+      promptError: this.#promptError && !this.#input.prompt.trim(),
       canCancel: this._canCancel,
       lastRunCost: this._formatLastRunCost(),
       error: this.#error,
       canReportBug: this._canReportBug(this.#error),
       progress: progressView(this._progress, this._elapsedUnits()),
       apiKeyWarning: authWarningKey ? game.i18n.localize(authWarningKey) : null,
+      baseUrlCredentialWarning: baseUrlCredentialWarning(authState),
       providerBaseUrl: authState.baseUrl,
       provider: authState.provider,
       connectionName: authState.connectionName,
@@ -282,9 +287,12 @@ export class ItemForgeApp extends SpfApp {
     if (this.#busy) return;
     this.#readForm();
     if (!this.#input.prompt.trim()) {
-      ui.notifications.warn(game.i18n.localize("SIMPLYSF2E.ItemForge.NoPrompt"));
+      this.#promptError = true;
+      await this.render({ parts: ["brief"] });
+      this.element?.querySelector?.('[name="prompt"]')?.focus?.();
       return;
     }
+    this.#promptError = false;
     this.#busy = true;
     this.#error = null;
     // Keep the previous preview (and its token report) on screen until this run

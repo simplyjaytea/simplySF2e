@@ -267,3 +267,17 @@ Generator creature and character previews. Built by `unmatchedRows(lists)` in `s
 - The template lists only `found` rows (and, for a character, `empty` feat slots), then one `<p class="spf-unmatched-line">` per list when its array is non-empty. Creature spells and feats keep their reroll die on that line, with the same `data-kind` and `data-index` as before.
 - The lists themselves (`preview.spells` and so on) are unchanged, so the match summary and the completion card count as before.
 - The Loot `<ul>` carries `data-section="loot"`; the app flashes it after Reroll loot and the row of a rerolled pick after a pick reroll (`#flashPick`, `#playFlash`).
+
+## Inline prompt validation (D5, 2026-12-13)
+
+Generator, Shop and Item Forge briefs. Replaces the empty-prompt toast: the refusal now marks the field inline.
+
+| Field | Type | Meaning | Fixture values |
+| --- | --- | --- | --- |
+| `promptError` | boolean | `true` only while the last generate was refused for an empty prompt and the current prompt is still empty (`#promptError && !input.prompt.trim()` in each app's `_prepareContext()`). Always supplied by Generator, Shop and Item Forge; Treasure's theme stays optional and supplies none. | `false` everywhere else; `true` in `generator-prompt-error`, `shop-prompt-error`, `itemforge-prompt-error` |
+
+Behaviour:
+
+- The prompt `<textarea>` gets `aria-invalid="true"` and `aria-describedby="spf-prompt-error"`; `<p id="spf-prompt-error" class="spf-field-error" role="alert">` under it carries the window's existing NoPrompt string (`Errors.NoPrompt`, `Shop.NoPrompt`, `ItemForge.NoPrompt`). `.spf-field-error` lives in shared `styles/simplysf2e.css` (moved from Provider Setup, whose `:has()` fold rule still applies).
+- On refusal the app sets its `#promptError`, renders the brief part and focuses the prompt field. No toast is sent.
+- Typing in the field clears it without a re-render: `bindPromptErrorClear(element, clear)` in `scripts/app-base.mjs`, bound once per brief part element in each app's `_onPartRendered`, removes the aria attributes, hides the message (`hidden`) and clears the app flag. A successful generate also clears the flag before the run starts.

@@ -1,4 +1,15 @@
 <div class="spf-window-body simplysf2e-manage-presets spf-hud">
+  <section class="spf-card spf-lore-sheet">
+    <h3>{{localize "SIMPLYSF2E.Presets.LoreTitle"}}</h3>
+    <div class="form-group stacked">
+      <label for="spf-lore-sheet">{{localize "SIMPLYSF2E.Presets.Lore"}}</label>
+      <textarea id="spf-lore-sheet" name="loreSheet" rows="5" maxlength="4000" placeholder="{{localize 'SIMPLYSF2E.Presets.LorePlaceholder'}}">{{loreText}}</textarea>
+      <p class="spf-hint">{{localize "SIMPLYSF2E.Presets.LoreHint" tokens=loreTokens}}</p>
+    </div>
+    <button type="button" class="spf-secondary" data-action="saveLore">
+      <i aria-hidden="true" class="fa-solid fa-floppy-disk"></i> {{localize "SIMPLYSF2E.Presets.LoreSave"}}
+    </button>
+  </section>
   {{#if presets.length}}
     <ul class="spf-manage-list spf-card spf-hud-list">
       {{#each presets}}

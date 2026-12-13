@@ -2,7 +2,7 @@
 // builders in scripts/generator-context/*.mjs (rows, creature-preview,
 // encounter-preview, reskin-context, pc-preview, result-context).
 import {
-  RARITIES, providerContext, PROVIDER_ATTENTION, TOKEN_REPORT, TOKEN_REPORT_COST, TOKEN_REPORT_PARTIAL, progressAt, MONSTER_STEPS,
+  RARITIES, providerContext, PROVIDER_ATTENTION, PROVIDER_URL_WARNING, TOKEN_REPORT, TOKEN_REPORT_COST, TOKEN_REPORT_PARTIAL, progressAt, MONSTER_STEPS,
   concept, computeStats, adjustedStats, localize
 } from "./_shared.mjs";
 import { signed } from "../../../scripts/text.mjs";
@@ -72,6 +72,7 @@ export function generatorContext(mode, patch = {}) {
     input,
     busy: false,
     busyMessage: null,
+    promptError: false,
     canCancel: false,
     error: null,
     progress: null,
@@ -203,7 +204,7 @@ function multiclassPicker(selected) {
 }
 
 /** Character preview window; buildPCPreviewContext() (pc-preview.mjs) supplies the feat rows and emptyFeatNotice. */
-function characterPreview(id, { feats, emptyFeatNotice = null, multiclass = null }) {
+function characterPreview(id, { feats, emptyFeatNotice = null, multiclass = null, classPaths = [] }) {
   const pcConcept = { name: "Kess Vandrel", level: 3, blurb: "A disgraced envoy who still believes in the mission.", spellcasting: { tradition: "occult" }, backstory: "Kess left the Pact Worlds diplomatic corps after a treaty she negotiated was used as cover for a raid." };
   return {
     id,
@@ -212,7 +213,7 @@ function characterPreview(id, { feats, emptyFeatNotice = null, multiclass = null
       input: { level: 3 }, showEmptyState: false, tokenReport: TOKEN_REPORT,
       pcPreview: {
         concept: pcConcept,
-        ancestry: named("Human"), heritage: named("Skilled Heritage Human", false), background: named("Diplomatic Attaché"), class: named("Envoy"),
+        ancestry: named("Human"), heritage: named("Skilled Heritage Human", false), background: named("Diplomatic Attaché"), class: named("Envoy"), classPaths,
         skillPriorities: [{ name: "Diplomacy" }, { name: "Society" }, { name: "Intimidation" }],
         automaticSkills: false,
         spellcastingNotice: "Spellcasting data for this class is incomplete in the installed system; spells were picked best-effort.",
@@ -257,6 +258,8 @@ export default [
     app: "generator",
     context: generatorContext("monster", { ...PROVIDER_ATTENTION, sourcesReady: false, sourceMissing: "Spells, Feats" })
   },
+  { id: "generator-url-credential-warning", app: "generator", context: generatorContext("monster", { ...PROVIDER_URL_WARNING }) },
+  { id: "generator-prompt-error", app: "generator", context: generatorContext("monster", { promptError: true }) },
   { id: "generator-jev-off", app: "generator", context: generatorContext("monster", { jevSource: null }) },
   { id: "generator-readiness-open", app: "generator", context: generatorContext("monster", { readinessOpen: true }) },
   { id: "generator-readiness-open-jev-off", app: "generator", context: generatorContext("monster", { readinessOpen: true, jevSource: null }) },
@@ -414,7 +417,8 @@ export default [
   // the emptyFeatNotice build in buildPCPreviewContext() (pc-preview.mjs): a found feat has no empty
   // flag set; an empty slot is { found: false, empty: true } and the notice lists it.
   characterPreview("generator-character-preview", {
-    feats: [{ ...named("Nimble Dodge"), empty: false }, { ...named("Hobnobber", false), empty: false }]
+    feats: [{ ...named("Nimble Dodge"), empty: false }, { ...named("Hobnobber", false), empty: false }],
+    classPaths: [{ name: "Sharpshooter" }]
   }),
   characterPreview("generator-character-multiclass-preview", {
     feats: [{ ...named("Mystic Dedication"), empty: false }, { ...named("Nimble Dodge"), empty: false }],

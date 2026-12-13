@@ -38,13 +38,13 @@ globalThis.game = {
   },
   settings: {
     get(module, key) {
-      if (module === MODULE_ID && key === SETTINGS.customPresets) {
+      if (module === MODULE_ID && (key === SETTINGS.customPresets || key === SETTINGS.loreSheet)) {
         return settingsStore[key];
       }
       return undefined;
     },
     async set(module, key, value) {
-      if (module === MODULE_ID && key === SETTINGS.customPresets) {
+      if (module === MODULE_ID && (key === SETTINGS.customPresets || key === SETTINGS.loreSheet)) {
         settingsStore[key] = value;
       }
     }
@@ -96,6 +96,8 @@ const context = vm.createContext({
 
 const mocks = {
   MODULE_ID,
+  SETTINGS,
+  getSetting: (key) => settingsStore[key],
   TREASURE_AMOUNT_MULTIPLIER,
   esc,
   PRESET_RARITIES,
@@ -217,5 +219,23 @@ await actions.importPresets.call(manageApp);
 assert.equal(getCustomPresets().length, 3);
 assert.equal(generatorRendered, true, "Generator re-rendered after import");
 assert.ok(notifications.some((n) => n.msg.includes("SIMPLYSF2E.Presets.ImportDone")));
+
+// Campaign lore sheet: context carries the stored text and a token estimate;
+// saveLore trims and stores the textarea value.
+{
+  delete settingsStore[SETTINGS.loreSheet];
+  const before = await manageApp._prepareContext();
+  assert.equal(before.loreText, "", "lore context: empty when nothing is stored");
+  assert.equal(before.loreTokens, 0, "lore context: zero estimate when empty");
+  settingsStore[SETTINGS.loreSheet] = "abcd";
+  const withLore = await manageApp._prepareContext();
+  assert.equal(withLore.loreText, "abcd");
+  assert.equal(withLore.loreTokens, 1, "lore estimate is about chars/4");
+  manageApp.element = { querySelector: () => ({ value: "  Dockside markets favour scavengers.  " }) };
+  notifications.length = 0;
+  await actions.saveLore.call(manageApp);
+  assert.equal(settingsStore[SETTINGS.loreSheet], "Dockside markets favour scavengers.", "saveLore stores the trimmed text");
+  assert.ok(notifications.some((n) => n.msg.includes("SIMPLYSF2E.Presets.LoreSaved")), "saveLore confirms with LoreSaved");
+}
 
 console.log("manage-presets-app.test.mjs: dialogs and action handlers passed");

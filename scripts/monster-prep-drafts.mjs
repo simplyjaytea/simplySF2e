@@ -15,12 +15,12 @@ export function readMonsterDrafts(storage, key) {
   const raw = storage.getItem(key);
   if (raw === null) return [];
   const data = JSON.parse(raw);
-  if (data.version !== VERSION || !Array.isArray(data.drafts)) throw new Error("Unknown monster draft format");
+  if (data.version !== VERSION || !Array.isArray(data.drafts)) throw new Error(globalThis.game?.i18n?.localize?.("SIMPLYSF2E.Errors.UnknownMonsterDraftFormat") ?? "Unknown monster draft format");
   return data.drafts;
 }
 
 export function writeMonsterDrafts(storage, key, drafts) {
-  if (drafts.length > MAX_DRAFTS) throw new Error("Monster draft limit exceeded");
+  if (drafts.length > MAX_DRAFTS) throw new Error(globalThis.game?.i18n?.localize?.("SIMPLYSF2E.Errors.MonsterDraftLimit") ?? "Monster draft limit exceeded");
   storage.setItem(key, JSON.stringify({ version: VERSION, drafts }));
 }
 
@@ -57,7 +57,7 @@ async function reissueRows(rows, category) {
 /** Reopen only if all accepted picks still resolve to the same installed records. */
 export async function restoreMonsterDraft(draft) {
   const concept = structuredClone(draft.concept);
-  if (!Number.isInteger(concept?.level) || concept.level < -1 || concept.level > 24) throw new Error("Invalid monster level");
+  if (!Number.isInteger(concept?.level) || concept.level < -1 || concept.level > 24) throw new Error(globalThis.game?.i18n?.localize?.("SIMPLYSF2E.Errors.InvalidMonsterLevel") ?? "Invalid monster level");
   await reissueRows(concept.specialAbilities, "abilities");
   await reissueRows(concept.spellcasting?.spells, "spells");
   await reissueRows(concept.focusSpells, "spells");
@@ -65,21 +65,21 @@ export async function restoreMonsterDraft(draft) {
   await reissueRows(concept.equipment, "equipment");
   await reissueRows(concept.loot, "equipment");
   const resolved = await resolveConcept(concept, { exactContent: true });
-  if (selectionSignature(resolved) !== draft.picks) throw new Error("The saved compendium picks changed");
+  if (selectionSignature(resolved) !== draft.picks) throw new Error(globalThis.game?.i18n?.localize?.("SIMPLYSF2E.Errors.SavedPicksChanged") ?? "The saved compendium picks changed");
 
   // Use the actual saved credit quantities, which may have changed in a reroll.
   const coins = draft.currency.map(({ name, quantity }) => {
     if (!parseCoins(name) || !Number.isInteger(quantity) || quantity < 1 || quantity > CURRENCY_ITEM_MAX) {
-      throw new Error("Invalid saved currency");
+      throw new Error(globalThis.game?.i18n?.localize?.("SIMPLYSF2E.Errors.InvalidSavedCurrency") ?? "Invalid saved currency");
     }
     return { name, quantity, value: 0 };
   });
   const currency = await resolveLoot({ ...concept, loot: coins }, { exactContent: true });
-  if (currency.length !== coins.length) throw new Error("A saved currency template is unavailable");
+  if (currency.length !== coins.length) throw new Error(globalThis.game?.i18n?.localize?.("SIMPLYSF2E.Errors.SavedCurrencyUnavailable") ?? "A saved currency template is unavailable");
   resolved.loot = resolved.loot.filter((row) => !parseCoins(row.name));
   for (const [slot, row] of currency.entries()) {
     const { index } = draft.currency[slot];
-    if (!Number.isInteger(index) || index < 0 || index > resolved.loot.length) throw new Error("Invalid currency position");
+    if (!Number.isInteger(index) || index < 0 || index > resolved.loot.length) throw new Error(globalThis.game?.i18n?.localize?.("SIMPLYSF2E.Errors.InvalidCurrencyPosition") ?? "Invalid currency position");
     resolved.loot.splice(index, 0, row);
   }
   const manifest = assertComplete(completionManifest({ mode: "monster", concept, resolved }));

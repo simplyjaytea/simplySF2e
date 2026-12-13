@@ -189,7 +189,11 @@ export default [
   {
     id: "manage-presets-list",
     app: "manage-presets",
-    context: { presets: [preset("p1", "Vesk raider band"), preset("p2", "Corporate security (a deliberately very long preset name that must not break the row)"), preset("p3", "Void cultists")] }
+    context: {
+      presets: [preset("p1", "Vesk raider band"), preset("p2", "Corporate security (a deliberately very long preset name that must not break the row)"), preset("p3", "Void cultists")],
+      loreText: "The docks are run by the Chain gangs; scavengers are honoured, debtors are auctioned, and nobody says the word grimdark on the Drift.",
+      loreTokens: 37
+    }
   },
-  { id: "manage-presets-empty", app: "manage-presets", context: { presets: [] } }
+  { id: "manage-presets-empty", app: "manage-presets", context: { presets: [], loreText: "", loreTokens: 0 } }
 ];

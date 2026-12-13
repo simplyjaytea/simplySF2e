@@ -447,7 +447,7 @@ assert.match(fnBody(source, "async _setStep(key) {"), /await this\.render\(this\
   assert.equal(modeSlideFrom("bogus", "npc"), null);
   const read = (path) => readFileSync(new URL(path, root), "utf8");
   const generatorApp = read("scripts/generator-app.mjs");
-  assert.match(generatorApp, /if \(partId !== "brief"\) return;\s*this\.#playModeSlide\(element\);/);
+  assert.match(generatorApp, /if \(partId !== "brief"\) return;\s*bindPromptErrorClear\(element, \(\) => \{ this\.#promptError = false; \}\);\s*this\.#playModeSlide\(element\);/);
   assert.match(generatorApp, /const from = modeSlideFrom\(this\.#modeShown, mode\);\s*this\.#modeShown = mode;\s*if \(from === null\) return;\s*toggle\.style\.setProperty\("--spf-mode-from", String\(from\)\);\s*toggle\.classList\.add\("spf-slide"\);/);
   const appBase = read("scripts/app-base.mjs");
   assert.match(appBase, /static ARRIVE_ON_OPEN = true;/);

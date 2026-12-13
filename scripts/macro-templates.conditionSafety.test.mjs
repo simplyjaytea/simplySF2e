@@ -6,6 +6,7 @@
 // break out of the macro's ChatMessage/notification HTML strings.
 // Run: node scripts/macro-templates.conditionSafety.test.mjs
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { buildActivationCommand } from "./macro-templates.mjs";
 import { normalizeMagicItemConcept } from "./item-builder.mjs";
 
@@ -113,3 +114,38 @@ assert.match(flavors.at(-1), /&lt;img src=x onerror=&quot;acting&quot;&gt;/,
 assert.doesNotMatch(flavors.at(-1), /<img/, "raw acting HTML must not reach roll flavor");
 
 console.log("macro/item-builder AI-text escaping check: all assertions passed");
+
+/* -------------------- player execution ownership -------------------- */
+
+// Foundry v14 Macro#canUserExecute requires document ownership of at least
+// LIMITED, so a companion macro created with default ownership (NONE for
+// everyone but the GM creator) cannot be run by the item's player owner from
+// the Activate link. Both the folder and the macro must grant LIMITED (1) to
+// all players: enough to execute, not enough to edit the command.
+{
+  const source = await readFile(new URL("./macro-templates.mjs", import.meta.url), "utf8");
+  const folderStart = source.indexOf("await Folder.create({");
+  const folderArgs = source.slice(folderStart, source.indexOf("});", folderStart));
+  assert.match(folderArgs, /ownership:\s*\{\s*default:\s*1\s*\}/,
+    "macro folder grants LIMITED (1) so players can reach the companion macros");
+  const macroStart = source.indexOf("await Macro.create({");
+  const macroArgs = source.slice(macroStart, source.indexOf("});", macroStart));
+  assert.match(macroArgs, /ownership:\s*\{\s*default:\s*1\s*\}/,
+    "companion macro grants LIMITED (1): players can execute it, only the GM can edit it");
+  console.log("macro ownership check: all assertions passed");
+}
+
+/* -------------------- macro-body localization -------------------- */
+
+// Every player-visible macro string goes through loc/locf with an English
+// fallback (the generic i18n-keys scan does not see loc/locf calls, so check
+// the referenced keys exist here), and no bare literal throw remains.
+{
+  const source = await readFile(new URL("./macro-templates.mjs", import.meta.url), "utf8");
+  const lang = JSON.parse(await readFile(new URL("../lang/en.json", import.meta.url), "utf8"));
+  const keys = [...new Set([...source.matchAll(/SIMPLYSF2E\.ItemForge\.(Macro\w+)/g)].map((m) => m[1]))];
+  assert.ok(keys.length >= 20, `macro bodies reference their strings (found ${keys.length} keys)`);
+  for (const key of keys) assert.equal(typeof lang.SIMPLYSF2E.ItemForge[key], "string", `ItemForge.${key} exists in lang/en.json`);
+  assert.doesNotMatch(source, /throw new Error\("/, "no literal macro/module error text remains");
+  console.log("macro localization check: all assertions passed");
+}
