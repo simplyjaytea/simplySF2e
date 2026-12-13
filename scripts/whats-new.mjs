@@ -9,6 +9,41 @@
 /** Newest first. title and each bullet are i18n keys in lang/en.json; a note has 2 to 5 bullets. */
 export const RELEASE_NOTES = [
   {
+    id: "2026-12-12-night-integration",
+    title: "SIMPLYSF2E.WhatsNew.Note.NightIntegration.Title",
+    bullets: [
+      "SIMPLYSF2E.WhatsNew.Note.NightIntegration.B1",
+      "SIMPLYSF2E.WhatsNew.Note.NightIntegration.B2",
+      "SIMPLYSF2E.WhatsNew.Note.NightIntegration.B3",
+      "SIMPLYSF2E.WhatsNew.Note.NightIntegration.B4"
+    ]
+  },
+  {
+    id: "2026-12-10-encounter-drafts",
+    title: "SIMPLYSF2E.WhatsNew.Note.EncounterDrafts.Title",
+    bullets: [
+      "SIMPLYSF2E.WhatsNew.Note.EncounterDrafts.B1",
+      "SIMPLYSF2E.WhatsNew.Note.EncounterDrafts.B2",
+      "SIMPLYSF2E.WhatsNew.Note.EncounterDrafts.B3"
+    ]
+  },
+  {
+    id: "2026-12-10-keyboard-and-sources",
+    title: "SIMPLYSF2E.WhatsNew.Note.KeyboardAndSources.Title",
+    bullets: [
+      "SIMPLYSF2E.WhatsNew.Note.KeyboardAndSources.B1",
+      "SIMPLYSF2E.WhatsNew.Note.KeyboardAndSources.B2"
+    ]
+  },
+  {
+    id: "2026-12-10-spell-repair",
+    title: "SIMPLYSF2E.WhatsNew.Note.SpellRepair.Title",
+    bullets: [
+      "SIMPLYSF2E.WhatsNew.Note.SpellRepair.B1",
+      "SIMPLYSF2E.WhatsNew.Note.SpellRepair.B2"
+    ]
+  },
+  {
     id: "2026-12-09-monster-ability-swap",
     title: "SIMPLYSF2E.WhatsNew.Note.MonsterAbilitySwap.Title",
     bullets: [

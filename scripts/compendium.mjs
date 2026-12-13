@@ -747,6 +747,24 @@ export function limitFeatCandidates(
  * @returns {Promise<{name: string, rank: number, traits: string[]}[]>} sorted by rank then name
  */
 export async function getSpellCandidates(tradition, maxRank, keywords = [], plannedPicks = null) {
+  const candidates = await collectSpellCandidates(tradition, maxRank);
+  return limitSpellCandidates(candidates, keywords, SPELL_CANDIDATE_LIMIT, plannedPicks);
+}
+
+/** The manual picker needs every regular spell at the missing slot's rank,
+ * including cantrips at rank 0. Recheck the same fields on the chosen document. */
+export function matchesSpellRepairSlot(entry, tradition, rank) {
+  if (entry?.type !== "spell" || entry.system?.ritual) return false;
+  const { traditions = [], value: traits = [] } = entry.system?.traits ?? {};
+  if (!traditions.includes(tradition) || traits.includes("focus")) return false;
+  return (traits.includes("cantrip") ? 0 : entry.system?.level?.value) === rank;
+}
+
+export function getSpellRepairCandidates(tradition, rank) {
+  return collectSpellCandidates(tradition, rank, { repair: true });
+}
+
+async function collectSpellCandidates(tradition, maxRank, { repair = false } = {}) {
   const candidates = [];
   const seen = new Set();
   for (const packId of getPacksFor("spells")) {
@@ -755,6 +773,7 @@ export async function getSpellCandidates(tradition, maxRank, keywords = [], plan
     for (const entry of entries) {
       if (entry.type !== "spell") continue;
       if (entry.system?.ritual) continue;
+      if (repair && !matchesSpellRepairSlot(entry, tradition, maxRank)) continue;
       const traditions = entry.system?.traits?.traditions ?? [];
       if (!traditions.includes(tradition)) continue;
       const traits = entry.system?.traits?.value ?? [];
@@ -767,7 +786,7 @@ export async function getSpellCandidates(tradition, maxRank, keywords = [], plan
     }
   }
   candidates.sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name));
-  return limitSpellCandidates(candidates, keywords, SPELL_CANDIDATE_LIMIT, plannedPicks);
+  return candidates;
 }
 
 /**

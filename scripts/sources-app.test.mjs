@@ -13,6 +13,7 @@ if (!vm.SourceTextModule) {
 
 import { MODULE_ID, SETTINGS } from "./settings.mjs";
 import { CATEGORIES, DEFAULT_PACKS } from "./compendium.mjs";
+import { applyFilter } from "./sources-filter.mjs";
 
 let settingsStore = {};
 const notifications = [];
@@ -100,6 +101,7 @@ const mocks = {
   SETTINGS,
   CATEGORIES,
   DEFAULT_PACKS,
+  applyFilter,
   getSetting: (key) => settingsStore[key],
   detectAvailablePacks: mockDetectAvailablePacks
 };
@@ -206,4 +208,67 @@ assert.ok(
   "Notification shown on reset"
 );
 
-console.log("sources-app.test.mjs: context preparation, form submission, and reset assertions passed");
+// 5. Changing a checked row updates the selected-only view without saving.
+const savedBeforeFilter = settingsStore[SETTINGS.sourcePacks];
+const ownerDocument = { activeElement: null };
+const control = (properties = {}) => ({
+  ...properties,
+  listeners: {},
+  addEventListener(event, handler) { this.listeners[event] = handler; },
+  focus() { ownerDocument.activeElement = this; }
+});
+const filter = control({ value: "" });
+const selectedOnly = control({ checked: true });
+const filterStatus = {};
+const filterCount = {};
+const noMatch = {};
+const clear = control();
+const categoryCount = {};
+const checkbox = control({ checked: true, dataset: { pack: "world.items", package: "starfinder-homebrew" } });
+const row = {
+  querySelector(selector) { return selector === ".spf-pack-title" ? { textContent: "Supply Cabinet" } : checkbox; }
+};
+const fieldset = {
+  querySelector() { return categoryCount; },
+  querySelectorAll() { return [row]; }
+};
+const fields = new Map([
+  ["[data-source-filter]", filter],
+  ["[data-source-selected-only]", selectedOnly],
+  ["[data-source-filter-status]", filterStatus],
+  ["[data-source-filter-count]", filterCount],
+  ["[data-source-no-match]", noMatch],
+  ["[data-source-filter-clear]", clear]
+]);
+app.element = {
+  ownerDocument,
+  querySelector: (selector) => fields.get(selector),
+  querySelectorAll: () => [fieldset]
+};
+app._onRender();
+assert.equal(row.hidden, false);
+checkbox.focus();
+checkbox.checked = false;
+checkbox.listeners.change();
+assert.equal(row.hidden, true);
+assert.equal(fieldset.hidden, true);
+assert.equal(noMatch.hidden, false);
+assert.equal(ownerDocument.activeElement, selectedOnly);
+assert.match(filterCount.textContent, /"shown":0/);
+assert.match(categoryCount.textContent, /"selected":0/);
+clear.listeners.click();
+assert.equal(row.hidden, false);
+assert.equal(checkbox.checked, false);
+assert.equal(ownerDocument.activeElement, filter);
+filter.value = "starfinder-homebrew";
+filter.listeners.input();
+assert.equal(row.hidden, false, "The live search includes the module name");
+filter.value = "world.items";
+filter.listeners.input();
+assert.equal(row.hidden, false, "The live search includes the full pack id");
+filter.value = "cabinet";
+filter.listeners.input();
+assert.equal(row.hidden, false, "The live search includes the pack title");
+assert.equal(settingsStore[SETTINGS.sourcePacks], savedBeforeFilter, "Filtering never writes settings");
+
+console.log("sources-app.test.mjs: context, submission, reset and live filter assertions passed");

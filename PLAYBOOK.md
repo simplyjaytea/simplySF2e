@@ -15,6 +15,8 @@ The one file every agent (Claude, Codex, anything else) reads first. It holds wh
 
 ## 1. Where we are (rewrite each session)
 
+**2026-12-13 · Beta candidate.** Named encounter drafts restore party settings. Placement retries crowded layouts around the GM's anchor. Changing modes invalidates spell repairs and ability swaps. Rejected item drops preserve pending NPC loads, detached Create buttons are ignored, and scaffold ranking accepts v14 mapped portraits. Offline: 219 regression files and 107 interface fixtures at both widths passed. Live QA remains open for placement, spellcasting, mapped art, handouts and concurrent restocks (see [checklist](docs/qa-checklist.md), 28c and 29).
+
 **2026-12-09 · Beta promotion.** At handoff, GitHub `main` was `7603d1d` (#92). The user approved promotion after fixes. The promoted code came from `next` at `e4840f0e885d1f75be52c04115d410ceb4664199`. Its file tree matches the tested head of [PR #95](https://github.com/simplyjaytea/simplySF2e/pull/95), `42dd77f`. Merging into `main` triggers the [beta release workflow](.github/workflows/auto-release.yml).
 
 - **Prep and generation.** GMs can save Monster drafts, pin gear, rebalance an encounter, place actors on the scene, compare AI runs, edit shop stock, and undo a Treasure removal. Create All locks the roster before queued loot edits finish. Shop skips unpriced items. Treasure counts each unavailable item once. Cancelling while prices load preserves the previous preview. Item Forge handles pack and grade pricing. Compendium ranking is faster, and shorter AI requests keep the available choices. [Marketplace fixes #93](https://github.com/simplyjaytea/simplySF2e/pull/93) · [Integrated features #94](https://github.com/simplyjaytea/simplySF2e/pull/94)

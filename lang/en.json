@@ -265,6 +265,19 @@
           "B1": "Set each encounter member to Normal, Elite, or Weak in the preview.",
           "B2": "Counts and adjustments update the XP and threat without another AI call."
         },
+        "EncounterDrafts": {
+          "Title": "Save encounters for game night",
+          "B1": "Save a named roster with its counts, adjustments and reviewed picks in this browser.",
+          "B2": "Reopen it from Saved encounters with the AI offline.",
+          "B3": "Automatic token placement skips squares occupied by tokens on the same floor."
+        },
+        "NightIntegration": {
+          "Title": "Steadier previews, placement, and handouts",
+          "B1": "Monster and NPC show only their own previews.",
+          "B2": "Reskin keeps the latest selection and warns if a source fails to open.",
+          "B3": "Automatic placement reserves room for larger followers first on crowded maps.",
+          "B4": "NPC handouts can use still-image token art and keep portraits inside the journal page."
+        },
         "MonsterPrepDrafts": {
           "Title": "Keep gear and save Monster drafts",
           "B1": "Name a Monster preview and reopen it after a reload.",
@@ -547,6 +560,16 @@
           "B2": "AC, HP, attacks, saves, skills and DCs move to GM Core values for that level.",
           "B3": "Each stat keeps its relative strength."
         },
+        "KeyboardAndSources": {
+          "Title": "Clearer keyboard navigation and pack filtering",
+          "B1": "Action buttons stay clear of keyboard focus in short windows.",
+          "B2": "Selected only updates immediately when you untick a compendium pack."
+        },
+        "SpellRepair": {
+          "Title": "Repair missing creature spells",
+          "B1": "Monster and NPC previews keep the draft when a required spell is missing.",
+          "B2": "Replace spells with matching compendium entries without another AI request."
+        },
         "MonsterAbilitySwap": {
           "Title": "Swap one Monster ability",
           "B1": "Pick a different compendium ability in a Monster preview.",
@@ -644,6 +667,8 @@
       "RerollPickInvalid": "The AI did not pick a listed option for {name}. The preview is unchanged. Try the reroll again.",
       "RerollPickBlocked": "{name} cannot be used for this creature (the console says why). The preview is unchanged.",
       "Discard": "Discard",
+      "EmptyHintEncounter": "Choose Preview first to review the roster or Create encounter to create all its actors.",
+      "EmptyHintSavedEncounter": "Open a saved encounter to use it without AI, or choose Preview first to generate a new roster.",
       "EmptyHintReskin": "Nothing generated yet. Drop an NPC above. Reskin and create makes the copy in one step. Preview first shows it here and creates nothing until you confirm.",
       "EmptyHintReskinReady": "Reskin and create makes the copy in one step. Preview first shows it here and creates nothing until you confirm.",
       "XPUnit": "XP",
@@ -736,7 +761,13 @@
       "SwapAbility": "Swap ability",
       "SwapAbilityLabel": "Swap {name}",
       "ReplacementAbility": "Compendium ability",
-      "SwapAbilityUnavailable": "That ability is no longer available for this monster."
+      "SwapAbilityUnavailable": "That ability is no longer available for this monster.",
+      "CreatureCreationBlocked": "Resolve the missing picks before creating this actor. Missing: {names}.",
+      "MissingSpells": "Missing spells",
+      "RepairSpell": "Replace spell",
+      "RepairSpellLabel": "Replace {name}",
+      "RepairSpellNone": "No available replacement spell of this rank and tradition was found in the enabled compendiums.",
+      "RepairSpellUnavailable": "That spell is no longer available for this slot. Choose another replacement."
     },
     "Presets": {
       "None": "(No preset)",
@@ -1365,6 +1396,10 @@
     },
     "PrepDrafts": {
       "Heading": "Saved Monster drafts",
+      "Saved": "Draft saved in this browser.",
+      "MemberUnavailable": "Could not reopen {name}. Check that its compendium sources are installed and enabled, then reopen the encounter.",
+      "EncounterHeading": "Saved encounters",
+      "DeleteEncounter": "Remove this saved encounter from this browser?",
       "Save": "Save draft",
       "Name": "Draft name",
       "SaveFailed": "Could not save the draft. Clear a saved draft if you have reached the limit of 20.",

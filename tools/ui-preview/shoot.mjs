@@ -52,6 +52,28 @@ function serve() {
   return new Promise((resolve) => server.listen(0, "127.0.0.1", () => resolve(server)));
 }
 
+/** Use real Tab presses: scrollIntoView alone misses controls under a pinned bar. */
+async function coveredKeyboardControl(page) {
+  const maxPresses = await page.locator(".window-content :is(input, select, textarea, button, summary, a[href], [tabindex])").count();
+  for (let i = 0; i < maxPresses + 1; i++) {
+    await page.keyboard.press("Tab");
+    const state = await page.evaluate(() => {
+      const focused = document.activeElement;
+      if (!focused?.closest(".window-content")) return { end: true };
+      const target = focused.matches("input[type=radio]") ? focused.closest("label") ?? focused : focused;
+      const rect = target.getBoundingClientRect();
+      const top = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+      const bar = top?.closest(".spf-actions, .spf-generate-row");
+      const blocked = bar && !bar.contains(target) && getComputedStyle(bar).position === "sticky";
+      return blocked ? { covered: focused.getAttribute("aria-label") || focused.name
+        || focused.textContent.trim() || focused.dataset.action } : {};
+    });
+    if (state.end) return null;
+    if (state.covered) return state.covered;
+  }
+  return null;
+}
+
 const fixtures = [];
 for (const file of listFixtureFiles()) {
   const mod = await import(pathToFileURL(join(here, "fixtures", file)));
@@ -138,6 +160,8 @@ try {
         });
         await page.locator(".application").screenshot({ path: join(OUT, `${name}-short.png`) });
         if (unreachable) problems.push(`${name}: in a ${SHORT_HEIGHT}px window a control cannot be scrolled into view: "${unreachable}"`);
+        const covered = await coveredKeyboardControl(page);
+        if (covered) problems.push(`${name}: in a ${SHORT_HEIGHT}px window a pinned action bar covers keyboard focus on "${covered}"`);
         await page.close();
         page = null;
       } catch (err) {

@@ -158,13 +158,12 @@ Template: `templates/sources.hbs`. Supply in: `SourcesConfigApp._prepareContext(
 Pure helper (node-tested): `packMatches(pack, { query, selectedOnly })` → `false` when `selectedOnly && !pack.checked`; otherwise `true` when the trimmed, lower-cased query is empty or is a substring of `pack.title`, `pack.package` or `pack.id` (lower-cased). The fixture (`tools/ui-preview/fixtures/dialogs.mjs`) contains the same logic; test at least: empty query, title match, package match, case-insensitivity, selectedOnly with an unchecked pack, selectedOnly plus query.
 
 Behaviour (`_onRender`):
-- Filtering is **client side**: on `input` of `[data-source-filter]` and `change` of `[data-source-selected-only]`, store `#filter`, then for every `label.spf-pack` set `hidden` from `packMatches` using the checkbox's **current** `checked` state (DOM, not the saved setting), set each `fieldset[data-source-category]`'s `hidden` when all its rows are hidden, update `[data-source-filter-count]` with `game.i18n.format("SIMPLYSF2E.Sources.FilterStatus", { shown, total })`, toggle `[data-source-filter-status]` and `[data-source-no-match]`. **Never re-render** for a filter change: unsaved ticks stay, focus stays in the field, scroll position stays.
+- Typing a query, toggling **Selected only**, or changing a pack checkbox updates the filter in place. Both the initial render and the live filter use `applyFilter` with the pack title, module name, pack ID, and current check state. The visible rows, category counts, filter count and no-match message update together.
 - Hidden rows keep their checkboxes in the form; `#onSubmit` already reads `input[data-category=…]:checked` across hidden rows, so a filtered save keeps unchecked/checked edits outside the filter. Do not change that query.
-- "Selected only" re-evaluates only when the filter changes, not on each checkbox click (a row the GM just unticked must not vanish under the pointer).
-- On `change` of any pack checkbox, update that category's `[data-source-count]` text (`SIMPLYSF2E.Sources.CategoryCount`, `{selected, total}`).
+- If unticking a pack hides the focused checkbox, focus moves to the next visible pack, the previous visible pack, or **Selected only** when no visible pack remains.
 - `[data-source-filter-clear]` clears both controls, re-applies (all rows visible) and returns focus to the filter field.
 - A re-render (Reset) re-applies `#filter` through the context fields above, so the view does not jump back to unfiltered.
-- Save/Reset stay in the pinned footer; nothing about them changes.
+- The footer pins during scrolling and scrolls with the content while a control has visible focus.
 
 Keys: new `SIMPLYSF2E.Sources.FilterLabel`, `.FilterPlaceholder`, `.SelectedOnly`, `.FilterStatus`, `.ClearFilter`, `.NoMatches`, `.CategoryCount`.
 

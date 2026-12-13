@@ -30,11 +30,20 @@ entries.push(
 globalThis.game.compendiumArt = { enabled: true, get: (uuid) => uuid === "Compendium.sf2e.alien-core-bestiary.Actor.mapped" ? { actor: "modules/art/mapped.webp" } : undefined };
 assert.equal((await findBestiaryScaffold({ traits: ["aberration"], size: "med", level: 5 }))._id, "mapped",
   "mapped art outranks a closer size and level among equal trait matches");
+globalThis.game.compendiumArt.get = (uuid) => uuid.endsWith(".mapped") ? { img: "modules/art/mapped.webp" } : undefined;
+assert.equal((await findBestiaryScaffold({ traits: ["aberration"], size: "med", level: 5 }))._id, "mapped",
+  "v14 img mappings count even with placeholder index art");
 assert.equal((await findBestiaryScaffold({ traits: ["aberration", "amphibious"], size: "med", level: 5 }))._id, "two-traits",
   "a better trait match still outranks art");
 assert.equal(scaffoldArt({ img: placeholder }), null, "the default npc.svg is not reported as creature art");
 assert.equal(scaffoldArt(null), null);
 assert.equal(scaffoldArt({ img: "modules/art/ksarik.webp" }), "modules/art/ksarik.webp");
+const tokenImage = "modules/art/ksarik-token.webp";
+const withTexture = (img, src) => ({ img, prototypeToken: { texture: { src } } });
+assert.equal(scaffoldArt(withTexture(placeholder, tokenImage)), tokenImage);
+assert.equal(scaffoldArt(withTexture("portrait.webp", tokenImage)), "portrait.webp");
+assert.equal(scaffoldArt(withTexture(placeholder, "icons/svg/mystery-man.svg")), null);
+assert.equal(scaffoldArt(withTexture(placeholder, "animated.WEBM?v=2")), null);
 globalThis.game.compendiumArt = { enabled: false, get: () => ({ actor: "modules/art/mapped.webp" }) };
 assert.equal((await findBestiaryScaffold({ traits: ["aberration"], size: "med", level: 5 }))._id, "plain",
   "disabled compendium art mapping gives no preference");
