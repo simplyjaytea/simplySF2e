@@ -3,6 +3,7 @@
 // Run: node scripts/creature-pipeline.draft.test.mjs
 import assert from "node:assert/strict";
 import { generateCreature } from "./creature-pipeline.mjs";
+import { assertComplete } from "./completion.mjs";
 
 const events = [];
 const rawDraft = { name: "Test Bandit", level: 2, specialAbilities: [], feats: [], equipment: [], strikes: [], loot: [] };
@@ -35,5 +36,46 @@ await assert.rejects(generateCreature({
 assert.deepEqual(events, ["step:concept", "draft", "step:match"], "onDraft fires between the concept step and the first grounding step");
 assert.equal(drafted.name, "Test Bandit");
 assert.equal(drafted.gmPrompt, "a bandit", "the handed-over draft carries the GM prompt");
+
+const rankedSpell = (_id, name, rank, traits = []) => ({
+  _id, name, type: "spell",
+  system: { level: { value: rank }, traits: { traditions: ["arcane"], value: traits } }
+});
+const originalSpells = [
+  rankedSpell("spark", "Void Spark", 1, ["cantrip"]),
+  rankedSpell("flare", "Void Flare", 1)
+];
+let enabledPack;
+globalThis.game = {
+  packs: new Map([
+    ["sf2e.spells", { getIndex: async () => originalSpells }],
+    ["world.backup-spells", { getIndex: async () => [] }]
+  ]),
+  settings: { get: () => ({ spells: [enabledPack] }) }
+};
+const casterInput = {
+  mode: "monster", prompt: "a caster", level: 2, rarity: "common", allowSpellcasting: true, treasureAmount: "standard",
+  ai: {
+    ...ai,
+    generateConcept: async () => ({
+      concept: { ...rawDraft, spellcasting: { tradition: "arcane", keywords: ["void"] } },
+      usage: null
+    }),
+    selectSpells: async ({ candidates }) => ({
+      spells: candidates.map(({ name, rank, ref }) => ({ name, rank, candidate: ref })),
+      focusSpells: [],
+      usage: null
+    })
+  },
+  onStep: (id) => { if (id === "match") enabledPack = "world.backup-spells"; }
+};
+enabledPack = "sf2e.spells";
+const blocked = await generateCreature({ ...casterInput, allowSpellRepair: true });
+assert.equal(blocked.concept.name, rawDraft.name);
+assert.deepEqual(blocked.resolved.spells.map(({ entry }) => entry), [null, null]);
+assert.deepEqual(blocked.manifest.unresolved.map(({ name }) => name), ["Void Spark", "Void Flare"]);
+assert.throws(() => assertComplete(blocked.manifest), /Generation is incomplete/);
+enabledPack = "sf2e.spells";
+await assert.rejects(generateCreature(casterInput), /Generation is incomplete/);
 
 console.log("creature-pipeline.draft.test.mjs: draft handed over before grounding passed");

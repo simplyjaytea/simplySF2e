@@ -27,7 +27,7 @@
       {{#if this.packs.length}}
         {{#each this.packs}}
           <label class="spf-pack" {{#if this.hidden}}hidden{{/if}}>
-            <input type="checkbox" data-category="{{../key}}" data-pack="{{this.id}}" {{#if this.checked}}checked{{/if}}>
+            <input type="checkbox" data-category="{{../key}}" data-pack="{{this.id}}" data-package="{{this.package}}" {{#if this.checked}}checked{{/if}}>
             <span class="spf-pack-title">{{this.title}}</span>
             <span class="spf-pack-source">{{this.package}}{{#if this.isDefault}} &middot; {{localize "SIMPLYSF2E.Sources.Default"}}{{/if}}</span>
           </label>

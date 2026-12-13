@@ -126,7 +126,7 @@ for (const [mode, preview] of [
   assert.match(
     generatorApp,
     mode === "monster" || mode === "npc"
-      ? new RegExp(`${preview}: \\["monster", "npc"\\]\\.includes\\(this\\.#input\\.mode\\) \\?`)
+      ? new RegExp(`${preview}: creaturePreviewActive \\?`)
       : new RegExp(`${preview}: this\\.#input\\.mode === "${mode}" \\?`),
     `generator must hide other modes' stale previews while ${mode} mode is active`
   );
@@ -740,7 +740,7 @@ for (const key of ["immunities", "resistances", "weaknesses"]) {
 }
 // Unmatched picks: one line under each list, never a struck-through row.
 for (const list of ["spells", "feats", "equipment", "loot"]) {
-  const lines = generator.match(new RegExp(`\\{\\{#if (?:preview|pcPreview)\\.unmatched\\.${list}\\.length\\}\\}\\s*<p class="spf-unmatched-line"`, "g")) ?? [];
+  const lines = generator.match(new RegExp(`\\{\\{#if (?:preview|pcPreview)\\.unmatched\\.${list}\\.length\\}\\}\\s*<p class="spf-unmatched-line(?=[" {])`, "g")) ?? [];
   assert.equal(lines.length, 2, `${list} must have an unmatched line in the creature and the character preview`);
 }
 assert.match(generator, /class="spf-unmatched-line"[^>]*>\s*<i aria-hidden="true" class="fa-solid fa-circle-exclamation spf-unmatched"><\/i>\s*<strong>\{\{localize "SIMPLYSF2E\.Preview\.NotMatched"\}\}<\/strong>/,

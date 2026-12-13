@@ -31,6 +31,22 @@
   </details>
   {{/if}}
 
+  {{#if encounterDrafts}}
+  <details class="spf-disclosure spf-card" data-fold="encounter-prep-drafts">
+    <summary><span class="spf-disclosure-label"><i class="fa-solid fa-bookmark" aria-hidden="true"></i> {{localize "SIMPLYSF2E.PrepDrafts.EncounterHeading"}}</span></summary>
+    <ul class="spf-recent-list">
+      {{#each encounterDrafts}}
+      <li class="spf-recent-row spf-recent-encounter">
+        <i class="spf-recent-icon fa-solid fa-bookmark" aria-hidden="true"></i>
+        <span class="spf-recent-text"><strong class="spf-recent-name" data-tooltip-text="{{this.name}}">{{this.name}}</strong></span>
+        <button type="button" class="spf-recent-open" data-action="openEncounterDraft" data-draft-kind="encounter" data-draft-id="{{this.id}}" aria-label="{{localize 'SIMPLYSF2E.Recent.OpenAria' name=this.name}}" {{#if @root.busy}}disabled{{/if}}><i aria-hidden="true" class="fa-solid fa-folder-open"></i> {{localize "SIMPLYSF2E.Recent.Open"}}</button>
+        <button type="button" class="spf-icon-btn" data-action="deleteEncounterDraft" data-draft-kind="encounter" data-draft-id="{{this.id}}" aria-label="{{localize 'SIMPLYSF2E.PrepDrafts.DeleteAria' name=this.name}}" {{#if @root.busy}}disabled{{/if}}><i aria-hidden="true" class="fa-solid fa-xmark"></i></button>
+      </li>
+      {{/each}}
+    </ul>
+  </details>
+  {{/if}}
+
   {{#if recent}}
   <section class="spf-recent spf-card" aria-labelledby="spf-recent-heading">
     <h3 id="spf-recent-heading" data-tooltip="{{localize 'SIMPLYSF2E.Recent.Hint'}}"><i aria-hidden="true" class="fa-solid fa-clock-rotate-left"></i> {{localize "SIMPLYSF2E.Recent.Heading"}}</h3>
@@ -154,7 +170,15 @@
   {{/if}}
 
   {{#if showEmptyState}}
-    <p class="spf-empty">{{#if reskinMode}}{{#if reskinSource}}{{localize "SIMPLYSF2E.Generator.EmptyHintReskinReady"}}{{else}}{{localize "SIMPLYSF2E.Generator.EmptyHintReskin"}}{{/if}}{{else}}{{localize "SIMPLYSF2E.Generator.EmptyHint"}}{{/if}}</p>
+    <p class="spf-empty">
+      {{#if reskinMode}}
+        {{#if reskinSource}}{{localize "SIMPLYSF2E.Generator.EmptyHintReskinReady"}}{{else}}{{localize "SIMPLYSF2E.Generator.EmptyHintReskin"}}{{/if}}
+      {{else if encounterMode}}
+        {{#if encounterDrafts}}{{localize "SIMPLYSF2E.Generator.EmptyHintSavedEncounter"}}{{else}}{{localize "SIMPLYSF2E.Generator.EmptyHintEncounter"}}{{/if}}
+      {{else}}
+        {{localize "SIMPLYSF2E.Generator.EmptyHint"}}
+      {{/if}}
+    </p>
   {{/if}}
 
   {{#if preview}}
@@ -164,6 +188,9 @@
       <span class="spf-level">{{localize "SIMPLYSF2E.Generator.Creature"}} {{preview.stats.level}}</span>
       {{#if preview.matchSummary}}<span class="spf-level spf-match-summary" data-tooltip="{{localize 'SIMPLYSF2E.Preview.Found'}}"><i aria-hidden="true" class="fa-solid fa-circle-check"></i> {{preview.matchSummary.text}}</span>{{/if}}
     </header>
+    {{#if creatureBlockers}}
+      <p class="notification warning" role="status">{{localize "SIMPLYSF2E.Generator.CreatureCreationBlocked" names=creatureBlockers}}</p>
+    {{/if}}
     {{#if preview.concept.blurb}}<p class="spf-blurb"><em>{{preview.concept.blurb}}</em></p>{{/if}}
     <div class="spf-traits">
       {{#each preview.traits}}<span class="spf-trait">{{this}}</span>{{/each}}
@@ -225,9 +252,7 @@
       </ul>
     {{/if}}
 
-    {{! Each section lists the picks that matched; the ones that did not
-        close the section on one "Not matched" line, each still with its
-        reroll die (unmatchedRows, rows.mjs). }}
+    {{! Unmatched required spells in a blocked creature preview can be replaced by hand. }}
     {{#if preview.concept.spellcasting}}
       <h3>{{localize "SIMPLYSF2E.Preview.Spells"}}
         <span class="spf-spell-dc">{{localize "SIMPLYSF2E.Preview.DC"}} {{preview.stats.spellDC}}, {{localize "SIMPLYSF2E.Preview.Attack"}} {{preview.display.spellAttack}} ({{preview.concept.spellcasting.tradition}})</span>
@@ -242,10 +267,20 @@
         {{/if}}{{/each}}
       </ul>
       {{#if preview.unmatched.spells.length}}
-      <p class="spf-unmatched-line" data-tooltip="{{localize 'SIMPLYSF2E.Preview.NotFound'}}">
+      <p class="spf-unmatched-line{{#if creatureBlockers}} spf-spell-repair{{/if}}" {{#unless creatureBlockers}}data-tooltip="{{localize 'SIMPLYSF2E.Preview.NotFound'}}"{{/unless}}>
         <i aria-hidden="true" class="fa-solid fa-circle-exclamation spf-unmatched"></i>
-        <strong>{{localize "SIMPLYSF2E.Preview.NotMatched"}}</strong>
-        {{#each preview.unmatched.spells}}<span class="spf-unmatched-pick">{{this.name}} <span class="spf-rank">({{#if this.rank}}{{localize "SIMPLYSF2E.Preview.Rank"}} {{this.rank}}{{else}}{{localize "SIMPLYSF2E.Preview.Cantrip"}}{{/if}})</span>{{#if this.rerollable}}<button type="button" class="spf-icon-btn spf-reroll-pick" data-action="rerollPick" data-kind="spell" data-index="{{this.index}}" data-tooltip="{{localize 'SIMPLYSF2E.Generator.RerollPickTooltip'}}" aria-label="{{localize 'SIMPLYSF2E.Generator.RerollPickLabel' name=this.name}}" {{#if @root.busy}}disabled{{/if}}><i aria-hidden="true" class="fa-solid fa-dice-d20"></i></button>{{/if}}</span>{{/each}}
+        <strong>{{#if creatureBlockers}}{{localize "SIMPLYSF2E.Generator.MissingSpells"}}{{else}}{{localize "SIMPLYSF2E.Preview.NotMatched"}}{{/if}}</strong>
+        {{#each preview.unmatched.spells}}
+          <span class="spf-unmatched-pick">{{this.name}} <span class="spf-rank">({{#if this.rank}}{{localize "SIMPLYSF2E.Preview.Rank"}} {{this.rank}}{{else}}{{localize "SIMPLYSF2E.Preview.Cantrip"}}{{/if}})</span>
+            {{#if this.rerollable}}
+              {{#if @root.creatureBlockers}}
+                <button type="button" data-action="repairSpell" data-index="{{this.index}}" aria-label="{{localize 'SIMPLYSF2E.Generator.RepairSpellLabel' name=this.name}}" {{#if @root.busy}}disabled{{/if}}>{{localize "SIMPLYSF2E.Generator.RepairSpell"}}</button>
+              {{else}}
+                <button type="button" class="spf-icon-btn spf-reroll-pick" data-action="rerollPick" data-kind="spell" data-index="{{this.index}}" data-tooltip="{{localize 'SIMPLYSF2E.Generator.RerollPickTooltip'}}" aria-label="{{localize 'SIMPLYSF2E.Generator.RerollPickLabel' name=this.name}}" {{#if @root.busy}}disabled{{/if}}><i aria-hidden="true" class="fa-solid fa-dice-d20"></i></button>
+              {{/if}}
+            {{/if}}
+          </span>
+        {{/each}}
       </p>
       {{/if}}
     {{/if}}
@@ -342,7 +377,7 @@
     {{/if}}
 
     <footer class="spf-actions">
-      <button type="button" class="spf-primary" data-action="createActor" {{#if busy}}disabled{{/if}}>
+      <button type="button" class="spf-primary" data-action="createActor" {{#if busy}}disabled{{else if creatureBlockers}}disabled{{/if}}>
         <i aria-hidden="true" class="fa-solid fa-user-plus"></i> {{localize "SIMPLYSF2E.Generator.CreateActor"}}
       </button>
       {{#if preview.loot.length}}
@@ -431,6 +466,11 @@
       <button type="button" class="spf-primary" data-action="createActor" {{#if busy}}disabled{{else if encounterPreview.allSkipped}}disabled{{/if}}>
         <i aria-hidden="true" class="fa-solid fa-users"></i> {{localize "SIMPLYSF2E.Generator.CreateAll"}}
       </button>
+      {{#if canSaveEncounterDraft}}
+      <button type="button" class="spf-secondary" data-action="saveEncounterDraft" {{#if busy}}disabled{{/if}}>
+        <i aria-hidden="true" class="fa-solid fa-bookmark"></i> {{localize "SIMPLYSF2E.PrepDrafts.Save"}}
+      </button>
+      {{/if}}
       <button type="button" class="spf-danger" data-action="discard" {{#if busy}}disabled{{/if}}>
         <i aria-hidden="true" class="fa-solid fa-trash"></i> {{localize "SIMPLYSF2E.Generator.Discard"}}
       </button>

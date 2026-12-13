@@ -458,11 +458,6 @@
   background: color-mix(in srgb, var(--spf-brand-dark) 40%, var(--spf-window-bg-deep));
 }
 
-/* Keyboard focus scrolls a control clear of the pinned row. */
-.simplysf2e .spf-window-body.spf-hud {
-  scroll-padding-block-end: 3.5rem;
-}
-
 /* --------------------------------------------------------------------------
    Form controls: sleek dark console inputs across every app.
    -------------------------------------------------------------------------- */
@@ -1504,8 +1499,6 @@
    -------------------------------------------------------------------------- */
 .application.simplysf2e .window-content > .spf-window-body.simplysf2e-generator {
   max-height: none;
-  /* A control focused by Tab is never left under a pinned action bar. */
-  scroll-padding-bottom: calc(var(--spf-icon-btn) * 2);
 }
 
 /* Action bars: the run row of the form and the footer of a result card.
@@ -1521,6 +1514,14 @@
   padding: var(--spf-space-md) var(--spf-space-lg);
   border-top: 1px solid var(--spf-border);
   background: linear-gradient(var(--spf-surface-raised), var(--spf-surface-raised)), var(--spf-window-bg);
+}
+
+/* A wrapped action bar can cover a control that the browser considers already
+   in view. While focus is visible, let action bars scroll with their content. */
+.simplysf2e .spf-window-body.spf-hud:has(:focus-visible) > .spf-actions,
+.simplysf2e .spf-window-body.simplysf2e-generator:has(:focus-visible) .spf-inputs > .spf-generate-row,
+.simplysf2e .spf-window-body.simplysf2e-generator:has(:focus-visible) .spf-preview > .spf-actions {
+  position: static;
 }
 
 /* The card's corner tick stays on top of its pinned bar. */
@@ -1956,4 +1957,15 @@ textarea.spf-bug-report-text {
   font-size: 0.85rem;
   white-space: pre;
   resize: vertical;
+}
+/* Handouts are journal pages, outside the module's tool-window chrome. */
+.spf-handout-portrait {
+  margin: 0 auto 1rem;
+  max-width: min(100%, 320px);
+}
+
+.spf-handout-portrait img {
+  display: block;
+  width: 100%;
+  height: auto;
 }

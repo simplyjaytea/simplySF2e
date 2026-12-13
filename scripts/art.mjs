@@ -19,7 +19,7 @@ export function isPlaceholderArt(img) {
 function mappedArt(uuid) {
   try {
     const art = game.compendiumArt?.enabled === false ? null : game.compendiumArt?.get?.(uuid);
-    const src = art?.actor ?? art?.token?.texture?.src ?? art?.token;
+    const src = art?.img ?? art?.actor ?? art?.token?.texture?.src ?? art?.token;
     return typeof src === "string" ? src : null;
   } catch {
     return null;
@@ -69,12 +69,14 @@ export async function findBestiaryScaffold(concept) {
 }
 
 /**
- * Real creature art carried by a bestiary scaffold: the scaffold's portrait
- * (`img`, which already holds any art-module art mapped onto the compendium
- * actor), or null when it is only the placeholder npc.svg.
+ * Use the scaffold's portrait when it has one. A mapped still-image token
+ * can also serve as a portrait when the actor uses a placeholder.
  * @param {object|null|undefined} scaffold
  * @returns {string|null}
  */
 export function scaffoldArt(scaffold) {
-  return isPlaceholderArt(scaffold?.img) ? null : scaffold.img;
+  if (!isPlaceholderArt(scaffold?.img)) return scaffold.img;
+  const tokenArt = scaffold?.prototypeToken?.texture?.src;
+  if (isPlaceholderArt(tokenArt) || /\.(?:webm|mp4|m4v|mov|ogv)(?:[?#]|$)/i.test(tokenArt)) return null;
+  return tokenArt;
 }
