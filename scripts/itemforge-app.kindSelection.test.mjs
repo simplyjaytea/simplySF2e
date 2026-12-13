@@ -53,6 +53,7 @@ const mocks = {
   MAX_ITEM_LEVEL: 20,
   getProviderRequestConfig: () => requestConfig,
   getProviderAuthWarningKey: () => null,
+  baseUrlCredentialWarning: () => null, bindPromptErrorClear: () => {},
   EFFECT_KINDS: []
 };
 

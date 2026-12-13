@@ -21,6 +21,7 @@ export const RARITIES = [
 export function providerContext(overrides = {}) {
   return {
     apiKeyWarning: null,
+    baseUrlCredentialWarning: null,
     providerBaseUrl: "https://openrouter.ai/api/v1",
     provider: { id: "openrouter", name: "OpenRouter", local: false, model: "anthropic/claude-sonnet-5" },
     connectionName: "OpenRouter",
@@ -40,6 +41,11 @@ export const PROVIDER_ATTENTION = {
   apiKeyWarning: localize("SIMPLYSF2E.Generator.ApiKeyNotAuthorized"),
   providerReady: false,
   canAuthorizeApiKey: true
+};
+
+/** The saved-URL-carries-a-credential strip (non-blocking; generation still works). */
+export const PROVIDER_URL_WARNING = {
+  baseUrlCredentialWarning: localize("SIMPLYSF2E.Generator.StoredUrlSecret", { name: "api_key" })
 };
 
 export const TOKEN_REPORT = {

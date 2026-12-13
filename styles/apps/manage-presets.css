@@ -3,6 +3,16 @@
    Loaded after styles/simplysf2e.css; tokens and shared kit live there.
    ========================================================================== */
 
+/* Campaign lore sheet: sits above the preset list, inside the same card kit. */
+.simplysf2e .spf-lore-sheet {
+  margin-bottom: var(--spf-space-md);
+}
+
+.simplysf2e .spf-lore-sheet h3 {
+  margin: 0 0 var(--spf-space-sm);
+  font-size: var(--spf-text-sm);
+}
+
 .simplysf2e .spf-manage-list {
   list-style: none;
   margin: 0;

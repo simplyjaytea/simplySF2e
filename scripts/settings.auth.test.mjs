@@ -292,6 +292,10 @@ assert.equal(
   false,
   "connection profiles must not appear as plaintext fields in Foundry's ordinary settings form"
 );
+const loreConfig = registrations.get(SETTINGS.loreSheet);
+assert.equal(loreConfig?.scope, "world", "campaign lore is world-scoped like presets, shared by the table's GMs");
+assert.equal(loreConfig?.type, String, "the lore sheet is one text block");
+assert.equal(loreConfig?.default, "", "the lore sheet starts empty (prompts unchanged until the GM writes it)");
 assert.ok(keyConfig?.onChange, "API-key setting must register a binding invalidation callback");
 assert.ok(baseConfig?.onChange, "base-URL setting must register a binding invalidation callback");
 

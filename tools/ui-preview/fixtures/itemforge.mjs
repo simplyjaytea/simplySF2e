@@ -33,6 +33,7 @@ export function itemforgeContext(kind, patch = {}) {
   return {
     input,
     busy: false,
+    promptError: false,
     canCancel: false,
     error: null,
     progress: null,
@@ -72,6 +73,7 @@ export default [
     app: "itemforge",
     context: itemforgeContext("wondrous", { sourcesReady: false, sourcePackCount: 0, sourceMissing: "Equipment", showEmptyState: true })
   },
+  { id: "itemforge-prompt-error", app: "itemforge", context: itemforgeContext("wondrous", { promptError: true }) },
   ...KINDS.map((k) => ({
     id: `itemforge-empty-${k.value}`,
     app: "itemforge",

@@ -128,6 +128,7 @@ const pcConcept = {
 };
 const pcResolved = {
   ancestryDoc: { name: "Vesk" }, heritageDoc: null, backgroundDoc: { name: "Guard" }, classDoc: { name: "Soldier" },
+  pathPlan: { "soldier-fighting-style": { name: "Sharpshooter" }, empty: {} },
   feats: [
     { name: "Power Strike", entry: { name: "Power Strike" }, type: "class", level: 1 },
     { name: "x", entry: null, type: "general", level: 3 },
@@ -206,6 +207,8 @@ const out = {};
   app._test_pcConcept = pcConcept;
   app._test_pcResolved = pcResolved;
   out.pcFull = plain(app._test_buildPCPreviewContext());
+  assert.deepEqual(out.pcFull.classPaths, [{ name: "Sharpshooter" }],
+    "class-path picks surface in the preview (named entries only, empty plan entries dropped)");
   app._test_pcConcept = { ...pcConcept, heritage: null, multiclass: null, spellcasting: null, spellcastingNoticeKey: null, skillPriorities: [] };
   app._test_pcResolved = { ...pcResolved, ancestryDoc: null, backgroundDoc: null, classDoc: null, feats: [], spells: [], skippedGear: [] };
   out.pcSparse = plain(app._test_buildPCPreviewContext());

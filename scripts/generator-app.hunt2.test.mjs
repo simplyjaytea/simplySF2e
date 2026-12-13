@@ -78,7 +78,8 @@ const mocks = {
     _recordFailure() {}
     _throwIfCancelled() {}
     _onAIProgress() {}
-    async render() {
+    async render(options) {
+      (this._renderCalls ??= []).push(options);
       const gate = renderGate;
       if (gate) { renderGate = null; await gate.promise; }
     }
@@ -226,7 +227,8 @@ const goodPC = async (prompt) => {
   app._test_pcResolved = { loot: [], equipment: [] };
   await app._test_runGeneration(false, { create: true });
   assert.deepEqual(pcCreated, [], "empty prompt creates no character from the old preview");
-  assert.deepEqual(notices.map((n) => n.message), ["SIMPLYSF2E.Errors.NoPrompt"], "only the NoPrompt notice");
+  assert.deepEqual(notices.map((n) => n.message), [], "empty prompt: no toast (inline validation instead)");
+  assert.equal(app._renderCalls?.at(-1)?.parts?.[0], "brief", "empty prompt: the brief re-renders with the inline prompt flag");
   assert.equal(app._test_pcConcept?.name, "Old PC", "the old preview is left alone");
 }
 {
@@ -246,7 +248,8 @@ const goodPC = async (prompt) => {
   app._test_reskinFlavor = { name: "Old flavor" };
   const before = app._test_reskinFlavor;
   await app._test_runGeneration(false, { create: true });
-  assert.deepEqual(notices.map((n) => n.message), ["SIMPLYSF2E.Errors.NoPrompt"], "reskin: only the NoPrompt notice");
+  assert.deepEqual(notices.map((n) => n.message), [], "reskin: empty prompt shows no toast (inline validation instead)");
+  assert.equal(app._renderCalls?.at(-1)?.parts?.[0], "brief", "reskin: the brief re-renders with the inline prompt flag");
   assert.equal(app._test_created, null, "reskin: nothing created");
   assert.equal(app._test_reskinFlavor, before, "reskin: old preview untouched");
 }

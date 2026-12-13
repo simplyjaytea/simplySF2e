@@ -40,4 +40,17 @@ Queued for the milestone PR that carries this batch:
 | Exact PC wealth, 30.3 | Level 1 Stingy totals 75 credits; level 3 Stingy totals 375. |
 | Shop price header, 30.4 | “Credits each” wide, “Cr. each” narrow; row price × quantity sums to the total. |
 
+## Fix-everything batch (2026-12-13, `work/dec13-fix-everything`)
+
+Queued for the milestone PR that carries this batch:
+
+| Workflow | Checks to run in Foundry |
+| --- | --- |
+| Player Activate, 31.1 and 31.7 | A player executes their forged item's macro (Localized messages); only the GM can edit it. |
+| Cost unavailable, 31.2 | Total-only usage with manual prices reads "Cost: unavailable"; no prices, no line. |
+| Inline prompt validation, 31.3 | Empty description marks the field inline in Generator/Shop/Forge; typing clears it. |
+| Class path preview, 31.4 | The character preview names the chosen fighting style / specialization / exocortex / language. |
+| Saved-URL warning, 31.5 | Every tool window's status strip shows the credential warning until the URL is fixed. |
+| Campaign lore, 31.6 | The Manage-presets lore sheet persists, shapes fiction, and costs about its length once per concept. |
+
 No other QA IDs are queued for the next milestone.

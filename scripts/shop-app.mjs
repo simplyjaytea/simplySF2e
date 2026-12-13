@@ -13,7 +13,7 @@ import { moveToGeneratedFolder } from "./folders.mjs";
 import { SourcesConfigApp } from "./sources-app.mjs";
 import { gpToCredits } from "./currency.mjs";
 import { MARKET_DOCUMENT_CONCURRENCY, runPool } from "./pool.mjs";
-import { SpfApp } from "./app-base.mjs";
+import { SpfApp, baseUrlCredentialWarning, bindPromptErrorClear } from "./app-base.mjs";
 import { CONSOLE_HEIGHT, windowPartsConfig } from "./window-parts.mjs";
 import { progressView } from "./progress.mjs";
 import { jevKeySource } from "./jev.mjs";
@@ -85,6 +85,8 @@ export class ShopApp extends SpfApp {
 
   #input = { prompt: "", level: 3, size: "standard", rarity: "common" };
   #busy = false;
+  /** Inline prompt validation (D5): set when a generate is refused for an empty prompt. */
+  #promptError = false;
   #error = null;
   #readinessOpen = false;
   /** Normalized shop concept of the current preview. */
@@ -102,6 +104,7 @@ export class ShopApp extends SpfApp {
 
   _onPartRendered(partId, element) {
     super._onPartRendered?.(partId, element);
+    if (partId === "brief") bindPromptErrorClear(element, () => { this.#promptError = false; });
     if (partId !== "status") return;
     element.querySelector("details[data-readiness]")?.addEventListener("toggle", (event) => {
       this.#readinessOpen = event.currentTarget.open;
@@ -115,6 +118,7 @@ export class ShopApp extends SpfApp {
     return {
       input: this.#input,
       busy: this.#busy,
+      promptError: this.#promptError && !this.#input.prompt.trim(),
       restockPending: Boolean(this.#restock),
       canCancel: this._canCancel,
       lastRunCost: this._formatLastRunCost(),
@@ -122,6 +126,7 @@ export class ShopApp extends SpfApp {
       canReportBug: this._canReportBug(this.#error),
       progress: progressView(this._progress, this._elapsedUnits()),
       apiKeyWarning: authWarningKey ? game.i18n.localize(authWarningKey) : null,
+      baseUrlCredentialWarning: baseUrlCredentialWarning(authState),
       providerBaseUrl: authState.baseUrl,
       provider: authState.provider,
       connectionName: authState.connectionName,
@@ -242,9 +247,12 @@ export class ShopApp extends SpfApp {
     if (this.#busy || this.#restock) return;
     this.#readForm();
     if (!this.#input.prompt.trim()) {
-      ui.notifications.warn(game.i18n.localize("SIMPLYSF2E.Shop.NoPrompt"));
+      this.#promptError = true;
+      await this.render({ parts: ["brief"] });
+      this.element?.querySelector?.('[name="prompt"]')?.focus?.();
       return;
     }
+    this.#promptError = false;
     if (!getPacksFor("equipment").some((packId) => game.packs?.get(packId))) {
       ui.notifications.error(game.i18n.localize("SIMPLYSF2E.Shop.NoEquipmentPack"));
       return;

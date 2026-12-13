@@ -1,6 +1,7 @@
 import { testProviderConnection } from "./ai.mjs";
 import {
   MODULE_ID,
+  apiBaseUrlCredentialInfo,
   getActiveProviderPrices,
   getJevRequestConfig,
   getProviderRequestConfig,
@@ -37,6 +38,43 @@ export function anotherRunInProgress(self) {
     if (app !== self && (app?._progress || app?._generationAbort)) return true;
   }
   return false;
+}
+
+/**
+ * Non-blocking status-bar warning when the saved provider URL itself carries a
+ * credential (userinfo or a key-like query parameter): every connected player's
+ * browser can read the world-saved URL, so the tool windows surface the same
+ * warning Provider Setup shows in its form. `state` is a getProviderRequestConfig()
+ * result; the reason comes from it, the parameter name from a fresh scan.
+ */
+export function baseUrlCredentialWarning(state = getProviderRequestConfig()) {
+  const reason = state?.baseUrlCredential ?? null;
+  if (reason === "userinfo") return game.i18n.localize("SIMPLYSF2E.Generator.StoredUrlUserinfo");
+  if (reason === "query-secret") {
+    const name = state?.baseUrl ? apiBaseUrlCredentialInfo(state.baseUrl).name : "";
+    return game.i18n.format("SIMPLYSF2E.Generator.StoredUrlSecret", { name });
+  }
+  return null;
+}
+
+/**
+ * Inline prompt validation (D5): when the brief part renders a flagged prompt
+ * field (`aria-invalid` + `#spf-prompt-error`), typing in it clears the flag in
+ * the DOM and in app state (`clear`) without a re-render, so the caret and the
+ * typed text never move. Binding once per part element, like every other
+ * listener in `_onPartRendered`.
+ */
+export function bindPromptErrorClear(element, clear) {
+  const prompt = element?.querySelector?.('[name="prompt"]');
+  if (!prompt?.addEventListener) return;
+  prompt.addEventListener("input", () => {
+    if (!prompt.getAttribute?.("aria-invalid")) return;
+    prompt.removeAttribute("aria-invalid");
+    prompt.removeAttribute("aria-describedby");
+    const error = element.querySelector?.("#spf-prompt-error");
+    if (error) error.hidden = true;
+    clear?.();
+  });
 }
 
 /**
@@ -530,7 +568,13 @@ export class SpfApp extends HandlebarsApplicationMixin(ApplicationV2) {
   /** "Cost: $0.0042" / "Cost: ≈ $0.0042 (partial: ...)"; null when nothing could be priced. */
   _formatRunCost(info) {
     const amount = info ? formatCost(info.amount) : null;
-    if (!amount) return null;
+    if (!amount) {
+      // Prices were set but the usage shape could not be priced from them (e.g.
+      // a total-only provider reply): say unavailable instead of no cost line.
+      return info?.partial && info?.source
+        ? game.i18n.localize("SIMPLYSF2E.Tokens.CostPartialUnavailable")
+        : null;
+    }
     const key = info.partial ? "CostPartial"
       : info.source === "manual" ? "CostManual"
       : info.source === "mixed" ? "CostMixed"

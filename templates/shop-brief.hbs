@@ -2,7 +2,8 @@
   <legend>{{localize "SIMPLYSF2E.Shop.ConceptLegend"}}</legend>
   <div class="form-group stacked">
     <label for="spf-shop-prompt">{{localize "SIMPLYSF2E.Shop.Prompt"}}</label>
-    <textarea id="spf-shop-prompt" name="prompt" rows="3" placeholder="{{localize 'SIMPLYSF2E.Shop.PromptPlaceholder'}}">{{input.prompt}}</textarea>
+    <textarea id="spf-shop-prompt" name="prompt" rows="3" placeholder="{{localize 'SIMPLYSF2E.Shop.PromptPlaceholder'}}"{{#if promptError}} aria-invalid="true" aria-describedby="spf-prompt-error"{{/if}}>{{input.prompt}}</textarea>
+    {{#if promptError}}<p id="spf-prompt-error" class="spf-field-error" role="alert">{{localize "SIMPLYSF2E.Shop.NoPrompt"}}</p>{{/if}}
   </div>
   <div class="spf-row spf-shop-optionrow">
     <div class="form-group">

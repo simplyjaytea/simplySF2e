@@ -32,6 +32,9 @@ export function buildPCPreviewContext(concept, resolved) {
     heritage,
     background,
     class: pcClass,
+    // Class-path picks (fighting style, specialization, exocortex, programming
+    // language): named pathPlan entries only, in plan order.
+    classPaths: Object.values(resolved.pathPlan ?? {}).filter((planned) => planned?.name).map((planned) => ({ name: planned.name })),
     skillPriorities: skillPriorityOrder(concept.skillPriorities, concept.keyAbility).order.map((slug) => ({ name: skillName(slug) })),
     automaticSkills: normalizeSkillPriorities(concept.skillPriorities).length === 0,
     spellcastingNotice: concept.spellcastingNoticeKey ? game.i18n.localize(concept.spellcastingNoticeKey) : null,
