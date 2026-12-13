@@ -202,16 +202,34 @@ for (const localUrl of [
 }
 
 setAuth({ baseUrl: "http://localhost:11434/v1" });
-assert.equal(
-  getProviderAuthWarningKey(getProviderRequestConfig(), "https:"),
-  "SIMPLYSF2E.Errors.MixedContentProvider",
-  "an HTTPS Foundry page must warn before the browser blocks an HTTP local provider"
-);
+// Chrome and Firefox allow mixed content to loopback addresses (potentially
+// trustworthy origins), and Foundry's desktop app is Chromium, so an HTTPS
+// page may call a loopback provider. Safari still blocks it; there the ordinary
+// network guidance applies. Non-loopback http stays blocked as mixed content.
+for (const loopbackUrl of ["http://localhost:11434/v1", "http://127.0.0.1:1234/v1", "http://[::1]:11434/v1", "http://sub.localhost:11434/v1"]) {
+  setAuth({ baseUrl: loopbackUrl });
+  assert.equal(
+    getProviderAuthWarningKey(getProviderRequestConfig(), "https:"),
+    null,
+    `${loopbackUrl} is loopback: an HTTPS page may call it in Chrome/Firefox`
+  );
+}
+setAuth({ baseUrl: "http://localhost:11434/v1" });
 assert.equal(
   getProviderAuthWarningKey(getProviderRequestConfig(), "http:"),
   null,
   "an HTTP local Foundry page can call an HTTP local provider when CORS permits it"
 );
+// (Keyless-local addresses only: an internet http URL is caught earlier by the
+// missing-key or insecure-key warnings and never reaches the mixed check.)
+for (const remoteUrl of ["http://192.168.1.50:1234/v1", "http://gateway.local:4000/v1", "http://10.0.0.5:4000/v1"]) {
+  setAuth({ baseUrl: remoteUrl });
+  assert.equal(
+    getProviderAuthWarningKey(getProviderRequestConfig(), "https:"),
+    "SIMPLYSF2E.Errors.MixedContentProvider",
+    `${remoteUrl} is not loopback: an HTTPS page must warn before the browser blocks it`
+  );
+}
 
 setAuth({ baseUrl: "https://api.openai.com/v1" });
 assert.equal(
@@ -403,7 +421,9 @@ await createProviderConnection({
   apiBaseUrl: "http://localhost:11434/v1",
   model: "qwen3:8b"
 });
-assert.equal(getProviderAuthWarningKey(getProviderRequestConfig(), "https:"), "SIMPLYSF2E.Errors.MixedContentProvider");
+// The Local connection above is a loopback provider: no mixed-content warning
+// on either page protocol (Chrome/Firefox allow it; see the loopback block).
+assert.equal(getProviderAuthWarningKey(getProviderRequestConfig(), "https:"), null);
 assert.equal(getProviderAuthWarningKey(getProviderRequestConfig(), "http:"), null);
 
 // A key never crosses the internet over plain http, even when bound to that

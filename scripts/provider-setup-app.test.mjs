@@ -625,6 +625,36 @@ const newApp = (form) => {
   liveById.clear();
 }
 
+// (o) Save, Save & Test and Load models all write the active connection, so they are refused while another
+// window runs a generation, exactly like switch/Create/Delete: nothing is saved, the BusySwitch notice
+// shows, and Save & Test does not fall through to its error path.
+{
+  resetState();
+  runningApps.set("generator", { _progress: { steps: [] } });
+  const loadApp = newApp(standardForm());
+  await actions.loadModels.call(loadApp, null, { querySelector: () => null });
+  assert.equal(saveCalls, 0, "another run: Load models saves nothing");
+  assert.equal(warnings.at(-1)?.[0], "SIMPLYSF2E.ProviderSetup.BusySwitch", "another run: Load models warns BusySwitch");
+
+  resetState();
+  runningApps.set("generator", { _generationAbort: new AbortController() });
+  const saveTestApp = newApp(standardForm());
+  await actions.saveAndTest.call(saveTestApp, null, { querySelector: () => null });
+  assert.equal(saveCalls, 0, "another run: Save & Test saves nothing");
+  assert.equal(errors.length, 0, "another run: Save & Test stops without an error notice");
+  assert.equal(warnings.at(-1)?.[0], "SIMPLYSF2E.ProviderSetup.BusySwitch", "another run: Save & Test warns BusySwitch");
+
+  resetState();
+  runningApps.set("generator", { _progress: { steps: [] } });
+  const submitApp = newApp(standardForm());
+  await App.DEFAULT_OPTIONS.form.handler.call(submitApp, {}, {}, {});
+  assert.equal(saveCalls, 0, "another run: Save (submit) saves nothing");
+  assert.equal(errors.length, 0, "another run: Save (submit) stops without an error notice");
+  assert.equal(warnings.at(-1)?.[0], "SIMPLYSF2E.ProviderSetup.BusySwitch", "another run: Save (submit) warns BusySwitch");
+  runningApps.clear();
+  liveById.clear();
+}
+
 // (n) Load models saves a changed model and then refreshes the saved snapshot: the form now matches what is
 // stored, so another window's switch reloads it. A real edit typed after the save still keeps the form.
 {

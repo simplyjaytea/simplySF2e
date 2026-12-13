@@ -18,4 +18,26 @@ GitHub `next` at `e4840f0` includes PRs #93–#95 since `main` at `7603d1d`. The
 
 Full steps and expected results are in the [GM checklist](qa-checklist.md#28a-swap-a-monster-ability).
 
-No additional QA IDs are queued for the next milestone.
+## December 13 beta live QA (v0.1.27, PRs #97–#98)
+
+Also pending on the same licensed test world:
+
+| Workflow | Checks to run in Foundry |
+| --- | --- |
+| Saved encounters and occupied scenes, 29.1–29.4 | Reopen a named encounter draft offline; place beside party tokens and on a crowded map (Large follower takes the 2×2 pocket). |
+| Spell repair, 29a.1–29a.3 | Repair missing spells with the provider offline, including one-click Create and NPC mode; cancel and stale-source cases. |
+| Keyboard and Sources, 29k.1–29k.2 | Tab through a ~460×360 window and Provider Setup; Selected-only filtering in Compendium Sources. |
+| Mode switch, Reskin drops, handout art, 29x.1–29x.3 | Monster↔NPC switch keeps the blocked preview; rapid Reskin drops keep the latest selection; still-image token art becomes the handout portrait. |
+
+## Deferred-fix batch (2026-12-13, `work/dec13-deferred-fixes`)
+
+Queued for the milestone PR that carries this batch:
+
+| Workflow | Checks to run in Foundry |
+| --- | --- |
+| Loopback provider on HTTPS, 30.1 | `http://localhost` Ollama generates with no mixed-content warning; LAN http still warns. |
+| Save while generating, 30.2 | Provider Setup Save / Save & Test / Load models and Welcome Connect refuse during a run. |
+| Exact PC wealth, 30.3 | Level 1 Stingy totals 75 credits; level 3 Stingy totals 375. |
+| Shop price header, 30.4 | “Credits each” wide, “Cr. each” narrow; row price × quantity sums to the total. |
+
+No other QA IDs are queued for the next milestone.

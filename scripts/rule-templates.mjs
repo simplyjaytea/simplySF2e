@@ -133,11 +133,11 @@ async function getRulesEntries(packId) {
   if (rulesEntryCache.has(packId)) return rulesEntryCache.get(packId);
   const generation = compendiumCacheGeneration();
   const pack = game.packs.get(packId);
-  if (!pack || pack.metadata.type !== "Item") {
-    rulesEntryCache.set(packId, []);
-    return [];
-  }
+  // A missing or non-Item pack is not cached: the pack may appear later, and a
+  // cached [] would hide its exemplars until the next cache clear.
+  if (!pack || pack.metadata.type !== "Item") return [];
   let records = [];
+  let loaded = false;
   try {
     const index = await pack.getIndex({ fields: [
       "system.rules", "system.level.value", "system.traits.value", "system.traits.rarity",
@@ -156,10 +156,13 @@ async function getRulesEntries(packId) {
         .filter((d) => Array.isArray(d.system?.rules) && d.system.rules.length)
         .map((d) => ruleRecord(d, packId));
     }
+    loaded = true;
   } catch (err) {
     console.warn(`simplysf2e | itemforge: failed to scan pack "${packId}" for rule exemplars`, err);
   }
-  if (generation === compendiumCacheGeneration()) rulesEntryCache.set(packId, records);
+  // Only a successful scan is cached (an empty pack legitimately scans to []):
+  // caching a failure would serve no exemplars until the next cache clear.
+  if (loaded && generation === compendiumCacheGeneration()) rulesEntryCache.set(packId, records);
   return records;
 }
 

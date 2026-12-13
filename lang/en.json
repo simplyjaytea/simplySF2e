@@ -271,6 +271,14 @@
           "B2": "Reopen it from Saved encounters with the AI offline.",
           "B3": "Automatic token placement skips squares occupied by tokens on the same floor."
         },
+        "DeferredFixes": {
+          "Title": "Local providers and steadier saves",
+          "B1": "Ollama and LM Studio on localhost now work from an HTTPS-served Foundry.",
+          "B2": "Provider Setup will not save while a generation runs in another window.",
+          "B3": "Stingy and Generous starting wealth is now exact in credits, never rounded up.",
+          "B4": "Shop prices are labelled 'Credits each': price per item, quantity separate.",
+          "B5": "Item Forge retries a compendium pack after a failed load, instead of showing no passive effects."
+        },
         "NightIntegration": {
           "Title": "Steadier previews, placement, and handouts",
           "B1": "Monster and NPC show only their own previews.",
@@ -1264,7 +1272,8 @@
       "ColType": "Type",
       "ColLevel": "Level",
       "ColLevelShort": "Lvl",
-      "ColPrice": "Credits",
+      "ColPrice": "Credits each",
+      "ColPriceShort": "Cr. each",
       "ColQty": "Qty",
       "ColQtyFull": "Quantity",
       "ColRemove": "Remove",
