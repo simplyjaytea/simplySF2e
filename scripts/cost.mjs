@@ -125,7 +125,9 @@ export function combineUsage(a, b, { b: bIsJev = false } = {}) {
  *   `prices` argument) and `noManual` (keeps manual prices off, e.g. Jev).
  * @param {{inputPerM?:number|null, outputPerM?:number|null}} prices default manual prices
  * @returns {{amount:number|null, partial:boolean, source:"provider"|"manual"|"mixed"|null}}
- *   `amount` is null when nothing could be priced (no fake $0).
+ *   `amount` is null when nothing could be priced (no fake $0); it stays null with
+ *   `partial: true` and manual source when prices are set but the usage shape
+ *   (e.g. total-only) cannot be priced, so reports can say unavailable.
  */
 export function runCost(usages, prices = {}) {
   let amount = 0;
@@ -144,8 +146,15 @@ export function runCost(usages, prices = {}) {
     if (priced) manual = true;
     return priced;
   };
+  // Manual prices in force for a request (its recorded prices, else the argument;
+  // never for a noManual Jev entry) even when it ends up unpriced: a partial flag
+  // with prices set means "priced in principle, unpriceable in this shape", which
+  // the report shows as unavailable instead of no cost line at all. With no prices
+  // in force anywhere it stays none.
+  let pricesConfigured = false;
   for (const usage of Array.isArray(usages) ? usages : []) {
     if (!usage || typeof usage !== "object") continue;
+    if (!pricesConfigured && !usage.noManual && hasPrices(usage.prices ?? prices)) pricesConfigured = true;
     const reported = reportedCost(usage);
     if (reported != null) {
       amount += reported;
@@ -167,7 +176,11 @@ export function runCost(usages, prices = {}) {
     if (!priceTokens(p, c, usage) && (p || c)) partial = true;
     if (count(usage.total) > count(usage.prompt) + count(usage.completion)) partial = true;
   }
-  if (!provider && !manual) return { amount: null, partial: false, source: null };
+  if (!provider && !manual) {
+    return partial && pricesConfigured
+      ? { amount: null, partial: true, source: "manual" }
+      : { amount: null, partial: false, source: null };
+  }
   return {
     amount,
     partial,

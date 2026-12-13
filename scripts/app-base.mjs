@@ -530,7 +530,13 @@ export class SpfApp extends HandlebarsApplicationMixin(ApplicationV2) {
   /** "Cost: $0.0042" / "Cost: ≈ $0.0042 (partial: ...)"; null when nothing could be priced. */
   _formatRunCost(info) {
     const amount = info ? formatCost(info.amount) : null;
-    if (!amount) return null;
+    if (!amount) {
+      // Prices were set but the usage shape could not be priced from them (e.g.
+      // a total-only provider reply): say unavailable instead of no cost line.
+      return info?.partial && info?.source
+        ? game.i18n.localize("SIMPLYSF2E.Tokens.CostPartialUnavailable")
+        : null;
+    }
     const key = info.partial ? "CostPartial"
       : info.source === "manual" ? "CostManual"
       : info.source === "mixed" ? "CostMixed"

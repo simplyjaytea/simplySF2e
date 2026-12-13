@@ -98,12 +98,17 @@ assert.equal("cost" in normalizeUsage({ prompt_tokens: 1, completion_tokens: 2 }
 assert.equal("cost" in normalizeUsage({ prompt_tokens: 1, completion_tokens: 2, cost: -1 }), false);
 
 // T1 #1: total-only usage (no prompt/completion split) is unpriceable, never a manual $0.
-assert.deepEqual(runCost([{ prompt: 0, completion: 0, total: 500 }], { inputPerM: 1, outputPerM: 1 }), none);
+// With manual prices set it now reports partial instead of the none shape, so the
+// token report can say the cost is unavailable rather than showing no cost line.
+assert.deepEqual(runCost([{ prompt: 0, completion: 0, total: 500 }], { inputPerM: 1, outputPerM: 1 }),
+  { amount: null, partial: true, source: "manual" });
 r = runCost([{ prompt: 0, completion: 0, total: 500 }, { prompt: 1_000_000, completion: 0, cost: 0.5 }], { inputPerM: 1, outputPerM: 1 });
 close(r.amount, 0.5); assert.equal(r.partial, true);
 
-// T1 #2: manual pricing that prices no tokens yields no amount, not "$0.00".
-assert.deepEqual(runCost([{ prompt: 0, completion: 1_000_000 }], { inputPerM: 1 }), none);
+// T1 #2: manual pricing that prices no tokens yields no amount, not "$0.00" —
+// but partial, like T1 #1, so the report can say unavailable instead of blank.
+assert.deepEqual(runCost([{ prompt: 0, completion: 1_000_000 }], { inputPerM: 1 }),
+  { amount: null, partial: true, source: "manual" });
 
 // T1 #4: blank/whitespace cost is absent, not $0.
 for (const blank of ["", "  ", "\t"]) {

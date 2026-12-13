@@ -1016,6 +1016,7 @@
       "CostPartial": "Cost: at least {amount} (some requests reported no cost)",
       "CostManual": "Cost: ≈ {amount} (from your per-connection prices)",
       "CostMixed": "Cost: ≈ {amount} (provider-reported plus your prices)",
+      "CostPartialUnavailable": "Cost: unavailable (some usage could not be priced)",
       "ViaJev": "Jev, {seconds} s",
       "ViaChat": "chat model, {seconds} s",
       "ViaChatFallback": "chat model after Jev fell back, {seconds} s"

@@ -32,14 +32,14 @@ test("a: prompt + total, no completion -> estimated, provider total kept", () =>
   assert.equal(u.prompt, 1_000_000, "the provider prompt is kept");
 });
 
-test("b: total only -> nothing priced, none shape (partial false by design)", () => {
+test("b: total only -> nothing priced, partial manual shape (unavailable, no fake $0)", () => {
   const u = norm({ total_tokens: 1_500_000 });
   assert.equal(u.prompt, 0); assert.equal(u.completion, 0); assert.equal(u.total, 1_500_000);
   assert.equal(u.estimated, false, "total-only is exact, not estimated");
-  // Nothing priced at all: runCost returns the "none" shape (partial false by design,
-  // pinned by cost.test.mjs). The app shows no cost line for a null amount.
+  // Nothing priced (no split to price), but manual prices are set: partial with a
+  // null amount, so the token report says unavailable instead of showing no line.
   const r = runCost([u], PRICES);
-  assert.deepEqual(r, { amount: null, partial: false, source: null }, "no fake $0, no source");
+  assert.deepEqual(r, { amount: null, partial: true, source: "manual" }, "no fake $0; partial says unavailable");
 });
 
 test("c: total only + OpenRouter cost > 0 -> provider covers it, not partial", () => {

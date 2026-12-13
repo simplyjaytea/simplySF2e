@@ -187,6 +187,14 @@ assert.ok(app._formatLastRunCost().includes("SIMPLYSF2E.Tokens.LastRunEstimated"
   const legacy = new TestApp();
   legacy._tokenUsage = [{ label: "old", usage }];
   assert.equal(legacy._buildTokenReport().costText, null, "legacy entry without prices: no cost");
+  // Total-only usage (no prompt/completion split) with manual prices set: the cost
+  // line says unavailable (partial) instead of disappearing entirely.
+  activePrices = { inputPerM: 1, outputPerM: 1 };
+  currentConnection = "priced-conn";
+  const opaque = new TestApp();
+  opaque._recordTokens("A", { prompt: 0, completion: 0, total: 500, estimated: false });
+  assert.ok(opaque._buildTokenReport().costText.includes("CostPartialUnavailable"),
+    "total-only usage with manual prices: unavailable, not blank");
   activePrices = { inputPerM: null, outputPerM: null };
 }
 
