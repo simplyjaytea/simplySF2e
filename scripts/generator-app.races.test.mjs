@@ -13,6 +13,11 @@ import vm from "node:vm";
 import * as windowParts from "./window-parts.mjs";
 import * as reroll from "./reroll.mjs";
 import * as recentGenerations from "./recent-generations.mjs";
+import * as encounterDrafts from "./encounter-prep-drafts.mjs";
+import * as monsterDrafts from "./monster-prep-drafts.mjs";
+import { placeCreatedActors } from "./scene-placement.mjs";
+import { resolveConcept } from "./builder.mjs";
+import { esc } from "./text.mjs";
 import * as runHistory from "./run-history.mjs";
 import { lastRunTokenTotal } from "./tokens.mjs";
 import { readdirSync } from "node:fs";
@@ -64,7 +69,7 @@ const createdWith = [];
 let reskinReply = { flavor: { blurb: "x" }, usage: { total: 1 } };
 const featRef = (id) => ({ packId: "sf2e.feats", _id: id });
 const mocks = {
-  ...runHistory,
+  ...runHistory, ...encounterDrafts, ...monsterDrafts, esc, placeCreatedActors,
   lastRunTokenTotal,
   ...windowParts,
   adjustedLevel, creatureXP, rosterXP,
@@ -109,7 +114,7 @@ const mocks = {
   findBestiaryScaffold: async () => ({}),
   scaffoldArt: () => null,
   createActor: async (concept, resolved) => {
-    createdWith.push({ name: concept.name, loot: resolved.loot });
+    createdWith.push({ name: concept.name, adjustment: concept.adjustment, loot: resolved.loot });
     const actor = { id: `A${createdWith.length}`, name: concept.name, update: async () => {}, sheet: { render: async () => {} } };
     return { actor, expectedItems: [] };
   },
@@ -183,9 +188,9 @@ const deferred = () => {
   const promise = new Promise((r) => { resolve = r; });
   return { promise, resolve };
 };
-const npc = (uuid) => ({
-  documentName: "Actor", type: "npc", uuid, name: "Source", img: null,
-  _source: { system: { details: { level: { value: 3 } } } }, toObject: () => ({ name: "Source", system: {} })
+const npc = (uuid, name = "Source") => ({
+  documentName: "Actor", type: "npc", uuid, name, img: null,
+  _source: { system: { details: { level: { value: 3 } } } }, toObject: () => ({ name, system: {} })
 });
 
 // --- Row 1: a reskin load that resumes after a finished run must not wipe its preview ---
@@ -195,12 +200,17 @@ const npc = (uuid) => ({
   let calls = 0;
   fromUuidImpl = async () => {
     calls += 1;
-    if (calls === 1) await gate.promise;   // the load's own source read stays pending
+    if (calls === 1) {
+      await gate.promise;
+      return npc("Actor.new");
+    }
     return npc("Actor.src");
   };
   app._test_input.mode = "reskin";
   app._test_input.prompt = "a swamp theme";
-  const load = app._test_loadReskinActor(npc("Actor.src"));
+  app._test_reskinSource = { uuid: "Actor.src", name: "Source", level: 3 };
+  const load = app.reskinFromUuid("Actor.new");
+  app._test_input.prompt = "a swamp theme";
   await tick();
   await app._test_generateReskin();   // a whole run, started and finished during the load
   assert.ok(app._test_reskinFlavor?.normalized, "the run produced a preview");
@@ -208,6 +218,7 @@ const npc = (uuid) => ({
   gate.resolve();
   await load;
   assert.equal(app._test_reskinFlavor, flavor, "the late load leaves the finished preview alone");
+  assert.equal(app._test_reskinSource.uuid, "Actor.src");
   assert.equal(app._test_busy, false);
 }
 
@@ -216,7 +227,7 @@ const npc = (uuid) => ({
   const app = makeApp();
   const gate = deferred();
   fromUuidImpl = async () => { await gate.promise; return npc("Actor.src"); };
-  const load = app._test_loadReskinActor(npc("Actor.src"));
+  const load = app.reskinFromUuid("Actor.src");
   await tick();
   app._test_busy = true;
   app._test_error = "kept";
@@ -230,10 +241,64 @@ const npc = (uuid) => ({
   const app = makeApp();
   fromUuidImpl = async () => npc("Actor.src");
   app._test_error = "old";
-  await app._test_loadReskinActor(npc("Actor.src"));
+  await app.reskinFromUuid("Actor.src");
   assert.equal(app._test_error, null);
   assert.equal(app._test_reskinFlavor, null);
   assert.deepEqual(app._test_reskinData, { name: "Source", system: {} });
+}
+
+// A rejected item is not a new NPC selection.
+{
+  const app = makeApp();
+  const gate = deferred();
+  fromUuidImpl = async (uuid) => { await gate.promise; return npc(uuid); };
+  const load = app.reskinFromUuid("Actor.pending");
+  await tick();
+  await app._test_onReskinDrop({ dataTransfer: { getData: () => '{"type":"Item","uuid":"Item.invalid"}' } });
+  assert.equal(notices.at(-1).message, "SIMPLYSF2E.Generator.ReskinNotNpc");
+  gate.resolve();
+  await load;
+  assert.equal(app._test_reskinSource?.uuid, "Actor.pending");
+}
+
+// A slow sidebar selection cannot replace a newer drop. A failed replacement keeps both.
+{
+  const app = makeApp();
+  const gate = deferred();
+  fromUuidImpl = async (uuid) => {
+    if (uuid === "Actor.old") await gate.promise;
+    if (uuid === "Actor.gone") throw new Error("Document load failed");
+    return npc(uuid, uuid);
+  };
+  const old = app.reskinFromUuid("Actor.old");
+  await tick();
+  await app._test_onReskinDrop({ dataTransfer: { getData: () => '{"type":"Actor","uuid":"Actor.new"}' } });
+  gate.resolve();
+  await old;
+  assert.equal(app._test_reskinSource.uuid, "Actor.new");
+  assert.equal(app._test_reskinData.name, "Actor.new");
+  notices.length = 0;
+  await app.reskinFromUuid("Actor.gone");
+  assert.equal(app._test_reskinSource.uuid, "Actor.new");
+  assert.equal(app._test_reskinData.name, "Actor.new");
+  assert.equal(notices[0].message, "SIMPLYSF2E.Generator.ReskinSourceGone");
+}
+
+// A creature preview (including a blocked repair draft) stays in its own mode.
+{
+  const app = makeApp();
+  app._test_concept = memberConcept("Dock Guard");
+  app._test_manifest = { mode: "monster", complete: true };
+  app._test_previewMeta = { mode: "monster" };
+  assert.equal(app._test_creaturePreviewActive(), true);
+  app._test_input.mode = "npc";
+  assert.equal(app._test_creaturePreviewActive(), false);
+  const actorCount = createdWith.length;
+  await App.DEFAULT_OPTIONS.actions.createActor.call(app);
+  assert.equal(createdWith.length, actorCount);
+  app._test_input.mode = "monster";
+  assert.equal(app._test_creaturePreviewActive(), true);
+  assert.equal(app._test_concept.name, "Dock Guard");
 }
 
 // --- Row 4: member-count loot fits resolve in order, the last matches the final count ---
@@ -423,4 +488,82 @@ const npc = (uuid) => ({
   assert.deepEqual(JSON.parse(JSON.stringify(made?.options)), { localize: true, format: { name: "<i>x</i>" }, escape: true });
 }
 
+// Start a fresh Generator on game night with no AI transport. Exercise the
+// actual save/open/create/place actions and the production compendium resolver.
+{
+  const actions = App.DEFAULT_OPTIONS.actions;
+  const storage = new Map();
+  context.localStorage = {
+    getItem: (key) => storage.get(key) ?? null,
+    setItem: (key, value) => storage.set(key, value)
+  };
+  context.game.user = { id: "gm", isGM: true };
+  context.game.world = { id: "station" };
+  context.game.settings = { get: () => ({}) };
+  context.game.packs = new Map();
+  globalThis.game = context.game;
+  context.foundry = { utils: { randomID: () => "patrol" }, applications: {
+    api: { DialogV2: { prompt: async () => "Dock Patrol" } }
+  } };
+  const prep = makeApp();
+  prep._test_input.mode = "encounter";
+  const members = [];
+  for (const [role, name, count] of [["boss", "Sergeant", 1], ["minion", "Guard", 2]]) {
+    const concept = memberConcept(name);
+    concept.adjustment = role === "boss" ? "weak" : null;
+    const resolved = await resolveConcept(concept, { exactContent: true });
+    members.push({ role, concept, resolved, count, treasureGroupBudget: 0 });
+  }
+  prep._test_encounter = { name: "Patrol", partyLevel: 1, partySize: 4, budget: 80, members };
+  await actions.saveEncounterDraft.call(prep);
+  const key = encounterDrafts.encounterDraftStoreKey("station", "gm");
+  assert.equal(monsterDrafts.readMonsterDrafts(context.localStorage, key)[0].name, "Dock Patrol");
+
+  const play = makeApp();
+  play._test_input.mode = "encounter";
+  play._test_input.level = 2;
+  play._test_input.partySize = 3;
+  const target = { dataset: { draftKind: "encounter", draftId: "patrol" } };
+  const saved = storage.get(key);
+  const stale = JSON.parse(saved);
+  stale.drafts[0].members[1].creature.picks = "unavailable saved picks";
+  storage.set(key, JSON.stringify(stale));
+  await actions.openEncounterDraft.call(play, null, target);
+  assert.equal(play._test_encounter, null, "an unavailable second member never opens a partial roster");
+  assert.equal(notices.at(-1).options.format.name, "Guard");
+  assert.equal(storage.get(key), JSON.stringify(stale), "a failed reopen keeps the saved roster");
+  storage.set(key, saved);
+  await actions.openEncounterDraft.call(play, null, target);
+  assert.equal(play._test_encounter.name, "Dock Patrol");
+  assert.equal(play._test_encounter.spent, 100);
+  assert.deepEqual([play._test_input.level, play._test_input.partySize], [1, 4]);
+  assert.deepEqual(Array.from(play._test_encounter.members, (m) => [m.count, m.concept.adjustment]), [[1, "weak"], [2, null]]);
+  createdWith.length = 0;
+  play._test_input.mode = "monster";
+  await actions.createActor.call(play);
+  assert.equal(createdWith.length, 0, "a hidden encounter cannot be created");
+  play._test_input.mode = "encounter";
+  await actions.createActor.call(play, null, { isConnected: false });
+  assert.equal(createdWith.length, 0, "a detached button cannot create the newly visible preview");
+  await actions.createActor.call(play);
+  assert.deepEqual(createdWith.map((actor) => actor.name), ["Sergeant", "Guard", "Guard"]);
+  assert.equal(createdWith[0].adjustment, "weak");
+
+  const token = (actorId) => ({
+    x: 100, y: 100, elevation: 0, getSize: () => ({ width: 50, height: 50 }),
+    getSnappedPosition: (position) => position, toObject: () => ({ actorId })
+  });
+  context.game.actors = new Map(play._test_created.placementIds.map((id) => [id, { id, getTokenDocument: async () => token(id) }]));
+  const placed = [];
+  context.canvas = {
+    ready: true, level: { id: "deck-two" }, dimensions: { size: 50, sceneRect: { x: 0, y: 0, width: 300, height: 300 } },
+    tokens: { placeTokens: async ([first]) => [token(first.actorId)] },
+    scene: { id: "different-map", tokens: [], createEmbeddedDocuments: async (_type, data) => { placed.push(...data); return data; } }
+  };
+  play.rendered = true;
+  await actions.placeCreatedActors.call(play);
+  assert.deepEqual(placed.map((row) => row.actorId), Array.from(play._test_created.placementIds));
+  assert.equal(play._test_created.placed, true);
+  assert.equal(monsterDrafts.readMonsterDrafts(context.localStorage, key).length, 1);
+}
 console.log("generator-app.races.test.mjs: reskin load, member steps, empty encounter, busy reset and notice escaping passed");

@@ -1,6 +1,6 @@
 import { MODULE_ID, SETTINGS, getSetting } from "./settings.mjs";
 import { CATEGORIES, CATEGORY_LABELS, DEFAULT_PACKS, detectAvailablePacks } from "./compendium.mjs";
-import { packMatches } from "./sources-filter.mjs";
+import { applyFilter } from "./sources-filter.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -68,89 +68,79 @@ export class SourcesConfigApp extends HandlebarsApplicationMixin(ApplicationV2) 
   async _prepareContext() {
     const detected = await detectAvailablePacks();
     const stored = getSetting(SETTINGS.sourcePacks) ?? {};
-    const f = this.#filter;
-    const active = f.query.trim() !== "" || f.selectedOnly;
-    const totalPacks = (cats) => cats.reduce((a, c) => a + c.packs.length, 0);
     const categories = CATEGORIES.map((key) => {
       const selected = new Set(
         Array.isArray(stored[key]) && stored[key].length ? stored[key] : DEFAULT_PACKS[key]
       );
-      const packs = detected[key].map((pack) => {
-        const p = { ...pack, checked: selected.has(pack.id), isDefault: DEFAULT_PACKS[key].includes(pack.id) };
-        return { ...p, hidden: active ? !packMatches(p, f) : false };
-      });
-      const selectedCount = packs.filter((p) => p.checked).length;
-      const allHidden = active && packs.length > 0 && packs.every((p) => p.hidden);
-      return { key, label: CATEGORY_LABELS[key], packs, selectedCount, hidden: allHidden };
+      const packs = detected[key].map((pack) => ({
+        ...pack, checked: selected.has(pack.id), isDefault: DEFAULT_PACKS[key].includes(pack.id)
+      }));
+      return { key, label: CATEGORY_LABELS[key], packs };
     });
-    const shown = categories.reduce((a, c) => a + c.packs.filter((p) => !p.hidden).length, 0);
-    const total = totalPacks(categories);
-    const filter = {
-      query: f.query,
-      selectedOnly: f.selectedOnly,
-      active: f.query.trim() !== "" || f.selectedOnly,
-      shown,
-      total,
-      noMatches: (f.query.trim() !== "" || f.selectedOnly) && shown === 0
-    };
-    return { categories, noPacks: categories.every((category) => !category.packs.length), filter };
+    const { categories: filtered, ...counts } = applyFilter(categories, this.#filter);
+    return { categories: filtered, noPacks: counts.total === 0, filter: { ...this.#filter, ...counts } };
   }
 
   _onRender(context, options) {
     super._onRender?.(context, options);
     const root = this.element;
-    const update = () => {
-      const q = root.querySelector("[data-source-filter]")?.value ?? "";
-      const so = !!root.querySelector("[data-source-selected-only]")?.checked;
-      this.#filter = { query: q, selectedOnly: so };
-      const active = q.trim() !== "" || so;
-      let shown = 0, total = 0;
-      for (const fs of root.querySelectorAll("fieldset[data-source-category]")) {
-        const rows = [...fs.querySelectorAll("label.spf-pack")];
-        let allHidden = rows.length > 0;
-        for (const row of rows) {
-          const cb = row.querySelector("input[type='checkbox']");
-          const pack = { title: row.textContent, package: cb?.dataset?.package, id: cb?.dataset?.pack, checked: !!cb?.checked };
-          const hidden = active ? !packMatches(pack, { query: q, selectedOnly: so }) : false;
-          row.hidden = hidden;
-          if (!hidden) allHidden = false;
-          shown += hidden ? 0 : 1;
-          total += 1;
-        }
-        fs.hidden = active && rows.length > 0 && allHidden;
-      }
-      const status = root.querySelector("[data-source-filter-status]");
-      if (status) status.hidden = !active;
-      const noMatch = root.querySelector("[data-source-no-match]");
-      if (noMatch) noMatch.hidden = !(active && shown === 0);
-      const countEl = root.querySelector("[data-source-filter-count]");
-      if (countEl) countEl.textContent = game.i18n.format("SIMPLYSF2E.Sources.FilterStatus", { shown, total });
-    };
     const filterInput = root.querySelector("[data-source-filter]");
+    if (!filterInput) return;
+    const selectedOnly = root.querySelector("[data-source-selected-only]");
+    const status = root.querySelector("[data-source-filter-status]");
+    const countEl = root.querySelector("[data-source-filter-count]");
+    const noMatch = root.querySelector("[data-source-no-match]");
+    const categories = [...root.querySelectorAll("fieldset[data-source-category]")].map((fieldset) => ({
+      fieldset,
+      count: fieldset.querySelector("[data-source-count]"),
+      packs: [...fieldset.querySelectorAll("label.spf-pack")].map((row) => {
+        const checkbox = row.querySelector("input[type='checkbox']");
+        return {
+          row, checkbox, id: checkbox.dataset.pack, package: checkbox.dataset.package,
+          title: row.querySelector(".spf-pack-title").textContent
+        };
+      })
+    }));
+    const update = () => {
+      const focused = root.ownerDocument.activeElement;
+      this.#filter = { query: filterInput.value, selectedOnly: selectedOnly.checked };
+      const live = categories.map((category) => ({
+        ...category,
+        packs: category.packs.map((pack) => ({ ...pack, checked: pack.checkbox.checked }))
+      }));
+      const result = applyFilter(live, this.#filter);
+      const packs = result.categories.flatMap((category) => category.packs);
+      const hiddenFocus = packs.findIndex((pack) => pack.hidden && pack.checkbox === focused);
+      if (hiddenFocus !== -1) {
+        const next = packs.slice(hiddenFocus + 1).find((pack) => !pack.hidden)
+          ?? packs.slice(0, hiddenFocus).findLast((pack) => !pack.hidden);
+        (next?.checkbox ?? selectedOnly).focus();
+      }
+      for (const { fieldset, count, packs, selectedCount, hidden } of result.categories) {
+        for (const pack of packs) pack.row.hidden = pack.hidden;
+        fieldset.hidden = hidden;
+        const label = game.i18n.format("SIMPLYSF2E.Sources.CategoryCount", { selected: selectedCount, total: packs.length });
+        if (count.textContent !== label) count.textContent = label;
+      }
+      const label = game.i18n.format("SIMPLYSF2E.Sources.FilterStatus", { shown: result.shown, total: result.total });
+      status.hidden = !result.active;
+      noMatch.hidden = !result.noMatches;
+      if (countEl.textContent !== label) countEl.textContent = label;
+    };
     filterInput?.addEventListener("input", update);
     // The filter applies as the GM types. Enter must not submit the form (that saves and closes).
     filterInput?.addEventListener("keydown", (event) => {
       if (event.key === "Enter") event.preventDefault();
     });
-    root.querySelector("[data-source-selected-only]")?.addEventListener("change", update);
-    for (const cb of root.querySelectorAll("label.spf-pack input[type='checkbox']")) {
-      cb.addEventListener("change", () => {
-        const fs = cb.closest("fieldset[data-source-category]");
-        const countEl = fs?.querySelector("[data-source-count]");
-        if (countEl) {
-          const total = fs.querySelectorAll("label.spf-pack").length;
-          const selected = fs.querySelectorAll("label.spf-pack input[type='checkbox']:checked").length;
-          countEl.textContent = game.i18n.format("SIMPLYSF2E.Sources.CategoryCount", { selected, total });
-        }
-      });
+    selectedOnly.addEventListener("change", update);
+    for (const { packs } of categories) {
+      for (const { checkbox } of packs) checkbox.addEventListener("change", update);
     }
     root.querySelector("[data-source-filter-clear]")?.addEventListener("click", () => {
-      const inp = root.querySelector("[data-source-filter]");
-      const so = root.querySelector("[data-source-selected-only]");
-      if (inp) inp.value = "";
-      if (so) so.checked = false;
+      filterInput.value = "";
+      selectedOnly.checked = false;
       update();
-      inp?.focus();
+      filterInput.focus();
     });
     // re-apply filter from context on render
     update();

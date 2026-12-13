@@ -347,7 +347,8 @@ export async function refineLoot(concept, ctxIn) {
 /**
  * One creature from first draft to a checked manifest (single NPC/monster
  * mode). Resolves the exact content, applies the module-owned treasure budget
- * and throws through assertComplete() when a required pick is unresolved.
+ * and throws on unresolved required picks unless the caller can present an
+ * incomplete preview with a regular spell to repair.
  *
  * @returns {Promise<{concept: object, resolved: object, manifest: object}>}
  */
@@ -392,7 +393,9 @@ export async function generateCreature(input) {
   );
   const manifest = completionManifest({ mode, concept, resolved });
   throwIfCancelled(ctx);
-  assertComplete(manifest);
+  if (!input.allowSpellRepair || !manifest.unresolved.some(({ category }) => category === "spell")) {
+    assertComplete(manifest);
+  }
   const eq = resolved.equipment;
   const misses = (resolved.skippedGear ?? []).filter((g) => g.category === "equipment").map((g) => g.name);
   if (eq.length || misses.length) {

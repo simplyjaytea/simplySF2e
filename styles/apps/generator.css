@@ -472,6 +472,11 @@
   white-space: nowrap;
 }
 
+.simplysf2e .spf-spell-repair .spf-unmatched-pick {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .simplysf2e i.spf-unmatched {
   color: var(--spf-danger-fg);
 }

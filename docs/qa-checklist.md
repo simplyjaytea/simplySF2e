@@ -1215,3 +1215,35 @@ The AI requests are shorter and the replies are asked for as one-line JSON. Offl
 | 28c.3 | Interrupt a restock after the stock appears. Click **Resume restock** in the same browser window. | The approved rows are recognized by their item IDs and the stock is added only once. | Shop | | |
 | 28c.4 | While a restock is interrupted, buy out a newly added item. Click **Resume restock**. | The window reports changed inventory. The sold-out item stays sold. | Shop / Actor sheet | | |
 | 28c.5 | Start two sessions as different GMs. With four identical items in stock, review and apply three more in each session at the same time. Include another grade of the item at a different price. | The two approvals add six units in total at the matched price. The other grade and its price stay separate. | Shop / Actor sheet | | |
+
+## 29. Saved encounters and occupied scenes
+
+| ID | Step | Expected | Where | Result | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 29.1 | Save “Dock Patrol” with a Weak sergeant and two guards. Record XP, gear and treasure. Reload as the same GM with the provider offline and open the roster on another scene. | Counts, adjustment, XP and picks match. Create all produces three actors. Place on scene needs one confirmation and zero AI calls. | Generator / scene | | |
+| 29.2 | Disable a pack used by the second member. Reopen while another preview is visible. Restore the pack and retry. | The warning names the member. The current preview and saved roster survive. With the pack restored, the entire roster reopens. | Generator | | |
+| 29.3 | Place beside a party token on the active floor, then try a map with no space for the group. | Automatic placements use free squares. With no room, the map receives no partial group. Cancelling the native preview writes nothing. | Scene | | |
+| 29.4 | On a crowded square grid, leave one 2×2 pocket and one isolated square near the anchor. Place an encounter with a Medium follower listed before a Large follower. | The Large follower uses the pocket and the Medium follower uses the isolated square. Each token belongs to the correct actor. | Scene | | |
+
+## 29a. Repair missing creature spells
+
+| ID | Step | Expected | Where | Result | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 29a.1 | In a licensed test world, generate a Monster with a scripted spell selection containing a cantrip and a ranked spell from a temporary pack. Switch the enabled spell source before the final match step. Pin a carried item in the retained preview. Replace both missing spells in turn with the AI provider offline. | The preview survives and shows both missing spells. The picker lists only regular spells from enabled packs of the slot's rank and tradition. The first repair sticks and **Create actor** stays disabled until the second repair. Stats and pinned gear are unchanged. No repair sends an AI request. | Generator | | |
+| 29a.2 | Create the repaired actor, place it on the scene and open its token sheet. Repeat generation and repair in NPC mode, including a one-click Create from the initial brief. | The blocking preview opens even from one-click Create. The placed actor has both replacements at the expected rank and can use them from its sheet. | Generator / Token | | |
+| 29a.3 | Cancel the picker, then reopen it and change the enabled spell sources from a separate GM session before confirming. | Cancelling keeps the draft. A replacement that has become unavailable is rejected and the missing spell is still repairable. | Generator | | |
+
+## 29k. Keyboard navigation and Compendium Sources
+
+| ID | Step | Expected | Where | Result | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 29k.1 | Resize a tool window or AI Provider Setup to about 460 by 360 pixels. Tab and Shift+Tab through form fields and preview actions. Then click outside the controls and scroll with the mouse. | The focused control and its ring stay above the action buttons. Action buttons pin again while scrolling without visible focus. Check several stock rows in a Shop preview. | Tool windows / AI Provider Setup | | |
+| 29k.2 | In Compendium Sources, turn on **Selected only**. Untick a pack with Space, clear the filter, and save. Also try searching by a module name and by a full pack ID. | The row and shown count update immediately. Focus goes to a visible pack or **Selected only**. Clearing the filter reveals the pack with its tick still off. Module names and pack IDs find their rows. Only Save writes the selection. | Compendium Sources | | |
+
+## 29x. Generator mode, Reskin, and handout artwork
+
+| ID | Step | Expected | Where | Result | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 29x.1 | Preview a Monster with a missing spell. Switch to NPC and back without generating again. | NPC shows its own brief and has no Monster Create or Replace spell actions. Monster shows the same blocked preview on return. | Generator | | |
+| 29x.2 | From the Actors sidebar, select a slow compendium source for Reskin. Immediately drop another NPC into Reskin. Then try a source that cannot be opened. | The most recent successful selection displays its own data. The failed source leaves that selection in place and shows a warning. | Generator | | |
+| 29x.3 | Create an NPC using a scaffold with a placeholder portrait and a still-image token mapped by an art module. Open the handout as a player and narrow its journal window. Repeat with an animated token. | The still image becomes the portrait and stays inside the journal page. The animated token keeps its world token art and supplies no handout portrait. | NPC / Journal | | |

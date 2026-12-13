@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { normalizeConcept, resolveConcept } from "./builder.mjs";
 import { isIssuedCandidate, reissueDraftCandidate } from "./compendium.mjs";
+import { captureEncounterDraft, encounterDraftStoreKey, restoreEncounterDraft } from "./encounter-prep-drafts.mjs";
 import { gearPinKey } from "./gear-pins.mjs";
 import { captureMonsterDraft, monsterDraftStoreKey, readMonsterDrafts, restoreMonsterDraft, writeMonsterDrafts } from "./monster-prep-drafts.mjs";
 
@@ -51,4 +52,25 @@ activeSource = true;
 installedDocument = null;
 await assert.rejects(restoreMonsterDraft(loaded), /saved compendium picks changed/);
 assert.equal(readMonsterDrafts(storage, key).length, 1, "opening errors never alter saved drafts");
+// A missing pack on a later roster member leaves both stored drafts intact.
+installedDocument = doc;
+const guard = normalizeConcept({ name: "Guard" }, { level: 1, rarity: "common" });
+const guards = await resolveConcept(guard, { exactContent: true });
+const patrol = captureEncounterDraft("watch", "Dock Patrol", { partyLevel: 3, partySize: 4, budget: 80, members: [
+  { role: "minion", count: 2, treasureGroupBudget: 0, concept: guard, resolved: guards },
+  { role: "boss", count: 1, treasureGroupBudget: 30, concept, resolved }
+] });
+const patrolKey = encounterDraftStoreKey("world-a", "gm-a");
+writeMonsterDrafts(storage, patrolKey, [patrol]);
+const openPatrol = () => restoreEncounterDraft(readMonsterDrafts(storage, patrolKey)[0]);
+const roster = await openPatrol();
+assert.equal(roster.members[1].resolved.loot[0].quantity, 88);
+assert.ok(isIssuedCandidate(roster.members[1].resolved.equipment[0].entry));
+assert.deepEqual(readMonsterDrafts(storage, encounterDraftStoreKey("world-a", "gm-b")), []);
+activeSource = false;
+await assert.rejects(openPatrol, (error) => error.memberName === "Medbay Warden");
+assert.equal(readMonsterDrafts(storage, patrolKey).length, 1);
+assert.equal(readMonsterDrafts(storage, key).length, 1);
+activeSource = true;
+assert.equal((await openPatrol()).members.length, 2);
 console.log("monster-prep-drafts: exact picks, credits, pins, storage isolation and stale source guards passed");

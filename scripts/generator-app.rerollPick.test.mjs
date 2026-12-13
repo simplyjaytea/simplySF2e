@@ -5,6 +5,7 @@ import { spawnSync } from "node:child_process";
 import vm from "node:vm";
 import * as windowParts from "./window-parts.mjs";
 import { completionManifest, assertComplete } from "./completion.mjs";
+import { getSpellRepairCandidates, matchesSpellRepairSlot, getCandidateDocument, getPacksFor } from "./compendium.mjs";
 import * as reroll from "./reroll.mjs";
 import * as recentGenerations from "./recent-generations.mjs";
 
@@ -13,25 +14,35 @@ if (!vm.SourceTextModule) {
   process.exit(run.status ?? 1);
 }
 const source = (await readFile(new URL("./generator-app.mjs", import.meta.url), "utf8"))
-  .replace(/#(concept|resolved|manifest|error|busy|rerollRejected|buildPreviewContext|stashPreview|readForm|recent)\b/g, "_test_$1");
+  .replace(/#(concept|resolved|manifest|error|busy|rerollRejected|buildPreviewContext|stashPreview|readForm|recent|gearPins)\b/g, "_test_$1");
 const warnings = [];
 let manualChoice = 0;
 let sourceAvailable = true;
 let manualPrompt = null;
 let manualOptions = null;
+let onManualConfirm = () => {};
+let spellPack = "sf2e.spells";
 const context = vm.createContext({
   console: { warn() {}, error() {}, log() {}, debug() {} },
   foundry: { applications: { api: { DialogV2: {
     async prompt(options) {
       manualPrompt = options;
+      onManualConfirm();
+      const field = options.content.includes('name="spellChoice"') ? "spellChoice" : "abilityChoice";
       return manualChoice === null ? null : options.ok.callback(null, {
-        form: { elements: { abilityChoice: { value: String(manualChoice) } } }
+        form: { elements: { [field]: { value: String(manualChoice) } } }
       });
     }
   } } } },
-  game: { packs: new Map(), i18n: { localize: (key) => key, format: (key, data) => `${key}:${JSON.stringify(data)}` } },
-  ui: { notifications: { warn: (message) => warnings.push(message) } }
+  game: {
+    user: { isGM: true },
+    packs: new Map(),
+    settings: { get: () => ({ spells: [spellPack] }) },
+    i18n: { localize: (key) => key, format: (key, data) => `${key}:${JSON.stringify(data)}` }
+  },
+  ui: { notifications: { info() {}, warn: (message) => warnings.push(message) } }
 });
+globalThis.game = context.game;
 
 const spellRef = (id) => ({ packId: "sf2e.spells", _id: id });
 const featRef = (id) => ({ packId: "sf2e.feats", _id: id });
@@ -42,6 +53,7 @@ let providerFailure = null;
 let lastPick = null;
 let spellArgs = null;
 let featArgs = null;
+const created = [];
 const mocks = {
   ...windowParts,
   MODULE_ID: "simplysf2e",
@@ -68,6 +80,16 @@ const mocks = {
     return { concept: next, resolved: { ...resolved, abilities } };
   },
   completionManifest, assertComplete,
+  getSpellRepairCandidates, matchesSpellRepairSlot,
+  findBestiaryScaffold: async () => ({}),
+  scaffoldArt: () => null,
+  createActor: async (concept, resolved) => {
+    created.push({ concept, resolved });
+    return { actor: { id: "created-actor", name: concept.name, sheet: { async render() {} } } };
+  },
+  verifyCreatedActor() {},
+  completionContext: () => null,
+  moveToGeneratedFolder: async () => {},
   getSpellCandidates: async (...args) => { spellArgs = args; return spellCatalog; },
   getFeatCandidates: async (args) => {
     featArgs = args;
@@ -77,8 +99,11 @@ const mocks = {
     ];
   },
   esc: (value) => value,
-  getPacksFor: () => ["sf2e.abilities"],
-  getCandidateDocument: async (pick) => sourceAvailable ? { type: "action", name: pick.name } : null,
+  getPacksFor: (category) => category === "spells" ? getPacksFor(category) : ["sf2e.abilities"],
+  getCandidateDocument: async (pick, packs) => {
+    if (!sourceAvailable) return null;
+    return pick.ref.packId === "sf2e.abilities" ? { type: "action", name: pick.name } : getCandidateDocument(pick, packs);
+  },
   getAbilityCandidates: async (_keywords, options) => {
     manualOptions = options;
     return [
@@ -290,3 +315,110 @@ console.log("generator-app reroll pick: slot-preserving grounded swaps passed");
   assertRetained(app, swapped);
   assert.match(warnings.at(-1), /SwapAbilityUnavailable/);
 }
+
+// Two manual repairs stick in sequence. Read the real compendium catalog and
+// chosen documents, with a mocked Foundry pack and no provider or world writes.
+{
+  function spellDoc(_id, name, rank, { tradition = "arcane", traits = [], ritual = null } = {}) {
+    return { _id, name, type: "spell", system: { level: { value: rank }, traits: { traditions: [tradition], value: traits }, ritual } };
+  }
+  const docs = [
+    spellDoc("light", "Light", 1, { traits: ["cantrip"] }),
+    spellDoc("blur", "Blur", 2),
+    spellDoc("fear", "Fear", 1),
+    spellDoc("already", "Already Prepared", 2),
+    spellDoc("occult", "Occult Blur", 2, { tradition: "occult" }),
+    spellDoc("focus", "Focus Blur", 2, { traits: ["focus"] }),
+    spellDoc("ritual", "Ritual Blur", 2, { ritual: {} })
+  ];
+  const liveDocs = new Map(docs.map((doc) => [doc._id, doc]));
+  context.game.packs.set("sf2e.spells", {
+    metadata: { label: "Starfinder Spells" },
+    getIndex: async () => docs,
+    getDocument: async (id) => liveDocs.get(id)
+  });
+  context.game.packs.set("world.other", { getIndex: async () => [] });
+  sourceAvailable = true;
+  const app = preview();
+  app.rendered = true;
+  const { concept, resolved } = retained(app);
+  const known = { name: "Already Prepared", rank: 2, candidate: spellRef("already") };
+  concept.spellcasting.spells.push(known);
+  resolved.spells = [
+    ...resolved.spells.map(({ spell }) => ({ spell, entry: null })),
+    { spell: known, entry: known.candidate }
+  ];
+  resolved.equipment = [{ name: "Pinned Laser", quantity: 2, entry: { packId: "sf2e.equipment", _id: "laser" } }];
+  app._test_gearPins.add("pinned-laser");
+  app._test_manifest = completionManifest({ mode: "npc", concept, resolved });
+  const repair = App.DEFAULT_OPTIONS.actions.repairSpell;
+  const create = App.DEFAULT_OPTIONS.actions.createActor;
+  const blocked = retained(app);
+  await create.call(app);
+  assert.equal(created.length, 0);
+  await repair.call(app, null, target("spell", 1));
+  assertRetained(app, blocked);
+  app.setInput({ mode: "npc" });
+
+  const renders = [];
+  app.render = async (options) => { renders.push(options); };
+  manualPrompt = null;
+  const pending = repair.call(app, null, target("spell", 1));
+  assert.equal(app._test_busy, true);
+  app.setInput({ mode: "monster" });
+  renders.length = 0;
+  await pending;
+  assert.equal(manualPrompt, null, "a stale repair must not open a dialog");
+  assertRetained(app, blocked);
+  assert.ok(renders.some((options) => !options?.parts || options.parts.includes("brief")), "unlock the form");
+  app.setInput({ mode: "npc" });
+
+  spellPack = "world.other";
+  await repair.call(app, null, target("spell", 1));
+  assertRetained(app, blocked);
+  assert.match(warnings.at(-1), /RepairSpellNone/);
+  spellPack = "sf2e.spells";
+
+  manualChoice = null;
+  await repair.call(app, null, target("spell", 1));
+  assertRetained(app, blocked);
+  assert.match(manualPrompt.content, /Blur · Starfinder Spells/);
+  assert.doesNotMatch(manualPrompt.content, /Occult Blur|Focus Blur|Ritual Blur|Already Prepared|Fear|Light/);
+  manualChoice = 0;
+  onManualConfirm = () => { spellPack = "world.other"; };
+  await repair.call(app, null, target("spell", 1));
+  assertRetained(app, blocked);
+  assert.match(warnings.at(-1), /RepairSpellUnavailable/);
+  spellPack = "sf2e.spells";
+  onManualConfirm = () => liveDocs.set("blur", spellDoc("blur", "Blur", 3));
+  await repair.call(app, null, target("spell", 1));
+  assertRetained(app, blocked);
+  assert.match(warnings.at(-1), /RepairSpellUnavailable/);
+
+  onManualConfirm = () => {};
+  liveDocs.set("blur", docs[1]);
+  lastPick = null;
+  providerFailure = new Error("Provider offline");
+  await repair.call(app, null, target("spell", 1));
+  assert.deepEqual([...app._test_manifest.unresolved.map(({ name }) => name)], ["Electric Arc"]);
+  assert.equal(app._test_resolved.spells[1].entry._id, "blur");
+  await create.call(app);
+  assert.equal(created.length, 0, "one repair does not release the creation gate");
+  await repair.call(app, null, target("spell", 0));
+  assert.match(manualPrompt.content, /Light · Starfinder Spells/);
+  assert.equal(lastPick, null, "neither repair requested an AI pick");
+  assert.equal(app._test_manifest.complete, true);
+  assert.equal(app._test_concept.spellcasting.tradition, "arcane");
+  for (const key of Object.keys(concept).filter((key) => key !== "spellcasting")) {
+    assert.equal(app._test_concept[key], concept[key], key);
+  }
+  assert.equal(app._test_resolved.equipment, resolved.equipment);
+  assert.equal(app._test_resolved.spells[2], resolved.spells[2]);
+  assert.deepEqual([...app._test_gearPins], ["pinned-laser"]);
+  await create.call(app);
+  assert.equal(created.length, 1);
+  assert.deepEqual(Array.from(created[0].resolved.spells, ({ spell }) => [spell.name, spell.rank]),
+    [["Light", 0], ["Blur", 2], ["Already Prepared", 2]]);
+}
+
+console.log("generator-app spell repair: sequential local repairs and creation gate passed");

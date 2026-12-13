@@ -185,7 +185,11 @@ In Monster and NPC previews, pin individual equipment or loot items to keep thei
 
 In a Monster preview, choose **Swap ability** next to a compendium ability to select a replacement from the enabled packs. The swap keeps the rest of the draft and uses no AI request.
 
+When a required spell is missing from a Monster or NPC preview, choose **Replace spell**. Pick a spell of the same rank and tradition from the enabled compendiums. You can fix missing spells one at a time without another AI request. **Create actor** becomes available once all required picks are resolved.
+
 Choose **Save draft** on a Monster preview. Open it later from **Saved Monster drafts** with its exact picks, gear pins, and treasure quantities. Up to 20 drafts are stored for this Foundry world and GM in the same browser. A draft whose accepted compendium picks are no longer available stays saved and leaves the current preview intact.
+
+In **Encounter**, choose **Save draft** after reviewing the roster. Give it a name, such as “Dock Patrol.” Up to 20 encounters are saved separately for this world, GM and browser. After reloading, open **Saved encounters**, choose the roster, then **Create all** and **Place on scene**. Reopening checks each creature’s compendium picks and restores counts, Weak or Elite adjustments, XP and fitted treasure without contacting the AI. If a member cannot be restored, its name appears and the saved encounter stays available.
 
 ### Encounter
 
@@ -292,7 +296,7 @@ Treasure per level follows the *Starfinder GM Core* Party Treasure table. Player
 
 SimplySF2e builds from real content and **fails closed**: when it cannot match something, it stops or leaves it out. It does not guess. That leaves some work for you:
 
-- **Blocked creation.** Every required pick (feat, spell, ancestry, background, class, heritage) must match a real compendium entry. If any does not, creation stops with "Generation is incomplete; resolve required compendium content before creation", followed by the unmatched items. Nothing is created. Generate again, or check Compendium Sources. Abilities marked **Narrative only** do not block creation. A Player Character feat slot with no legal feat at all does not block: the slot is left empty and the GM is told which one.
+- **Blocked creation.** Every required pick (feat, spell, ancestry, background, class, heritage) must match a real compendium entry. A Monster or NPC preview with a missing regular spell offers **Replace spell**. For other missing picks, check Compendium Sources and generate again if needed. Abilities marked **Narrative only** and Player Character feat slots with no legal feat available allow creation. The GM is told which feat slots were left empty.
 - **Skipped gear.** Equipment and loot are optional. An item with no published match is left off: the preview names it on a "Not matched, skipped" line under the list, with a warning icon, the completion card counts it under "Skipped gear", and the console logs `skipped equipment "<name>": no published compendium match`. Skipped loot's value is made up in credits, so treasure stays on budget.
 - **Choice dialogs.** The module answers the simpler system choices itself (for example, an option the concept already settles). Choices it cannot answer safely are left to the system's own prompts during or after creation.
 - **Skills.** Skills use your concept's preferences first, then key-ability defaults. The review panel flags anything it could not settle safely: unclear grant timing, overlapping feat grants, native rules that change ranks, missing class data, or leftover training and increases. A feat that is already granted is not offered to a feat slot; a feat that may be taken twice (such as Assurance) is added a second time by hand. This is not full prerequisite validation and not a level-by-level replay.

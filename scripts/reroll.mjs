@@ -27,9 +27,7 @@ function listFor(concept, kind) {
 
 /**
  * The pick at `index`, when it is one that can be rerolled. A narrative-only
- * ability is flavor with no published entry, so it is not a target. A live
- * preview only holds resolved picks (an incomplete one never reaches the
- * preview), but an unmatched pick is still accepted here defensively.
+ * ability is flavor with no published entry, so it is not a target.
  * @returns {object|string|null}
  */
 export function rerollTarget(concept, kind, index) {
@@ -49,13 +47,15 @@ export function rerollTarget(concept, kind, index) {
  * @param {string} args.kind "spell" | "feat" | "ability"
  * @param {number} args.index slot in the concept list
  * @param {string[]} [args.rejected] names already rerolled away from in this slot
+ * @param {boolean} [args.allowCurrent] let a manual repair recover the original spell
  * @returns {object[]}
  */
-export function rerollPool(candidates, { concept, kind, index, rejected = [] }) {
+export function rerollPool(candidates, { concept, kind, index, rejected = [], allowCurrent = false }) {
   const target = rerollTarget(concept, kind, index);
   if (!target || !Array.isArray(candidates)) return [];
-  const takenNames = new Set([...listFor(concept, kind).map(pickName), ...rejected].map(nameKey));
-  const takenRefs = new Set(listFor(concept, kind).map((pick) => refKey(pick?.candidate)).filter(Boolean));
+  const taken = allowCurrent ? listFor(concept, kind).filter((_pick, i) => i !== index) : listFor(concept, kind);
+  const takenNames = new Set([...taken.map(pickName), ...rejected].map(nameKey));
+  const takenRefs = new Set(taken.map((pick) => refKey(pick?.candidate)).filter(Boolean));
   const slot = kind === "spell" ? Number(target.rank) || 0 : null;
   const seen = new Set();
   return candidates.filter((candidate) => {
