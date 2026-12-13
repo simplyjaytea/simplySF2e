@@ -271,6 +271,14 @@
           "B2": "Reopen it from Saved encounters with the AI offline.",
           "B3": "Automatic token placement skips squares occupied by tokens on the same floor."
         },
+        "FixEverything": {
+          "Title": "Player activations, campaign lore, and clearer forms",
+          "B1": "Players can press Activate on their own forged items; only the GM can edit the macro.",
+          "B2": "Manage presets now holds a campaign lore sheet added to concept prompts as fiction guidance.",
+          "B3": "An empty description marks the field inline instead of a toast; typing clears it.",
+          "B4": "The character preview names the chosen class path, and saved-URL warnings show in every tool window.",
+          "B5": "Unpriceable runs say 'Cost: unavailable' instead of hiding the cost line."
+        },
         "DeferredFixes": {
           "Title": "Local providers and steadier saves",
           "B1": "Ollama and LM Studio on localhost now work from an HTTPS-served Foundry.",
