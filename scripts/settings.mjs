@@ -18,6 +18,7 @@ export const SETTINGS = {
   runDeadline: "runDeadline",
   sourcePacks: "sourcePacks",
   customPresets: "customPresets",
+  loreSheet: "loreSheet",
   freeArchetype: "freeArchetype",
   welcomeDismissed: "welcomeDismissed",
   whatsNewSeen: "whatsNewSeen",
@@ -196,6 +197,15 @@ export function registerSettings(SourcesConfigApp, ProviderSetupApp, WelcomeApp,
     config: false,
     type: Array,
     default: []
+  });
+
+  // Campaign lore sheet (world-scoped like presets): GM-written fiction
+  // guidance appended to concept/flavor prompts. Edited in Manage Presets.
+  game.settings.register(MODULE_ID, SETTINGS.loreSheet, {
+    scope: "world",
+    config: false,
+    type: String,
+    default: ""
   });
 
   // Named connection profiles, including each profile's key and exact-URL
