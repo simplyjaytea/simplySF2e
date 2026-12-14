@@ -76,3 +76,15 @@ Queued for the milestone PR that carries this batch:
 | Technomancer cantrips, 33.2 | A level 20 Technomancer's spell list includes cantrips. |
 | Anthropic cache, 33.3 | An Anthropic model on OpenRouter may cache the standing prompt. A rejection retries once as a plain system message. Other providers are unchanged. |
 | Next run label, 33.4 | With a result on screen, the estimate begins with "Next run." An empty window does not. |
+
+## Bridge look (2026-12-14, `t3/revamp-unslop-ui`)
+
+Queued for the milestone PR that carries the UI revamp:
+
+| Workflow | Checks to run in Foundry |
+| --- | --- |
+| Look and wording, 34.1, 34.2, 34.4 and 34.13 | Every window: flat panels, one cyan accent, sentence case; Signika with aligned digits; it sits well next to an sf2e NPC sheet. |
+| Foundry core CSS, 34.3 | Module controls win over Foundry's own buttons, fields and selects in both interface themes. |
+| Mode tiles, progress card, result card, 34.5–34.7 | Plain marker with no per-mode colour; detail and percent above the bar, then the steps; stat strip with no glow. |
+| Motion, 34.8–34.10 and 34.12 | Arrival, created sweep, shake and review pulse only; no glint, lift or blink; reduced motion turns it all off. |
+| Two panes and narrow, 34.11 | 900 px and up: two panes with pinned bars; about 460 px: 3 + 3 stats, no sideways scroll. |

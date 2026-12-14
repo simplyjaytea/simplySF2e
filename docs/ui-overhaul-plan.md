@@ -4,6 +4,8 @@ Direction from JT (2026-11-08): keep the Neon Drift colours and animations; make
 
 ## 1. The theme as a system
 
+> **Superseded 2026-12-14.** JT asked to revamp the whole UI and remove its generic look, and the "Bridge" system replaced this table. Its rules are the header comment of `styles/simplysf2e.css`: one cyan accent, flat panels, sentence case except trait tags, motion only on events. The checks are in `.claude/skills/ui-ux/references/anti-slop-checklist.md` §1 and §5, and `scripts/ui.layout.test.mjs` "Bridge visual system" pins them. Kept from this table: red and green always with a word or icon, sheen = working, pulse = waiting for you, Signika with tabular figures, everything idle is still. Gone: magenta, glow, per-mode tints, the step blink, scan lines, corner ticks and notches, and uppercase labels (only trait tags stay uppercase). D2 and D3 below are reversed with them. The table is kept as the 2026-11-08 record.
+
 Today the neon kit is applied by hand per window, so it reads as decoration. The overhaul gives every effect a job and applies the same rules everywhere. These rules go into the header comment of `styles/simplysf2e.css` and into `.claude/skills/ui-ux/references/anti-slop-checklist.md` §1.
 
 | Element | Role | Rule |

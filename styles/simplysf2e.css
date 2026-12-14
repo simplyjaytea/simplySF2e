@@ -1,492 +1,182 @@
 /* ==========================================================================
-   simplySF2e — shared visual system ("Neon Drift" Starfinder 2e HUD)
-   One token set + a small kit of shared classes used by all five apps
-   (generator, item forge, provider setup, manage presets, sources):
-   - .spf-card        notched, plain surface for sections/previews/progress
-   - .spf-icon-btn    square icon-only button
-   - .spf-primary     the ONE main action of a window (generate/forge/create)
-   - .spf-secondary   quiet companion action (preview plan / cancel)
+   simplySF2e — shared visual system ("Bridge", 2026-12-14)
+   One token set and a small kit of shared classes used by every window:
+   - .spf-card        a panel: the form, a result, a settings group
+   - .spf-icon-btn    square icon-only button (quiet until hovered)
+   - .spf-primary     the ONE main action of a window
+   - .spf-secondary   a quiet companion action
+   - .spf-danger      Discard, Delete, Reset: red text, set apart
    - .spf-hint        secondary explanatory text
-   - .spf-empty       dashed empty-state panel
-   Rules used by exactly one app template live in styles/apps/<app>.css,
-   which module.json loads after this file.
-   Palette cited from SF2e system chrome (foundryvtt/pf2e v14-dev
+   - .spf-empty       what a result area says before there is a result
+   Rules used by exactly one window live in styles/apps/<app>.css, which
+   module.json loads after this file.
+
+   Palette cited from the SF2e system chrome (foundryvtt/pf2e v14-dev
    src/styles/sf2e/index.scss): $primary-color #1d3c53, $secondary-color
    #40256f, --color-bg-trait #2d4f6a, --color-border-trait #9edae6,
    --color-proficiency-master #3a7b59, --color-proficiency-legendary
    #98503d. No system sheet art or logos are loaded.
 
-   The theme as a system (docs/ui-overhaul-plan.md §1): every effect has one
-   job, the same in every window. Everything idle is still.
-   - Magenta: the one primary action (gradient, glow, text-shadow).
-   - Cyan: system state, HUD labels and legends; flat.
-   - Per-mode tints: the active mode tile and the statblock rule only.
-   - Red / green: danger / success, always with a word or icon.
-   - Glow ("live"): .spf-primary, the active mode tile, the running
-     progress card. Never on a static frame.
-   - Sheen ("working"): the progress fill while a run works.
-   - Pulse ("waiting for you"): a panel that needs a GM decision.
-   - Blink ("active step"): the current progress step only.
-   - Scan lines ("standby"): empty-state panels only.
-   - Arrive ("this is new"): a result card rises in once when it comes on
-     screen; a re-render of a card already shown never replays it.
-   - Unfold ("you opened this"): the folded brief fades in when the GM
-     opens it.
-   - Flash ("this just changed"): the row a reroll replaced lights once.
-   - Motion never makes the GM wait: transform and opacity only, at most
-     --spf-motion long (a flash: --spf-motion-flash), off under
-     prefers-reduced-motion.
-   - Notch and corner ticks: outer cards only; nested panels are plain.
-   - Uppercase + letter-spacing: labels only: legends, chips, status keys
-     (table column headers, stat keys, token heading, fold titles); never
-     headings or buttons, whose hierarchy is size and weight.
-   - Colours, spacing (4/8 px) and type sizes come from the tokens below.
+   The rules, the same in every window (they replace the 2026-11 "Neon
+   Drift" HUD: no notches, corner ticks, scan-line textures, glows,
+   gradients or per-mode tints):
+   - One accent, the sf2e trait cyan. It marks what the GM can act on or
+     has selected: the primary button, the selected tile, focus, links,
+     the progress fill. Nothing else is cyan.
+   - Surfaces are three flat steps of the sf2e navy (window, panel, raised
+     control) separated by hairlines. One level of panel, never a panel in
+     a panel.
+   - Hierarchy comes from size and weight: a result's name, a panel title,
+     a field label, a hint. Sentence case everywhere; only sf2e trait tags
+     are uppercase, because that is how the system prints them.
+   - Red / green / amber: danger / success / needs a look, always with a
+     word or an icon.
+   - Motion only answers an event: a result arrives, a step runs, a row is
+     rerolled, a choice waits for the GM. Nothing moves while idle, nothing
+     delays a click, and prefers-reduced-motion turns it all off.
+   - Colours, spacing (4/8 px), radii and type sizes come from the tokens.
    ========================================================================== */
 
 .simplysf2e {
-  /* Brand (SF2e navy / cyan / violet — cited from src/styles/sf2e/index.scss) */
+  /* Brand (SF2e navy / cyan / violet, cited above) */
   --spf-brand-dark: #1d3c53;
   --spf-brand-mid: #2d4f6a;
   --spf-brand-accent: #9edae6;
   --spf-brand-secondary: #40256f;
-  --spf-brand-soft: color-mix(in srgb, var(--spf-brand-accent) 16%, transparent);
   --spf-success: #3a7b59;
-  /* Foreground variants of success/danger: the fills above are too dark to read as
-     text or icons on the navy surfaces (U5a: K4, G7, G8). */
-  --spf-success-fg: #62c493;
-  --spf-danger-fg: #ff8d89;
   --spf-warning: #98503d;
   --spf-danger: #b0413e;
+
+  /* Surfaces: three opaque steps of the sf2e navy, so a pinned bar hides
+     the text that scrolls under it. */
+  --spf-window-bg: #0c1620;
+  /* Wells under the window: inputs, the mode track, the stat strip. */
+  --spf-window-bg-deep: #08111a;
+  --spf-console: var(--spf-window-bg-deep);
+  /* A panel. */
+  --spf-surface: #101d29;
+  /* A control lifted off a panel: buttons, the selected tile, hovers. */
+  --spf-surface-raised: #172838;
+  --spf-surface-hover: #1e3244;
+  /* The window header and the small windows' pinned footer. */
+  --spf-header-bg: #122536;
+
+  /* Lines. A hairline separates; a control edge must reach 3:1 on every
+     surface (WCAG 1.4.11): #557385 is 3.4:1 on --spf-surface, 3.6:1 on the window. */
+  --spf-border: #1f3242;
+  --spf-border-strong: #2c4659;
+  --spf-control-border: #557385;
+
+  /* Text: 15.4:1, 7.8:1 and 5.5:1 on --spf-surface. */
   --spf-text: #e8f6fa;
-  --spf-text-muted: color-mix(in srgb, var(--spf-brand-accent) 38%, #d5e0e6);
-  --spf-border: color-mix(in srgb, var(--spf-brand-accent) 40%, #121c26);
-  /* Form-control edge: >= 3:1 against the card surface (WCAG 1.4.11). */
-  --spf-control-border: color-mix(in srgb, var(--spf-brand-accent) 62%, #121c26);
+  --spf-text-muted: #9db2be;
+  --spf-text-faint: #7f95a2;
+
+  /* The one accent. Dark text on the accent fill is 12.3:1. */
+  --spf-accent: var(--spf-brand-accent);
+  --spf-accent-hover: #c2ecf3;
+  --spf-on-accent: #07121b;
+  --spf-brand-soft: color-mix(in srgb, var(--spf-brand-accent) 12%, transparent);
   --spf-focus: var(--spf-brand-accent);
-  --spf-surface: color-mix(in srgb, var(--spf-brand-dark) 42%, rgba(8, 16, 26, 0.72));
-  --spf-surface-raised: color-mix(in srgb, var(--spf-brand-mid) 38%, rgba(8, 16, 26, 0.78));
-  --spf-console: color-mix(in srgb, var(--spf-brand-dark) 55%, rgba(8, 16, 26, 0.88));
-  /* HUD glow + texture */
-  /* Glow: "this is live". Only the active mode tile (and the Forge kind
-     tile) wears it; .spf-primary has its magenta --spf-neon-glow. */
-  --spf-glow: 0 0 10px color-mix(in srgb, var(--spf-brand-accent) 42%, transparent);
-  /* The running progress card's glow: inset, because the card's notched
-     clip-path cuts any outer shadow away. */
-  --spf-live-glow: inset 0 0 14px color-mix(in srgb, var(--spf-brand-accent) 28%, transparent);
-  --spf-neon-violet: 0 0 12px color-mix(in srgb, var(--spf-brand-secondary) 60%, transparent);
-  --spf-inset-glow: inset 0 1px 0 color-mix(in srgb, var(--spf-brand-accent) 32%, transparent);
-  /* Sheen: the highlight that sweeps a progress fill while a run works. */
-  --spf-sheen: color-mix(in srgb, var(--spf-brand-accent) 70%, transparent);
-  --spf-scan: color-mix(in srgb, var(--spf-brand-accent) 7%, transparent);
-  --spf-grid-line: color-mix(in srgb, var(--spf-brand-accent) 5%, transparent);
-  /* Neon Drift: magenta primary + per-mode accents */
-  --spf-neon: #ff2e88;
-  --spf-neon-soft: color-mix(in srgb, var(--spf-neon) 16%, transparent);
-  --spf-neon-glow: 0 0 12px color-mix(in srgb, var(--spf-neon) 45%, transparent);
-  /* Deep magenta stops under the primary gradient (keep its label >= 4.5:1). */
-  --spf-neon-deep: #5c0f2e;
-  --spf-neon-deepest: #2a0614;
+
+  /* State colours for text and icons (the cited fills are too dark to read
+     on navy). */
+  --spf-success-fg: #62c493;
+  --spf-danger-fg: #ff8d89;
   --spf-amber: #ffb347;
-  --spf-mode-monster: #b78cff;
-  --spf-mode-npc: #9edae6;
-  --spf-mode-encounter: #ffb347;
-  --spf-mode-character: #ff2e88;
-  --spf-mode-reskin: #6ef2c2;
-  --spf-cut: 14px;
-  --spf-tick: 0.5rem;
-  /* Spacing scale on a 4/8 px rhythm (D1). sm was 0.35rem (5.6px) and now
-     shares the 4px step with xs; 2xs is the 2px hairline for segmented
-     controls and tight label/value stacks. */
+  --spf-warning-fg: #ffd2b8;
+  --spf-on-fill: #fff;
+
+  /* Spacing on a 4/8 px rhythm. */
   --spf-space-2xs: 0.125rem;
   --spf-space-xs: 0.25rem;
-  --spf-space-sm: 0.25rem;
+  --spf-space-sm: 0.375rem;
   --spf-space-md: 0.5rem;
   --spf-space-lg: 0.75rem;
   --spf-space-xl: 1rem;
-  /* Type + shape: sans + sharper corners, not PF2e parchment */
-  /* Type scale: hierarchy from size and weight, not from uppercase (D3).
-     xs is the HUD label size (chips, tags, table keys); md is a panel
-     heading that lost its uppercase and needs the size back. */
+  /* Inset of a window's body and of a panel. */
+  --spf-body-pad: var(--spf-space-lg);
+  --spf-card-pad: var(--spf-space-lg);
+
+  /* Type: Signika from Foundry, a size per level of the hierarchy. */
+  --spf-text-2xs: 0.6875rem;
+  --spf-text-xs: 0.75rem;
+  --spf-text-sm: 0.8125rem;
+  --spf-text-base: 0.875rem;
   --spf-text-md: 1rem;
-  --spf-text-sm: 0.85rem;
-  --spf-text-2xs: 0.7rem;
-  --spf-text-xs: 0.78rem;
+  --spf-text-lg: 1.25rem;
+  --spf-text-xl: 1.375rem;
   --spf-font-display: var(--font-sans, "Signika", sans-serif);
   --spf-font-mono: var(--font-monospace, ui-monospace, "Cascadia Code", monospace);
-  --spf-radius: 2px;
-  --spf-radius-sm: 1px;
-  --spf-icon-btn: 1.8rem;
-  /* Compact icon button (in-row remove, reroll dice, status-bar gear/test):
-     1.5rem = 24px, the minimum pointer target (WCAG 2.5.8). */
+
+  /* Shape and controls. */
+  --spf-radius-sm: 3px;
+  --spf-radius: 4px;
+  --spf-radius-lg: 6px;
+  --spf-control-h: 2rem;
+  --spf-icon-btn: 2rem;
+  /* 1.5rem = 24px, the minimum pointer target (WCAG 2.5.8). */
   --spf-icon-btn-sm: 1.5rem;
-  /* Motion: two durations and one easing for everything that moves once
-     (arrive, unfold, the fold chevron). --spf-rise is how far a card travels. */
+
+  /* Motion: everything that moves once uses these. */
   --spf-motion-fast: 120ms;
-  --spf-motion: 200ms;
+  --spf-motion: 180ms;
+  --spf-motion-slow: 240ms;
+  --spf-motion-sweep: 480ms;
   /* A flash has to be noticed, so it alone runs longer. */
   --spf-motion-flash: 400ms;
   --spf-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
-  /* Pop (JT, 2026-11-14: "I want it to pop"): a longer entrance, an easing
-     that overshoots a little for things that land (icons, stat tiles), the
-     gap between staggered sections, and the readout size of a stat tile. */
-  --spf-motion-slow: 320ms;
-  --spf-motion-sweep: 560ms;
-  --spf-ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --spf-stagger: 35ms;
-  --spf-text-lg: 1.2rem;
-  --spf-rise: 0.75rem;
-  /* Window reading surface behind every card. */
-  --spf-window-bg: #0c1620;
-  /* One step below the window surface: the pinned Sources action bar. */
-  --spf-window-bg-deep: #0a121b;
-  /* Pure black, only as a mix stop for the window frame's outer ring. */
-  --spf-ink: #000;
-  /* Progress track behind the fill, and its inset shade. */
-  --spf-track: rgba(8, 16, 28, 0.7);
-  --spf-track-shade: rgba(0, 0, 0, 0.45);
-  /* Faint lift behind a What's new note (quiet: an earlier note). */
-  --spf-note-bg: rgba(255, 255, 255, 0.04);
-  --spf-note-bg-quiet: rgba(255, 255, 255, 0.025);
-  /* Text or glyph on a filled control (success fill, active tile). */
-  --spf-on-fill: #fff;
-  /* Warning text and glyphs: the cited warning orange lifted toward peach so
-     it reads on the navy surfaces (11.5:1 on --spf-surface). */
-  --spf-warning-fg: #ffd2b8;
-  /* A lone warning glyph on the navy strip: the cited orange lifted toward
-     peach so the icon clears 3:1 non-text contrast. */
-  --spf-warning-icon: color-mix(in srgb, var(--spf-warning) 55%, var(--spf-warning-fg));
+  --spf-ease-pop: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --spf-stagger: 25ms;
+  --spf-rise: 0.375rem;
+
+  /* Progress track. */
+  --spf-track: var(--spf-window-bg-deep);
 }
 
 /* --------------------------------------------------------------------------
-   Window frame: keep resizable windows usable — never smaller than the
-   narrow layout that was browser-checked at 360px. The window content is
-   the size container for every narrow rule: Foundry windows resize inside
-   a wide viewport, so viewport media queries never see a narrow window.
+   Window frame. Resizable windows stay usable: never smaller than the
+   narrow layout checked at 360px. The window content is the size container
+   for every narrow rule: a Foundry window resizes inside a wide viewport,
+   so a viewport media query never sees a narrow window.
    -------------------------------------------------------------------------- */
 .application.simplysf2e {
   min-width: 340px;
   min-height: 220px;
   max-width: 100vw;
-  border: 1px solid var(--spf-brand-accent);
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--spf-brand-dark) 78%, var(--spf-ink)),
-    inset 0 1px 0 color-mix(in srgb, var(--spf-brand-accent) 55%, transparent);
+  border: 1px solid var(--spf-border-strong);
+  border-radius: var(--spf-radius-lg);
 }
 
 .application.simplysf2e .window-header {
-  background:
-    repeating-linear-gradient(0deg, transparent 0 3px, var(--spf-scan) 3px 4px),
-    repeating-linear-gradient(90deg, transparent 0 3px, var(--spf-grid-line) 3px 4px),
-    linear-gradient(
-    90deg,
-    var(--spf-brand-dark),
-    color-mix(in srgb, var(--spf-brand-secondary) 28%, var(--spf-brand-mid))
-  );
-  border-bottom: 1px solid var(--spf-neon);
-  box-shadow: 0 1px 0 color-mix(in srgb, var(--spf-neon) 60%, transparent);
+  background: var(--spf-header-bg);
+  border-bottom: 1px solid var(--spf-border);
   color: var(--spf-text);
 }
 
 .application.simplysf2e .window-header .window-title {
-  font-weight: 700;
+  font-family: var(--spf-font-display);
+  font-weight: 600;
 }
 
-/* Keep reading surfaces plain; texture belongs to chrome and empty space. */
 .application.simplysf2e .window-content {
   /* spf-window: the width a layout answers to (in a two-pane window each
      pane takes this name). spf-frame: always the whole window. */
   container: spf-window spf-frame / inline-size;
+  padding: 0;
   background: var(--spf-window-bg);
   color: var(--spf-text);
-}
-
-/* Scan lines mean "standby": every empty-state panel wears them (the
-   window empty hints, no saved presets, no packs found, an empty Sources
-   category, no filter match) and nothing else in a window body does. */
-.simplysf2e .spf-empty,
-.simplysf2e .spf-hud-empty,
-.simplysf2e .spf-source-empty,
-.simplysf2e .spf-source-no-match,
-.simplysf2e .spf-source-category > .spf-hint {
-  background:
-    repeating-linear-gradient(0deg, transparent 0 3px, var(--spf-scan) 3px 4px),
-    repeating-linear-gradient(90deg, transparent 0 3px, var(--spf-grid-line) 3px 4px),
-    var(--spf-surface);
-}
-
-/* Busy window chrome: the magenta bottom edge goes solid. No glow: the
-   running progress card is the one live element while a run works. */
-.application.simplysf2e.spf-busy .window-header {
-  box-shadow: 0 1px 0 var(--spf-neon);
+  line-height: 1.4;
+  /* The windows are dark in either Foundry theme, so native parts (select
+     lists, scrollbars, number spinners) are drawn dark too. */
+  color-scheme: dark;
 }
 
 /* --------------------------------------------------------------------------
-   Shared primitives
-   -------------------------------------------------------------------------- */
-/* Notched card frame: asymmetric top-right cut via --spf-cut, square
-   elsewhere. The scanline layer is sized by the first --spf-tick tile. */
-.simplysf2e .spf-card {
-  position: relative;
-  border: 1px solid var(--spf-border);
-  border-radius: 0;
-  background-color: var(--spf-surface-raised);
-  background-repeat: no-repeat;
-  background-size: var(--spf-tick) 1px;
-  background-position: top left;
-  background-origin: border-box;
-  padding: var(--spf-space-md) var(--spf-space-lg);
-  box-shadow: var(--spf-inset-glow);
-  clip-path: polygon(0 0, calc(100% - var(--spf-cut)) 0, 100% var(--spf-cut), 100% 100%, 0 100%);
-}
-
-/* Fieldset cards carry legends straddling the top border — extend the clip
-   region upward so the notch never trims legend text. */
-.simplysf2e fieldset.spf-card {
-  clip-path: polygon(-100px -100px, calc(100% - var(--spf-cut)) 0, 100% var(--spf-cut), 100% 100%, -100px 100%);
-}
-
-/* Chamfered angled corner ticks: triangular HUD brackets, top-left and
-   bottom-right on each card. */
-.simplysf2e .spf-card::before,
-.simplysf2e .spf-card::after {
-  content: "";
-  position: absolute;
-  width: 0.55rem;
-  height: 0.55rem;
-  pointer-events: none;
-}
-
-.simplysf2e .spf-card::before {
-  top: -1px;
-  left: -1px;
-  border-top: 2px solid var(--spf-brand-accent);
-  border-left: 2px solid var(--spf-brand-accent);
-  clip-path: polygon(0 0, 100% 0, 0 100%);
-}
-
-.simplysf2e .spf-card::after {
-  bottom: -1px;
-  right: -1px;
-  border-bottom: 2px solid var(--spf-brand-accent);
-  border-right: 2px solid var(--spf-brand-accent);
-  clip-path: polygon(100% 0, 100% 100%, 0 100%);
-}
-
-/* The HUD frame (notch and corner ticks) belongs to outer cards only. A
-   panel inside a card (encounter members, stat check, review list,
-   provenance tags) is plain; should a card ever nest, it drops the frame. */
-.simplysf2e .spf-card .spf-card {
-  clip-path: none;
-  box-shadow: none;
-}
-
-.simplysf2e .spf-card .spf-card::before,
-.simplysf2e .spf-card .spf-card::after {
-  content: none;
-}
-
-.simplysf2e .spf-icon-btn {
-  flex: 0 0 auto;
-  display: inline-grid;
-  place-items: center;
-  width: var(--spf-icon-btn);
-  height: var(--spf-icon-btn);
-  padding: 0;
-  line-height: 1;
-  background: var(--spf-surface);
-  /* Control edge, not a divider: >= 3:1 on card and surface (S1). */
-  border: 1px solid var(--spf-control-border);
-  color: var(--spf-brand-accent);
-}
-
-/* Primary action: exactly one per window (Generate/Forge/Create/Save).
-   Magenta gradient CTA; drop-shadow follows the notch where an outer
-   box-shadow would be clipped away. */
-.simplysf2e button.spf-primary {
-  /* Deep magenta keeps the light label >= 4.5:1 across the whole gradient. */
-  background: linear-gradient(180deg, color-mix(in srgb, var(--spf-neon) 72%, var(--spf-neon-deep)), color-mix(in srgb, var(--spf-neon) 46%, var(--spf-neon-deepest)));
-  border: 1px solid var(--spf-neon);
-  color: var(--spf-text);
-  font-weight: 700;
-  text-shadow: 0 0 8px color-mix(in srgb, var(--spf-brand-accent) 40%, transparent);
-  box-shadow: var(--spf-inset-glow), var(--spf-neon-glow), inset 0 0 14px color-mix(in srgb, var(--spf-brand-secondary) 32%, transparent);
-  clip-path: polygon(0 0, calc(100% - var(--spf-cut)) 0, 100% var(--spf-cut), 100% 100%, 0 100%);
-}
-
-.simplysf2e button.spf-primary:not(:disabled):hover {
-  filter: brightness(1.12) drop-shadow(0 0 8px color-mix(in srgb, var(--spf-neon) 55%, transparent));
-  box-shadow: var(--spf-inset-glow);
-  text-shadow: 0 0 10px color-mix(in srgb, var(--spf-brand-accent) 70%, transparent);
-}
-
-/* A primary that cannot be pressed (busy, missing input) goes flat: no
-   gradient, glow or text-shadow, so the most saturated element on screen
-   is never one the GM cannot use (S13). Keeps the notch shape. */
-.simplysf2e button.spf-primary:disabled {
-  /* The clip-path cuts the border at the notch, which left the corner open;
-     the first layer draws the 1px edge along the cut so the flat button
-     reads as one intact shape. */
-  background:
-    linear-gradient(to bottom left, transparent 50%, var(--spf-border) 50% calc(50% + 1px), transparent calc(50% + 1px)) top right / var(--spf-cut) var(--spf-cut) no-repeat border-box,
-    var(--spf-surface);
-  border-color: var(--spf-border);
-  color: var(--spf-text-muted);
-  box-shadow: none;
-  text-shadow: none;
-}
-
-.simplysf2e button.spf-secondary {
-  background: var(--spf-surface);
-  border: 1px solid var(--spf-control-border);
-  color: var(--spf-text-muted);
-}
-
-.simplysf2e button.spf-secondary:not(:disabled):hover {
-  color: var(--spf-text);
-  border-color: var(--spf-brand-accent);
-}
-
-.simplysf2e button:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-
-.simplysf2e button:not(:disabled):not(.spf-primary):hover {
-  border-color: var(--spf-brand-accent);
-}
-
-/* One focus ring for every control, including the Generator's mode tiles
-   (a label around a visually hidden radio). */
-.simplysf2e :is(button, input, select, textarea, summary):focus-visible,
-.simplysf2e .spf-mode-toggle label:focus-within {
-  outline: 2px solid var(--spf-focus);
-  outline-offset: 1px;
-}
-
-/* Destructive action (Discard, Delete, Reset): flat, red text and edge,
-   never a glow. Templates also carry an icon so colour is not the only cue,
-   and place the button last in its row (see .spf-actions .spf-danger).
-   Follows the secondary and generic hover rules so it wins at equal
-   specificity when a button carries both classes. */
-.simplysf2e button.spf-danger {
-  background: var(--spf-surface);
-  border: 1px solid color-mix(in srgb, var(--spf-danger-fg) 70%, var(--spf-control-border));
-  color: var(--spf-danger-fg);
-  box-shadow: none;
-  text-shadow: none;
-}
-
-.simplysf2e button.spf-danger:not(:disabled):hover {
-  background: color-mix(in srgb, var(--spf-danger) 22%, var(--spf-surface));
-  border-color: var(--spf-danger-fg);
-  color: var(--spf-danger-fg);
-}
-
-.simplysf2e button.spf-danger:focus-visible {
-  outline-color: var(--spf-danger-fg);
-  box-shadow: none;
-}
-
-.simplysf2e .spf-danger i {
-  margin-inline-end: var(--spf-space-xs);
-  vertical-align: -0.05em;
-}
-
-/* The notched clip-path would cut the outline off, so a focused primary
-   button squares its corner for the duration of the focus. */
-.simplysf2e button.spf-primary:focus-visible {
-  clip-path: none;
-  outline-offset: 2px;
-}
-
-/* Explanations recede: one type step below body text and the muted colour
-   at 80% over its surface. Still >= 4.5:1 (7.3:1 on --spf-surface-raised,
-   8.6:1 on --spf-window-bg, 5.2:1 on a --spf-brand-soft tint). */
-.simplysf2e .spf-hint {
-  font-size: var(--spf-text-xs);
-  color: color-mix(in srgb, var(--spf-text-muted) 80%, transparent);
-  margin: var(--spf-space-xs) 0;
-}
-
-/* Standby panel: the scan-line texture says "nothing here yet"; one short
-   line of text, left-aligned, compact padding from the space scale (S15). */
-.simplysf2e .spf-empty {
-  text-align: start;
-  padding: var(--spf-space-md) var(--spf-space-lg);
-  border: 1px dashed var(--spf-border);
-  border-radius: var(--spf-radius);
-  color: var(--spf-text-muted);
-  font-style: normal;
-}
-
-.simplysf2e .spf-sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
-/* Shared HUD hooks carried by the app templates. .spf-hud itself is a
-   custom-property flag for future container queries, with no rendering
-   effect on its own. */
-.simplysf2e .spf-hud {
-  --spf-hud-on: 1;
-}
-
-.simplysf2e .spf-hud-actions {
-  border-top: 1px solid var(--spf-border);
-  padding-top: var(--spf-space-md);
-}
-
-/* The five small windows (Welcome, AI Provider Setup, Sources, Manage
-   Presets, What's new) keep their button row in view while the content
-   scrolls, as Sources always did (audit S2) and as the tool windows' action
-   bars do. The negative offset matches the body's padding so the bar sits
-   flush with the window's lower edge; it is opaque so text scrolls under it. */
-.simplysf2e .spf-window-body.spf-hud > .spf-actions {
-  position: sticky;
-  bottom: calc(var(--spf-space-xs) * -1);
-  z-index: 1;
-  margin-top: 0;
-  padding: var(--spf-space-sm) 0 var(--spf-space-xs);
-  border-top: 1px solid var(--spf-border);
-  background: color-mix(in srgb, var(--spf-brand-dark) 40%, var(--spf-window-bg-deep));
-}
-
-/* --------------------------------------------------------------------------
-   Form controls: sleek dark console inputs across every app.
-   -------------------------------------------------------------------------- */
-.simplysf2e input:is([type="text"], [type="number"], [type="url"], [type="password"], [type="search"]),
-.simplysf2e select,
-.simplysf2e textarea {
-  background-color: var(--spf-console);
-  border: 1px solid var(--spf-control-border);
-  border-radius: var(--spf-radius-sm);
-  color: var(--spf-text);
-  caret-color: var(--spf-brand-accent);
-}
-
-.simplysf2e input::placeholder,
-.simplysf2e textarea::placeholder {
-  color: var(--spf-text-muted);
-  opacity: 0.7;
-}
-
-.simplysf2e input[type="number"] {
-  font-family: var(--spf-font-mono);
-  font-variant-numeric: tabular-nums;
-}
-
-/* --------------------------------------------------------------------------
-   Window body scrolling. Every module window's root part carries
+   Window body scrolling. Every module window's root carries
    .spf-window-body. Foundry clips .window-content, so the body fills it and
-   scrolls on its own; a window that is resized, or clamped on a short
-   screen, never hides its lower fields or buttons.
+   scrolls on its own; a resized or clamped window never hides its lower
+   fields or buttons.
    -------------------------------------------------------------------------- */
 .application.simplysf2e .window-content {
   display: flex;
@@ -510,7 +200,7 @@
      if Foundry does not clamp the window to the screen itself. */
   max-height: 80vh;
   overscroll-behavior: contain;
-  scrollbar-color: var(--spf-brand-dark) var(--spf-window-bg);
+  scrollbar-color: var(--spf-border-strong) transparent;
 }
 
 /* A fixed-height window (Sources) never runs past a short screen. */
@@ -534,11 +224,8 @@
   overflow-y: auto;
 }
 
-/* --------------------------------------------------------------------------
-   Window roots: one flex column. Generator, Item Forge, Shop and Treasure
-   all carry .simplysf2e-generator; Provider Setup and Welcome widen the gap
-   and padding in their own stylesheets.
-   -------------------------------------------------------------------------- */
+/* Window roots: one flex column. Generator, Item Forge, Shop and Treasure
+   all carry .simplysf2e-generator. */
 .simplysf2e .simplysf2e-generator,
 .simplysf2e .simplysf2e-manage-presets,
 .simplysf2e .simplysf2e-sources,
@@ -547,8 +234,34 @@
 .simplysf2e .simplysf2e-welcome {
   display: flex;
   flex-direction: column;
-  gap: var(--spf-space-md);
-  padding: var(--spf-space-xs);
+  gap: var(--spf-space-lg);
+  padding: var(--spf-body-pad);
+}
+
+/* --------------------------------------------------------------------------
+   Text
+   -------------------------------------------------------------------------- */
+.simplysf2e .window-content :is(h2, h3, h4) {
+  font-family: var(--spf-font-display);
+  font-variant: normal;
+  color: var(--spf-text);
+}
+
+.simplysf2e .window-content code {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: var(--spf-font-mono);
+  font-size: 0.92em;
+}
+
+/* Explanations recede: one size down and the muted colour (7.8:1). */
+.simplysf2e .spf-hint {
+  margin: var(--spf-space-xs) 0;
+  font-size: var(--spf-text-xs);
+  line-height: 1.45;
+  color: var(--spf-text-muted);
 }
 
 /* Muted small text: secondary detail lines in every window. */
@@ -561,22 +274,422 @@
   font-size: var(--spf-text-sm);
 }
 
+.simplysf2e .spf-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Names (model ids, connection, actor and item names) wrap, never an
+   ellipsis. Content width first, so a model id that does not fit moves to
+   its own line before it breaks. */
+.simplysf2e .spf-wrap-name,
+.simplysf2e .spf-provider-model {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
 /* --------------------------------------------------------------------------
-   Provider strip — the shared identity/readiness bar at the top of the
-   generator and item forge, framed by one unified status bar.
+   Panels
    -------------------------------------------------------------------------- */
+.simplysf2e .spf-card {
+  position: relative;
+  min-inline-size: 0;
+  margin: 0;
+  padding: var(--spf-card-pad);
+  border: 1px solid var(--spf-border);
+  border-radius: var(--spf-radius-lg);
+  background: var(--spf-surface);
+}
+
+/* A panel that is a fieldset stacks its groups with one gap. Its legend is
+   floated, which takes it out of the border line: it is the panel's title,
+   inside the panel, and still names the group for assistive tech. */
+.simplysf2e fieldset.spf-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spf-space-lg);
+}
+
+.simplysf2e .spf-card > legend {
+  float: left;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--spf-font-display);
+  font-size: var(--spf-text-base);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--spf-text);
+}
+
+/* --------------------------------------------------------------------------
+   Buttons. One base for every button in a module window; the variants
+   below only change colour. Foundry's header controls are outside
+   .window-content and keep the core look.
+   -------------------------------------------------------------------------- */
+.simplysf2e .window-content button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spf-space-sm);
+  width: auto;
+  min-height: var(--spf-control-h);
+  margin: 0;
+  padding: 0 var(--spf-space-lg);
+  border: 1px solid var(--spf-control-border);
+  border-radius: var(--spf-radius);
+  background: var(--spf-surface-raised);
+  box-shadow: none;
+  color: var(--spf-text);
+  font-family: var(--spf-font-display);
+  font-size: var(--spf-text-sm);
+  font-weight: 500;
+  line-height: 1.2;
+  text-shadow: none;
+  cursor: pointer;
+}
+
+.simplysf2e .window-content button:not(:disabled):hover {
+  background: var(--spf-surface-hover);
+  border-color: color-mix(in srgb, var(--spf-brand-accent) 45%, var(--spf-control-border));
+  color: var(--spf-text);
+  box-shadow: none;
+}
+
+.simplysf2e .window-content button > i {
+  flex: none;
+  font-size: 0.95em;
+}
+
+/* Primary: exactly one per window. The accent fill with dark text. */
+.simplysf2e button.spf-primary {
+  border-color: var(--spf-accent);
+  background: var(--spf-accent);
+  color: var(--spf-on-accent);
+  font-weight: 600;
+}
+
+.simplysf2e button.spf-primary:not(:disabled):hover {
+  border-color: var(--spf-accent-hover);
+  background: var(--spf-accent-hover);
+  color: var(--spf-on-accent);
+}
+
+/* A primary the GM cannot press (busy, missing input) goes flat, so the
+   brightest thing on screen is never something unusable. */
+.simplysf2e button.spf-primary:disabled {
+  border-color: var(--spf-control-border);
+  background: var(--spf-surface-raised);
+  color: var(--spf-text-muted);
+}
+
+/* Secondary: the same shape with no fill. */
+.simplysf2e button.spf-secondary {
+  background: transparent;
+  border-color: var(--spf-control-border);
+  color: var(--spf-text);
+}
+
+.simplysf2e button.spf-secondary:not(:disabled):hover {
+  background: var(--spf-surface-raised);
+}
+
+.simplysf2e button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Destructive (Discard, Delete, Reset): red text and edge, no fill until
+   hovered. Templates also carry an icon so colour is not the only cue, and
+   place the button last in its row. */
+.simplysf2e button.spf-danger {
+  background: transparent;
+  border-color: color-mix(in srgb, var(--spf-danger-fg) 45%, var(--spf-border));
+  color: var(--spf-danger-fg);
+}
+
+.simplysf2e button.spf-danger:not(:disabled):hover {
+  background: color-mix(in srgb, var(--spf-danger) 18%, transparent);
+  border-color: var(--spf-danger-fg);
+  color: var(--spf-danger-fg);
+}
+
+/* Icon-only button: no edge or fill until the pointer or keyboard is on it,
+   so rows of them stay quiet. The button.spf-icon-btn form matches the
+   button base above, so it wins by order. */
+.simplysf2e button.spf-icon-btn,
+.simplysf2e .spf-icon-btn {
+  flex: 0 0 auto;
+  display: inline-grid;
+  place-items: center;
+  width: var(--spf-icon-btn);
+  height: var(--spf-icon-btn);
+  min-height: 0;
+  padding: 0;
+  line-height: 1;
+  border-color: transparent;
+  background: transparent;
+  color: var(--spf-text-muted);
+}
+
+.simplysf2e .window-content .spf-icon-btn:not(:disabled):hover {
+  border-color: var(--spf-border-strong);
+  background: var(--spf-surface-raised);
+  color: var(--spf-text);
+}
+
+/* A pressed toggle (gear pin, compare): accent icon on a lifted tile. */
+.simplysf2e .window-content button[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--spf-brand-accent) 55%, var(--spf-control-border));
+  background: var(--spf-surface-raised);
+  color: var(--spf-accent);
+}
+
+/* One focus ring for every control, including the Generator's mode tiles
+   (a label around a visually hidden radio). */
+.simplysf2e :is(button, input, select, textarea, summary):focus-visible,
+.simplysf2e .spf-mode-toggle label:focus-within {
+  outline: 2px solid var(--spf-focus);
+  outline-offset: 2px;
+}
+
+.simplysf2e button.spf-danger:focus-visible {
+  outline-color: var(--spf-danger-fg);
+}
+
+/* --------------------------------------------------------------------------
+   Form controls
+   -------------------------------------------------------------------------- */
+.simplysf2e input:is([type="text"], [type="number"], [type="url"], [type="password"], [type="search"]),
+.simplysf2e select,
+.simplysf2e textarea {
+  min-height: var(--spf-control-h);
+  padding: 0 var(--spf-space-md);
+  background-color: var(--spf-console);
+  border: 1px solid var(--spf-control-border);
+  border-radius: var(--spf-radius);
+  box-shadow: none;
+  color: var(--spf-text);
+  caret-color: var(--spf-brand-accent);
+  font-family: var(--spf-font-display);
+  font-size: var(--spf-text-base);
+}
+
+.simplysf2e textarea {
+  padding: var(--spf-space-sm) var(--spf-space-md);
+  line-height: 1.45;
+}
+
+.simplysf2e :is(input, select, textarea):not(:disabled):hover {
+  border-color: color-mix(in srgb, var(--spf-brand-accent) 40%, var(--spf-control-border));
+}
+
+.simplysf2e :is(input, select, textarea):focus-visible {
+  border-color: var(--spf-accent);
+  outline-offset: 0;
+}
+
+.simplysf2e input::placeholder,
+.simplysf2e textarea::placeholder {
+  color: var(--spf-text-faint);
+  opacity: 1;
+}
+
+.simplysf2e input[type="checkbox"] {
+  accent-color: var(--spf-brand-accent);
+}
+
+.simplysf2e input[type="number"] {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Labels: one size below the field, in the full text colour. */
+.simplysf2e .window-content .form-group > label,
+.simplysf2e .spf-row label {
+  font-size: var(--spf-text-sm);
+  font-weight: 500;
+  color: var(--spf-text);
+}
+
+/* A stacked group: label, field, hint, no gaps of their own. */
+.simplysf2e .window-content .form-group.stacked {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--spf-space-sm);
+  margin: 0;
+}
+
+.simplysf2e .window-content .form-group.stacked > .spf-hint {
+  margin: 0;
+}
+
+/* --------------------------------------------------------------------------
+   Notices inside a window (warning, error, info): a tinted panel with a
+   rail in the state colour; the text carries the meaning.
+   -------------------------------------------------------------------------- */
+.simplysf2e .window-content .notification {
+  margin: 0;
+  padding: var(--spf-space-md) var(--spf-space-lg);
+  border: 1px solid var(--spf-border-strong);
+  border-left-width: 3px;
+  border-radius: var(--spf-radius);
+  background: var(--spf-surface);
+  box-shadow: none;
+  color: var(--spf-text);
+  font-size: var(--spf-text-sm);
+  line-height: 1.45;
+  text-shadow: none;
+}
+
+.simplysf2e .window-content .notification.warning {
+  border-color: color-mix(in srgb, var(--spf-amber) 30%, var(--spf-border));
+  border-left-color: var(--spf-amber);
+  background: color-mix(in srgb, var(--spf-amber) 7%, var(--spf-surface));
+}
+
+.simplysf2e .window-content .notification.error {
+  border-color: color-mix(in srgb, var(--spf-danger-fg) 30%, var(--spf-border));
+  border-left-color: var(--spf-danger-fg);
+  background: color-mix(in srgb, var(--spf-danger) 12%, var(--spf-surface));
+}
+
+.simplysf2e .window-content .notification.info {
+  border-color: color-mix(in srgb, var(--spf-brand-accent) 25%, var(--spf-border));
+  border-left-color: var(--spf-brand-accent);
+  background: color-mix(in srgb, var(--spf-brand-accent) 6%, var(--spf-surface));
+}
+
+.simplysf2e .window-content .notification > i:first-child,
+.simplysf2e .window-content .notification.warning i.fa-triangle-exclamation {
+  color: var(--spf-amber);
+}
+
+.simplysf2e .window-content .notification.error i {
+  color: var(--spf-danger-fg);
+}
+
+/* Copy bug report: the button sits inside the error notice it reports. */
+.simplysf2e .spf-error-notice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spf-space-md);
+}
+
+.simplysf2e .spf-error-notice > p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.simplysf2e .spf-error-notice button.spf-bug-report {
+  flex: 0 0 auto;
+  min-height: 1.75rem;
+  font-size: var(--spf-text-xs);
+}
+
+/* Inline field validation (Provider Setup prices, tool-window prompts): the
+   message sits under its field, in text plus weight, never colour alone. */
+.simplysf2e .spf-field-error {
+  display: flex;
+  align-items: baseline;
+  gap: var(--spf-space-sm);
+  margin: 0;
+  font-size: var(--spf-text-sm);
+  font-weight: 600;
+  color: var(--spf-danger-fg);
+}
+
+.simplysf2e .spf-field-error[hidden] {
+  display: none;
+}
+
+.simplysf2e [aria-invalid="true"] {
+  border-color: var(--spf-danger-fg);
+}
+
+/* --------------------------------------------------------------------------
+   Empty result area: one muted paragraph in a sunken well, so the space
+   reads as "the result goes here". No frame: it is not a control.
+   -------------------------------------------------------------------------- */
+.simplysf2e .spf-empty {
+  margin: 0;
+  padding: var(--spf-space-lg) var(--spf-space-xl);
+  border: 0;
+  border-radius: var(--spf-radius-lg);
+  background: var(--spf-console);
+  color: var(--spf-text-muted);
+  font-size: var(--spf-text-sm);
+  font-style: normal;
+  line-height: 1.5;
+  text-align: start;
+}
+
+/* Hooks the small windows' templates carry. spf-hud-accent marks the glyph
+   that leads a window's intro line; it stays quiet, because the accent is
+   for what the GM can act on. */
+.simplysf2e .spf-hud-accent {
+  color: var(--spf-text-faint);
+}
+
+.simplysf2e .spf-hud-list {
+  padding: var(--spf-space-xs) var(--spf-space-md);
+}
+
+.simplysf2e .spf-hud-empty > i {
+  margin-inline-end: var(--spf-space-sm);
+  color: var(--spf-text-faint);
+}
+
+.simplysf2e .spf-hud-actions {
+  border-top: 1px solid var(--spf-border);
+}
+
+/* The five small windows (Welcome, AI Provider Setup, Sources, Manage
+   Presets, What's new) keep their button row in view while the content
+   scrolls: a footer bar flush with the window's lower edge, as wide as the
+   window (the negative margins cancel the body's padding), opaque so text
+   scrolls under it. */
+.simplysf2e .spf-window-body.spf-hud > .spf-actions {
+  position: sticky;
+  bottom: calc(-1 * var(--spf-body-pad));
+  z-index: 1;
+  margin: 0 calc(-1 * var(--spf-body-pad)) calc(-1 * var(--spf-body-pad));
+  padding: var(--spf-space-md) var(--spf-body-pad);
+  border-top: 1px solid var(--spf-border);
+  background: var(--spf-header-bg);
+}
+
+/* --------------------------------------------------------------------------
+   Status strip: the connection, model, last run and readiness at the top of
+   the four tool windows. A quiet line over a hairline, not a panel.
+   -------------------------------------------------------------------------- */
+.simplysf2e .spf-statusbar {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding-bottom: var(--spf-space-sm);
+  border-bottom: 1px solid var(--spf-border);
+}
+
 .simplysf2e .spf-provider-summary {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--spf-space-2xs) var(--spf-space-sm);
+  gap: var(--spf-space-2xs) var(--spf-space-md);
   min-width: 0;
-  padding: var(--spf-space-xs) var(--spf-space-md);
-  border: 1px solid var(--spf-border);
-  border-left-width: 3px;
-  border-radius: var(--spf-radius);
-  background: var(--spf-surface);
-  box-shadow: var(--spf-inset-glow);
+  padding: var(--spf-space-2xs) 0;
   font-size: var(--spf-text-sm);
   color: var(--spf-text-muted);
 }
@@ -584,16 +697,30 @@
 .simplysf2e .spf-provider-name {
   display: inline-flex;
   align-items: center;
-  gap: var(--spf-space-xs);
+  gap: var(--spf-space-sm);
   flex: 0 1 auto;
   min-width: 0;
   max-width: 100%;
+}
+
+.simplysf2e .spf-provider-name > i {
+  color: var(--spf-text-faint);
 }
 
 .simplysf2e .spf-provider-name strong {
   min-width: 0;
   overflow-wrap: anywhere;
   color: var(--spf-text);
+  font-weight: 600;
+}
+
+.simplysf2e .spf-provider-name select {
+  max-width: 11rem;
+  min-width: 0;
+  width: auto;
+  min-height: 1.75rem;
+  font-size: var(--spf-text-sm);
+  font-weight: 600;
 }
 
 /* Readiness sentence of the compendium row: takes the free width and wraps
@@ -603,34 +730,20 @@
   min-width: 0;
 }
 
-.simplysf2e .spf-provider-name select {
-  max-width: 11rem;
-  min-width: 0;
-  width: auto;
-}
-
-/* Names (model ids, connection, actor and item names) wrap, never an
-   ellipsis: .spf-wrap-name is the shared utility for window templates; the
-   status-bar model id gets it here (S11). Content width first, so a model
-   id that does not fit moves to its own line before it breaks. */
-.simplysf2e .spf-wrap-name,
-.simplysf2e .spf-provider-model {
-  min-width: 0;
-  overflow-wrap: anywhere;
-  white-space: normal;
-}
-
 .simplysf2e .spf-provider-model {
   flex: 1 1 auto;
   color: var(--spf-text-muted);
-  font-family: var(--spf-font-mono);
+  font-size: var(--spf-text-xs);
 }
 
+/* The cost profile switch sits beside the connection switch at its size. */
 .simplysf2e .spf-cost-profile {
   flex: 0 1 auto;
   width: auto;
   max-width: 8rem;
   min-width: 0;
+  min-height: 1.75rem;
+  font-size: var(--spf-text-sm);
 }
 
 .simplysf2e .spf-provider-state {
@@ -638,57 +751,58 @@
 }
 
 .simplysf2e .spf-last-run {
-  font-size: var(--spf-text-xs);
-  font-variant-numeric: tabular-nums;
-  color: var(--spf-text-muted);
-  white-space: nowrap;
   min-width: 0;
   overflow: hidden;
+  color: var(--spf-text-muted);
+  font-size: var(--spf-text-xs);
+  font-variant-numeric: tabular-nums;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .simplysf2e .spf-provider-actions {
   display: inline-flex;
   align-items: center;
-  gap: var(--spf-space-xs);
-  margin-left: auto;
+  gap: var(--spf-space-2xs);
   flex: 0 0 auto;
+  margin-left: auto;
 }
 
-.simplysf2e .spf-provider-actions button {
+/* 24px minimum pointer target (G14). */
+.simplysf2e .window-content .spf-provider-actions button {
   display: inline-grid;
   place-items: center;
-  /* 24px minimum pointer target (G14). */
   width: var(--spf-icon-btn-sm);
   height: var(--spf-icon-btn-sm);
   min-height: 0;
   padding: 0;
-  border: 0;
+  border-color: transparent;
   background: transparent;
-  line-height: 1;
+  color: var(--spf-text-muted);
 }
 
-.simplysf2e .spf-provider-actions button:not(:disabled):hover {
-  color: var(--spf-brand-accent);
-  border: 0;
+.simplysf2e .window-content .spf-provider-actions button:not(:disabled):hover {
+  border-color: transparent;
+  background: var(--spf-surface-raised);
+  color: var(--spf-text);
 }
 
-.simplysf2e .spf-provider-ready {
-  border-left-color: var(--spf-success);
+.simplysf2e .spf-provider-actions .spf-provider-state {
+  margin-inline-start: var(--spf-space-xs);
 }
 
 .simplysf2e .spf-provider-ready .spf-provider-state {
   color: var(--spf-success-fg);
 }
 
-.simplysf2e .spf-provider-attention {
-  border-left-color: var(--spf-warning);
+/* Needs a look: amber, the readable warning tone (the cited warning orange
+   is too dark for a lone glyph on navy). */
+.simplysf2e .spf-provider-attention .spf-provider-state {
+  color: var(--spf-amber);
 }
 
-/* The cited warning orange is too dark for a lone glyph on the navy strip;
-   --spf-warning-icon lifts it toward peach so the icon clears 3:1. */
-.simplysf2e .spf-provider-attention .spf-provider-state {
-  color: var(--spf-warning-icon);
+.simplysf2e .spf-provider-attention .spf-provider-name > i {
+  color: var(--spf-amber);
 }
 
 .simplysf2e .spf-provider-warning {
@@ -702,77 +816,27 @@
   flex: 1 1 100%;
 }
 
-/* The endpoint is supporting detail under the action: smaller, muted, on
-   its own line. */
+/* The endpoint is supporting detail under the action. */
 .simplysf2e .spf-provider-endpoint {
   flex: 1 1 100%;
   min-width: 0;
   overflow-wrap: anywhere;
-  font-size: var(--spf-text-sm);
+  font-size: var(--spf-text-xs);
   color: var(--spf-text-muted);
 }
 
 .simplysf2e .spf-provider-warning button {
   flex: 0 0 auto;
-  width: auto;
 }
 
-/* Unified status frame: one bordered surface; the provider rows inside are
-   borderless cells divided by a hairline, keeping their ready/attention
-   edge as the state signal. */
-.simplysf2e .spf-statusbar {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  padding: var(--spf-space-xs) var(--spf-space-md);
-  border: 1px solid color-mix(in srgb, var(--spf-brand-accent) 55%, var(--spf-border));
-  border-radius: var(--spf-radius);
-  background: var(--spf-surface);
-  box-shadow: var(--spf-inset-glow);
-  clip-path: polygon(0 0, calc(100% - var(--spf-cut)) 0, 100% var(--spf-cut), 100% 100%, 0 100%);
-}
-
-.simplysf2e .spf-statusbar .spf-provider-summary {
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-}
-
-.simplysf2e .spf-statusbar .spf-provider-summary + .spf-provider-summary {
-  border-top: 1px solid var(--spf-border);
-}
-
-.simplysf2e .spf-statusbar .spf-provider-summary.spf-provider-ready {
-  border-left: 3px solid var(--spf-success);
-}
-
-.simplysf2e .spf-statusbar .spf-provider-summary.spf-provider-attention {
-  border-left: 3px solid var(--spf-warning);
-}
-
-/* Jev "off" is a normal state (no OpenRouter route), not a warning. */
-.simplysf2e .spf-statusbar .spf-provider-summary.spf-provider-off {
-  border-left: 3px solid var(--spf-border);
-}
-
-/* Generator readiness row: Compendium + Jev folded into one compact line
-   inside the status bar; the full rows (with their gear buttons) expand
-   below it. Same left-edge state signal as the provider row. */
+/* Compendium + Jev readiness: one compact line whose details open below. */
 .simplysf2e .spf-statusbar .spf-readiness {
-  border-top: 1px solid var(--spf-border);
-  border-left: 3px solid var(--spf-success);
-  padding: 0 var(--spf-space-md);
   font-size: var(--spf-text-sm);
   color: var(--spf-text-muted);
 }
 
-.simplysf2e .spf-statusbar .spf-readiness.spf-provider-off {
-  border-left-color: var(--spf-border);
-}
-
 .simplysf2e .spf-readiness > summary {
-  padding: var(--spf-space-xs) 0;
+  padding: var(--spf-space-2xs) 0;
 }
 
 .simplysf2e .spf-readiness-line {
@@ -785,16 +849,20 @@
 .simplysf2e .spf-readiness-item {
   display: inline-flex;
   align-items: baseline;
-  gap: var(--spf-space-xs);
+  gap: var(--spf-space-sm);
   white-space: nowrap;
+}
+
+.simplysf2e .spf-readiness-item > i {
+  color: var(--spf-text-faint);
 }
 
 .simplysf2e .spf-readiness-ok,
 .simplysf2e .spf-readiness-off {
   display: inline-flex;
   align-items: baseline;
-  gap: 0.2em;
-  font-weight: 700;
+  gap: 0.25em;
+  font-weight: 600;
 }
 
 .simplysf2e .spf-readiness-ok {
@@ -806,62 +874,26 @@
 }
 
 .simplysf2e .spf-readiness-detail {
-  margin: 0 0 var(--spf-space-xs) var(--spf-space-xs);
-  border-left: 1px solid var(--spf-border);
-}
-
-.simplysf2e .spf-statusbar .spf-readiness-detail .spf-provider-summary {
-  border-left: 0;
-  padding-block: var(--spf-space-2xs);
-}
-
-.simplysf2e .spf-statusbar .spf-readiness-detail .spf-provider-summary + .spf-provider-summary {
-  border-top: 1px dashed color-mix(in srgb, var(--spf-border) 70%, transparent);
+  margin: var(--spf-space-2xs) 0 var(--spf-space-xs) var(--spf-space-xs);
+  padding-left: var(--spf-space-md);
+  border-left: 1px solid var(--spf-border-strong);
 }
 
 /* --------------------------------------------------------------------------
-   Input form (shared by generator + item forge)
+   The brief (the form of a tool window)
    -------------------------------------------------------------------------- */
-/* HUD readout legends: console chips instead of bare text, on every card
-   fieldset (input forms, Provider Setup, Welcome). */
-.simplysf2e .spf-card > legend {
-  font-family: var(--spf-font-display);
-  font-variant: normal;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  font-size: var(--spf-text-sm);
-  padding: 0 var(--spf-space-sm);
-  color: var(--spf-brand-accent);
-  background: color-mix(in srgb, var(--spf-brand-dark) 85%, var(--spf-window-bg));
-  border: 1px solid var(--spf-border);
-  border-radius: var(--spf-radius-sm);
-  box-shadow: var(--spf-inset-glow);
-}
-
-.simplysf2e .spf-inputs textarea,
-.simplysf2e .spf-inputs select,
-.simplysf2e .spf-inputs input[type="number"],
-.simplysf2e .spf-preset-controls select {
-  background: var(--spf-console);
-  border: 1px solid var(--spf-control-border);
-  color: var(--spf-text);
-  border-radius: var(--spf-radius-sm);
-}
-
 .simplysf2e .spf-inputs textarea {
   width: 100%;
   resize: vertical;
-  font-family: inherit;
 }
 
-/* Controls inside Advanced still wrap as a compact grid. */
+/* Rows of fields wrap as a compact grid. */
 .simplysf2e .spf-row {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--spf-space-md);
+  gap: var(--spf-space-lg);
   align-items: flex-end;
-  margin: var(--spf-space-md) 0;
+  margin: 0;
 }
 
 .simplysf2e .spf-row .form-group {
@@ -870,41 +902,64 @@
   align-items: stretch;
   flex: 1 1 8.5rem;
   min-width: 0;
-  gap: var(--spf-space-2xs);
+  gap: var(--spf-space-sm);
   margin: 0;
-}
-
-.simplysf2e .spf-row label {
-  font-size: var(--spf-text-sm);
-  opacity: 0.9;
 }
 
 .simplysf2e .spf-row select {
   width: 100%;
 }
 
-.simplysf2e .spf-row input[type="number"] {
-  width: 5rem;
-}
-
+/* Level, party size, member count: one joined stepper, [-][ 4 ][+]. */
 .simplysf2e .spf-level-controls {
   display: flex;
-  gap: var(--spf-space-xs);
-  align-items: center;
+  align-items: stretch;
+  gap: 0;
 }
 
 .simplysf2e .spf-level-controls input[type="number"] {
   width: 3.5rem;
+  border-radius: 0;
   text-align: center;
+  -moz-appearance: textfield;
 }
 
-/* Primary action first; when the window is too narrow for the full row the
-   secondary controls wrap onto their own line instead of clipping. */
+.simplysf2e .spf-level-controls input[type="number"]::-webkit-inner-spin-button,
+.simplysf2e .spf-level-controls input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.simplysf2e .window-content .spf-level-controls .spf-icon-btn {
+  width: var(--spf-control-h);
+  height: auto;
+  min-height: var(--spf-control-h);
+  border-color: var(--spf-control-border);
+  background: var(--spf-surface-raised);
+  color: var(--spf-text);
+}
+
+.simplysf2e .spf-level-controls .spf-icon-btn:first-child {
+  border-radius: var(--spf-radius) 0 0 var(--spf-radius);
+  border-right: 0;
+}
+
+.simplysf2e .spf-level-controls .spf-icon-btn:last-child {
+  border-radius: 0 var(--spf-radius) var(--spf-radius) 0;
+  border-left: 0;
+}
+
+.simplysf2e .window-content .spf-level-controls .spf-icon-btn:not(:disabled):hover {
+  border-color: var(--spf-control-border);
+  background: var(--spf-surface-hover);
+}
+
+/* The run row: primary first; when the window is too narrow the other
+   buttons wrap onto their own line instead of clipping. */
 .simplysf2e .spf-generate-row {
   display: flex;
   flex-wrap: wrap;
   gap: var(--spf-space-sm);
-  margin-top: var(--spf-space-sm);
 }
 
 .simplysf2e .spf-generate-row button[data-action="generate"] {
@@ -915,135 +970,87 @@
   white-space: nowrap;
 }
 
-.simplysf2e .spf-random-button {
+.simplysf2e .window-content .spf-random-button {
   flex: 0 0 auto;
-  width: var(--spf-icon-btn);
-  height: auto;
-  min-height: var(--spf-icon-btn);
-  border-color: var(--spf-control-border);
-  color: var(--spf-brand-accent);
+  width: var(--spf-control-h);
+  padding: 0;
+  color: var(--spf-text-muted);
 }
 
 /* --------------------------------------------------------------------------
-   Progress + token readout: one status system (templates/_progress.hbs).
-   Telemetry: segmented division ticks behind a cyan-to-magenta fill, a
-   glowing mono readout, and a blinking neon active-step pip.
+   Progress (templates/_progress.hbs): what the run is doing, how far it is,
+   and the steps behind it. The fill and the active step are the live parts.
    -------------------------------------------------------------------------- */
 .simplysf2e .spf-progress {
   display: flex;
   flex-direction: column;
-  gap: var(--spf-space-sm);
-  text-align: center;
-  border-color: color-mix(in srgb, var(--spf-brand-accent) 70%, var(--spf-border));
+  gap: var(--spf-space-md);
 }
 
-/* Steps: a left-aligned wrapping row, so every row starts at the card's
-   left edge (centred, the rows wrapped ragged on both sides). */
-.simplysf2e .spf-progress-steps {
+.simplysf2e .spf-progress-head {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-start;
-  gap: var(--spf-space-xs) var(--spf-space-sm);
-  text-align: start;
-  list-style: none;
+  align-items: baseline;
+  gap: var(--spf-space-md);
+}
+
+/* Work with no step list (a native write): spinner and sentence on a line. */
+.simplysf2e .spf-progress:not([data-phase]) {
+  flex-direction: row;
+  align-items: baseline;
+  color: var(--spf-accent);
+}
+
+.simplysf2e .spf-progress-detail {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 1.2em;
   margin: 0;
-  padding: 0;
-  font-size: var(--spf-text-sm);
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-}
-
-.simplysf2e .spf-progress-steps li {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spf-space-xs);
-  white-space: nowrap;
-  padding: var(--spf-space-2xs) var(--spf-space-md);
-  border: 1px solid transparent;
-  border-radius: var(--spf-radius-sm);
-}
-
-.simplysf2e .spf-step-pending {
-  color: var(--spf-text-muted);
-}
-
-/* Pending pip: a small solid dot (same icon style as done/active, S4). */
-.simplysf2e .spf-step-pending i {
-  font-size: 0.55em;
-  opacity: 0.8;
-}
-
-.simplysf2e .spf-step-active {
-  font-weight: 700;
+  overflow-wrap: anywhere;
   color: var(--spf-text);
-  border-color: var(--spf-neon);
-  background: var(--spf-neon-soft);
-  box-shadow: inset 0 0 0 1px var(--spf-brand-accent);
+  font-size: var(--spf-text-sm);
+  font-style: normal;
 }
 
-/* Blink: the current step only. */
-.simplysf2e .spf-step-active i {
-  color: var(--spf-neon);
-  animation: spf-telemetry-blink 1.1s ease-in-out infinite;
-}
-
-.simplysf2e .spf-step-done {
-  color: var(--spf-text-muted);
-}
-
-.simplysf2e .spf-step-done i {
-  color: var(--spf-success-fg);
-}
-
-/* Step telemetry: a finished step's elapsed time, or "running" on the active
-   step. A status value, not a label: no uppercase, muted, tabular. Empty on
-   pending steps, which stay dots. */
-.simplysf2e .spf-step-elapsed {
-  font-size: var(--spf-text-xs);
-  font-weight: 400;
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--spf-text-muted);
-}
-
-.simplysf2e .spf-step-elapsed:empty {
-  display: none;
+.simplysf2e .spf-progress-percent {
+  flex: none;
+  margin: 0;
+  color: var(--spf-text);
+  font-size: var(--spf-text-md);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .simplysf2e .spf-progress-bar {
-  height: 0.7rem;
-  border: 1px solid color-mix(in srgb, var(--spf-brand-accent) 50%, var(--spf-window-bg));
-  border-radius: var(--spf-radius-sm);
-  background:
-    repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), color-mix(in srgb, var(--spf-brand-accent) 20%, transparent) calc(10% - 1px) 10%)
-    var(--spf-track);
+  height: 0.375rem;
+  border-radius: 999px;
+  background: var(--spf-track);
   overflow: hidden;
-  box-shadow: inset 0 0 8px var(--spf-track-shade);
 }
 
 .simplysf2e .spf-progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, var(--spf-brand-accent), var(--spf-neon));
-  border-radius: var(--spf-radius-sm);
+  border-radius: inherit;
+  background: var(--spf-accent);
   transition: width 0.55s ease-out;
   position: relative;
   overflow: hidden;
 }
 
-/* Continuous motion while a step runs: a sheen sweeps across the fill so the
-   bar reads as "working" even while its width holds steady during a step.
-   Percent is the real step budget — never a fabricated ETA. */
+/* Sheen ("working"): while a step runs, light sweeps the fill so the bar
+   reads as live even while its width holds. The percent is the real step
+   budget, never a made-up ETA. */
 .simplysf2e .spf-progress-fill::after {
   content: "";
   position: absolute;
   inset: 0;
   width: 42%;
-  background: linear-gradient(90deg, transparent, var(--spf-sheen), transparent);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--spf-on-fill) 55%, transparent), transparent);
   animation: spf-step-slide 1.2s ease-in-out infinite;
 }
 
+/* Thinking (no tokens yet) is a dimmer fill with a slower sweep. */
 .simplysf2e .spf-progress-thinking .spf-progress-fill {
-  background: linear-gradient(90deg, var(--spf-brand-dark), var(--spf-brand-accent));
+  background: color-mix(in srgb, var(--spf-accent) 55%, var(--spf-brand-dark));
 }
 
 .simplysf2e .spf-progress-thinking .spf-progress-fill::after {
@@ -1054,120 +1061,305 @@
   animation-duration: 0.9s;
 }
 
+.simplysf2e .spf-progress-cancelling .spf-progress-fill {
+  background: var(--spf-text-faint);
+}
+
 .simplysf2e .spf-progress-cancelling .spf-progress-fill::after {
   animation: none;
   display: none;
 }
 
-/* Glow: the running progress card is live (static, not a pulse: the busy
-   card does not wait for the GM). A cancelling run is no longer live. */
-.simplysf2e .spf-progress:not(.spf-progress-cancelling) {
-  box-shadow: var(--spf-inset-glow), var(--spf-live-glow);
-}
-
-.simplysf2e .spf-cancel {
-  align-self: center;
-}
-
 /* The sheen is 42% of the fill wide and travels from 40% of the fill's
-   width before its left edge to its right edge. Written as a transform (a
-   share of the sheen's own width: -40/42 and 100/42) so the browser moves
-   it on the compositor and lays nothing out again while a run works. */
+   width before its left edge to its right edge, as a transform, so the
+   browser lays nothing out again while a run works. */
 @keyframes spf-step-slide {
   0% { transform: translateX(-95.24%); }
   100% { transform: translateX(238.1%); }
 }
 
-/* Pulse: "waiting for you". The left rail of a panel that needs a GM
-   decision fades to the divider colour and back (generator.css). */
+/* Pulse ("waiting for you"): the rail of a panel that needs a GM decision
+   fades and returns (generator.css). */
 @keyframes spf-await-pulse {
-  50% { opacity: 0.25; }
+  50% { opacity: 0.3; }
 }
 
-@keyframes spf-telemetry-blink {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.45; }
-}
-
-.simplysf2e .spf-progress-percent {
+/* Steps: one line each, read top to bottom, in two columns where there is
+   room (columns, not a grid, so the order runs down the first column). */
+.simplysf2e .spf-progress-steps {
+  columns: 2 14rem;
+  column-gap: var(--spf-space-xl);
   margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--spf-text-sm);
+}
+
+.simplysf2e .spf-progress-steps li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--spf-space-sm);
+  min-width: 0;
+  padding: var(--spf-space-2xs) 0;
+  break-inside: avoid;
+}
+
+.simplysf2e .spf-progress-steps li > i {
+  flex: none;
+  width: 1em;
   text-align: center;
-  font-family: var(--spf-font-mono);
-  font-size: var(--spf-text-sm);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.14em;
-  color: var(--spf-brand-accent);
 }
 
-.simplysf2e .spf-progress-detail {
-  margin: 0;
-  font-style: normal;
-  font-size: var(--spf-text-sm);
+.simplysf2e .spf-step-pending {
+  color: var(--spf-text-faint);
+}
+
+/* A pending step is a small dot in the same icon style as the others (S4). */
+.simplysf2e .spf-step-pending i {
+  font-size: 0.45em;
+  align-self: center;
+}
+
+.simplysf2e .spf-step-active {
+  color: var(--spf-text);
+  font-weight: 600;
+}
+
+.simplysf2e .spf-step-active i {
+  color: var(--spf-accent);
+}
+
+.simplysf2e .spf-step-done {
   color: var(--spf-text-muted);
-  min-height: 1.2em;
 }
 
-/* Per-step token usage shown under the finished preview */
+.simplysf2e .spf-step-done i {
+  color: var(--spf-success-fg);
+}
+
+/* A finished step's time, or "running" on the active step: a value, so
+   muted and tabular, at the end of the line. */
+.simplysf2e .spf-step-elapsed {
+  margin-inline-start: auto;
+  color: var(--spf-text-faint);
+  font-size: var(--spf-text-xs);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.simplysf2e .spf-step-elapsed:empty {
+  display: none;
+}
+
+.simplysf2e .spf-cancel {
+  align-self: flex-start;
+}
+
+/* --------------------------------------------------------------------------
+   Result cards (shared by every tool window): the name, then sections.
+   -------------------------------------------------------------------------- */
+.simplysf2e .spf-statblock-header {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--spf-space-xs) var(--spf-space-lg);
+  margin-bottom: var(--spf-space-md);
+  padding-bottom: var(--spf-space-md);
+  border-bottom: 1px solid var(--spf-border);
+}
+
+.simplysf2e .spf-statblock-header h2 {
+  flex: 1 1 12rem;
+  min-width: 0;
+  margin: 0;
+  border: none;
+  font-size: var(--spf-text-xl);
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+/* Level and summary values beside the name: plain text, not chips. */
+.simplysf2e .spf-level {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3em;
+  color: var(--spf-text-muted);
+  font-size: var(--spf-text-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Secondary line under a section header (actor name on the review card). */
+.simplysf2e .spf-subtitle {
+  margin: 0 0 var(--spf-space-xs);
+  color: var(--spf-text-muted);
+  font-size: var(--spf-text-sm);
+}
+
+.simplysf2e .spf-traits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spf-space-xs);
+  margin: var(--spf-space-sm) 0;
+}
+
+.simplysf2e .spf-traits:empty {
+  display: none;
+}
+
+/* Trait tags (S10): the sf2e tag, square corners on the cited trait colours
+   (--color-bg-trait fill, --color-border-trait cyan edge). Uppercase,
+   because the system prints traits that way. */
+.simplysf2e .spf-trait {
+  padding: 0 var(--spf-space-sm);
+  border: 1px solid color-mix(in srgb, var(--spf-brand-accent) 60%, var(--spf-brand-mid));
+  border-radius: var(--spf-radius-sm);
+  background: var(--spf-brand-mid);
+  box-shadow: none;
+  color: var(--spf-text);
+  font-size: var(--spf-text-2xs);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  line-height: 1.6;
+  text-transform: uppercase;
+}
+
+/* Statblock lines (Senses, Languages, Speed, ...): bold label, plain value. */
+.simplysf2e .spf-statline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spf-space-2xs) var(--spf-space-xl);
+  padding: var(--spf-space-2xs) 0;
+  font-size: var(--spf-text-sm);
+}
+
+.simplysf2e .spf-statline strong,
+.simplysf2e .spf-strike > strong {
+  font-weight: 600;
+}
+
+/* Three levels in a result card: the name (h2), a section label (h3) with a
+   hairline running out to the right edge, and the rows. */
+.simplysf2e .spf-preview h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--spf-space-2xs) var(--spf-space-md);
+  margin: var(--spf-space-xl) 0 var(--spf-space-xs);
+  padding: 0;
+  border: 0;
+  color: var(--spf-text-muted);
+  font-size: var(--spf-text-sm);
+  font-weight: 600;
+}
+
+.simplysf2e .spf-preview > h3::after {
+  content: "";
+  flex: 1 1 2rem;
+  align-self: center;
+  height: 1px;
+  background: var(--spf-border);
+}
+
+.simplysf2e .spf-list {
+  margin: var(--spf-space-2xs) 0;
+  padding-left: var(--spf-space-xl);
+}
+
+.simplysf2e .spf-description {
+  font-size: var(--spf-text-sm);
+  line-height: 1.55;
+}
+
+/* Preview copy keeps a tight stat-block rhythm; headings carry the spacing. */
+.simplysf2e .spf-preview p {
+  margin: var(--spf-space-xs) 0;
+}
+
+/* Action rows: Foundry's full-width button row, the primary widest and the
+   destructive action apart at the far end. */
+.simplysf2e .spf-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spf-space-sm);
+  margin-top: var(--spf-space-lg);
+}
+
+.simplysf2e .spf-actions button {
+  flex: 1 1 7rem;
+  white-space: nowrap;
+}
+
+.simplysf2e .spf-actions button.spf-primary {
+  flex: 2 1 auto;
+}
+
+.simplysf2e .spf-actions .spf-danger {
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+}
+
 /* Inline reroll dice beside a spell, feat or ability: the compact icon
-   size, which still meets the 24px target (G14). Higher specificity than
-   the window stylesheet's local --spf-icon-btn override. */
+   size, which still meets the 24px target (G14). */
 .simplysf2e button.spf-reroll-pick {
   --spf-icon-btn: var(--spf-icon-btn-sm);
 }
 
 /* --------------------------------------------------------------------------
-   Data tables (Shop stock, Treasure items): short narrow-window headings.
-   .spf-col-full is the real label; in a narrow window it becomes visually
-   hidden (still read) and the aria-hidden .spf-col-short shows instead.
-   .spf-item-sub is a secondary line under an item name that replaces a
-   column hidden in narrow windows.
+   Data tables (Shop stock, Treasure items). .spf-col-full is the real
+   label; in a narrow window it becomes visually hidden (still read) and the
+   aria-hidden .spf-col-short shows instead. .spf-item-sub is a secondary
+   line under an item name that replaces a column hidden when narrow.
    -------------------------------------------------------------------------- */
 .simplysf2e .spf-col-short,
 .simplysf2e .spf-item-sub {
   display: none;
 }
 
-/* Shop stock and Treasure items share one table: the wrap scrolls sideways
-   inside its own box on a narrow window, so the window body never does.
-   Window stylesheets keep only their column widths and extra rows. */
+/* The wrap scrolls sideways inside its own box on a narrow window, so the
+   window body never does. */
 .simplysf2e .spf-table-wrap {
   max-width: 100%;
   overflow-x: auto;
-  border: 1px solid var(--spf-border);
-  border-radius: var(--spf-radius);
 }
 
 .simplysf2e .spf-table {
   width: 100%;
   margin: 0;
   border-collapse: collapse;
+  background: transparent;
   font-size: var(--spf-text-sm);
-  background: var(--spf-surface);
 }
 
 .simplysf2e .spf-table th,
 .simplysf2e .spf-table td {
   padding: var(--spf-space-sm) var(--spf-space-md);
+  border-bottom: 1px solid var(--spf-border);
   text-align: left;
   vertical-align: middle;
-  border-bottom: 1px solid var(--spf-grid-line);
 }
 
 .simplysf2e .spf-table thead th {
+  padding-block: var(--spf-space-xs);
+  border-bottom-color: var(--spf-border-strong);
+  background: transparent;
   color: var(--spf-text-muted);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   font-size: var(--spf-text-xs);
-  background: var(--spf-surface-raised);
-  border-bottom: 1px solid var(--spf-border);
+  font-weight: 600;
   white-space: nowrap;
 }
 
 .simplysf2e .spf-table tbody th {
-  font-weight: 600;
   color: var(--spf-text);
+  font-weight: 500;
+}
+
+.simplysf2e .spf-table tbody tr:last-child > * {
+  border-bottom: 0;
 }
 
 .simplysf2e .spf-table tbody tr:hover {
@@ -1180,7 +1372,7 @@
 }
 
 .simplysf2e .spf-table td:last-child {
-  width: calc(var(--spf-icon-btn) + var(--spf-space-md) * 2);
+  width: calc(var(--spf-icon-btn-sm) + var(--spf-space-md) * 2);
   text-align: right;
 }
 
@@ -1189,15 +1381,27 @@
   margin-left: var(--spf-space-xs);
 }
 
-/* Dense rows: the remove button takes the small icon token and less padding. */
+/* Dense rows: the remove button takes the small icon size. */
 .simplysf2e .spf-table .spf-icon-btn {
   width: var(--spf-icon-btn-sm, var(--spf-icon-btn));
   height: var(--spf-icon-btn-sm, var(--spf-icon-btn));
-  padding-block: var(--spf-space-xs);
 }
 
-/* Narrow: item names wrap by word, fixed numeric and remove columns keep
-   the buttons aligned (column widths live in shop.css and treasure.css). */
+/* Number cells the GM compares (level, price, quantity, old/new value):
+   right-aligned tabular figures, never wrapped (S8). */
+.simplysf2e .spf-num {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.simplysf2e .spf-item-name {
+  overflow-wrap: break-word;
+  hyphens: manual;
+}
+
+/* Narrow: item names wrap by word; fixed numeric and remove columns keep the
+   buttons aligned (column widths live in shop.css and treasure.css). */
 @container spf-window (max-width: 520px) {
   .simplysf2e .spf-table {
     table-layout: fixed;
@@ -1214,30 +1418,13 @@
   }
 
   .simplysf2e .spf-table thead th:first-child { width: auto; padding-left: var(--spf-space-sm); }
-  .simplysf2e .spf-table thead th:last-child { width: calc(var(--spf-icon-btn) + var(--spf-space-xs) * 2); }
+  .simplysf2e .spf-table thead th:last-child { width: calc(var(--spf-icon-btn-sm) + var(--spf-space-xs) * 2); }
 
   .simplysf2e .spf-table td:last-child {
     width: auto;
     text-align: center;
   }
-}
 
-/* Number cells the GM compares (level, price, quantity, old/new value):
-   right-aligned tabular figures, never wrapped. Window stylesheets keep
-   only their column widths (S8). */
-.simplysf2e .spf-num {
-  text-align: end;
-  font-family: var(--spf-font-mono);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.simplysf2e .spf-item-name {
-  overflow-wrap: break-word;
-  hyphens: manual;
-}
-
-@container spf-window (max-width: 520px) {
   .simplysf2e .spf-col-short {
     display: inline;
   }
@@ -1255,27 +1442,25 @@
   .simplysf2e .spf-item-sub {
     display: block;
     margin-top: var(--spf-space-2xs);
-    font-weight: 400;
-    font-size: 0.92em;
     color: var(--spf-text-muted);
+    font-size: var(--spf-text-xs);
+    font-weight: 400;
   }
 }
 
 /* --------------------------------------------------------------------------
-   Disclosure — native <details>/<summary> with one chevron style, shared by
-   every collapsible section (token report, readiness detail, provider
-   setup sections, re-level notes, earlier release notes, review details).
-   The summary stays a single keyboard target; its label wraps beside the
-   chevron instead of under it.
+   Disclosure: native <details>/<summary> with one chevron, shared by every
+   collapsible section. The summary stays a single keyboard target; its
+   label wraps beside the chevron instead of under it.
    -------------------------------------------------------------------------- */
 .simplysf2e .spf-disclosure > summary {
-  list-style: none;
-  cursor: pointer;
   display: flex;
   align-items: baseline;
   gap: var(--spf-space-sm);
-  padding: var(--spf-space-xs) 0;
   min-width: 0;
+  padding: var(--spf-space-xs) 0;
+  list-style: none;
+  cursor: pointer;
 }
 
 .simplysf2e .spf-disclosure > summary::-webkit-details-marker {
@@ -1285,13 +1470,14 @@
 .simplysf2e .spf-disclosure > summary::before {
   content: "";
   flex: none;
-  width: 0.42em;
-  height: 0.42em;
-  margin: 0 0.1em 0.12em;
-  border-right: 2px solid var(--spf-brand-accent);
-  border-bottom: 2px solid var(--spf-brand-accent);
+  width: 0.4em;
+  height: 0.4em;
+  margin: 0 0.15em 0.12em;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  color: var(--spf-text-muted);
   transform: rotate(-45deg);
-  transition: transform 120ms ease;
+  transition: transform var(--spf-motion-fast) ease;
 }
 
 .simplysf2e .spf-disclosure[open] > summary::before {
@@ -1307,14 +1493,14 @@
   min-width: 0;
 }
 
-/* Token usage: collapsed run summary (total + cost) above the actions. */
+/* Token usage: the run total and cost, folded above the card's actions. */
 .simplysf2e .spf-token-report {
-  margin-top: var(--spf-space-md);
-  font-variant-numeric: tabular-nums;
-  padding-top: var(--spf-space-xs);
+  margin-top: var(--spf-space-lg);
+  padding-top: var(--spf-space-sm);
   border-top: 1px solid var(--spf-border);
-  font-size: var(--spf-text-sm);
   color: var(--spf-text-muted);
+  font-size: var(--spf-text-sm);
+  font-variant-numeric: tabular-nums;
 }
 
 .simplysf2e .spf-token-line {
@@ -1325,16 +1511,13 @@
 }
 
 .simplysf2e .spf-token-heading {
-  font-weight: 700;
-  font-size: 0.92em;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--spf-brand-accent);
+  color: var(--spf-text-muted);
+  font-weight: 500;
 }
 
 .simplysf2e .spf-token-total {
-  font-weight: 700;
   color: var(--spf-text);
+  font-weight: 600;
 }
 
 .simplysf2e .spf-token-cost {
@@ -1344,165 +1527,26 @@
 }
 
 .simplysf2e .spf-token-steps {
+  margin: var(--spf-space-xs) 0 var(--spf-space-xs) var(--spf-space-xs);
+  padding: var(--spf-space-2xs) 0 0 var(--spf-space-lg);
+  border-left: 1px solid var(--spf-border-strong);
   list-style: none;
-  margin: 0 0 var(--spf-space-xs);
-  padding: var(--spf-space-xs) 0 0 var(--spf-space-xl);
-  border-left: 1px solid var(--spf-border);
-  margin-left: var(--spf-space-xs);
 }
 
 .simplysf2e .spf-token-steps li + li {
   margin-top: var(--spf-space-2xs);
 }
 
-/* --------------------------------------------------------------------------
-   Stat-block style preview (shared by generator + item forge)
-   -------------------------------------------------------------------------- */
-/* Name first, then a right-aligned cluster of readout chips (level, match
-   summary, budgets). Chips wrap under the name in narrow windows. */
-.simplysf2e .spf-statblock-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--spf-space-xs) var(--spf-space-sm);
-  border-bottom: 2px solid var(--spf-brand-accent);
-  margin-bottom: var(--spf-space-xs);
-  padding-bottom: var(--spf-space-xs);
-}
-
-/* Mode tint (D2): the statblock rule is one of the two places that carry
-   the generator's per-mode accent (the other is the active mode tile); the
-   item forge falls back to the brand accent. */
-.simplysf2e .simplysf2e-generator .spf-statblock-header {
-  border-bottom-color: color-mix(in srgb, var(--spf-mode-accent, var(--spf-brand-accent)) 75%, transparent);
-}
-
-.simplysf2e .spf-statblock-header h2 {
-  flex: 1 1 12rem;
-  min-width: 0;
-  margin: 0;
-  border: none;
-  font-family: var(--spf-font-display);
-  font-variant: normal;
-  font-weight: 700;
+.simplysf2e .spf-token-steps strong {
   color: var(--spf-text);
-  overflow-wrap: anywhere;
-}
-
-.simplysf2e .spf-level {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3em;
-  padding: var(--spf-space-2xs) var(--spf-space-sm);
-  border: 1px solid color-mix(in srgb, var(--spf-brand-accent) 55%, var(--spf-border));
-  border-radius: var(--spf-radius);
-  background: color-mix(in srgb, var(--spf-brand-dark) 70%, var(--spf-window-bg));
-  font-family: var(--spf-font-mono);
-  font-weight: bold;
-  text-transform: uppercase;
-  font-size: var(--spf-text-sm);
-  white-space: nowrap;
-  color: var(--spf-brand-accent);
-  letter-spacing: 0.04em;
-}
-
-/* Secondary line under a section header (actor name on the review card). */
-.simplysf2e .spf-subtitle {
-  margin: 0 0 var(--spf-space-xs);
-  color: var(--spf-text-muted);
-  font-size: var(--spf-text-sm);
-}
-
-.simplysf2e .spf-traits {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--spf-space-xs);
-  margin: var(--spf-space-sm) 0;
-}
-
-/* Trait tags (S10): the sf2e tag shape, square corners on the cited trait
-   colours (--color-bg-trait fill, --color-border-trait cyan edge, see the
-   header), drawn in the neon kit's tokens. A HUD label: uppercase. */
-.simplysf2e .spf-trait {
-  background: var(--spf-brand-mid);
-  color: var(--spf-text);
-  border: 1px solid var(--spf-brand-accent);
-  border-radius: var(--spf-radius-sm);
-  padding: 0 var(--spf-space-xs);
-  font-size: var(--spf-text-xs);
-  font-weight: bold;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  box-shadow: none;
-}
-
-.simplysf2e .spf-statline {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--spf-space-xs) var(--spf-space-xl);
-  padding: var(--spf-space-2xs) 0;
-  border-bottom: 1px dotted var(--spf-border);
-  font-size: 0.95em;
-}
-
-/* Three levels in a result card: the name (h2), a section label (h3:
-   smaller than body text, cyan, with more room above than below, so each
-   section reads as a group) and the rows. Sentence case, never uppercase. */
-.simplysf2e .spf-preview h3 {
-  margin: var(--spf-space-lg) 0 var(--spf-space-xs) 0;
-  border-bottom: 1px solid var(--spf-border);
-  font-family: var(--spf-font-display);
-  font-size: var(--spf-text-sm);
-  font-weight: 700;
-  font-variant: normal;
-  letter-spacing: 0.02em;
-  color: var(--spf-brand-accent);
-}
-
-.simplysf2e .spf-list {
-  margin: var(--spf-space-2xs) 0;
-  padding-left: var(--spf-space-xl);
-}
-
-.simplysf2e .spf-description {
-  font-size: 0.95em;
-}
-
-/* Preview copy keeps a tight stat-block rhythm; headings carry the spacing. */
-.simplysf2e .spf-preview p {
-  margin: var(--spf-space-xs) 0;
-}
-
-.simplysf2e .spf-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--spf-space-md);
-  margin-top: var(--spf-space-md);
-}
-
-.simplysf2e .spf-actions button {
-  flex: 1 1 7rem;
-  white-space: nowrap;
-}
-
-/* The one primary action claims the most room so its label never wraps. */
-.simplysf2e .spf-actions button.spf-primary {
-  flex: 2 1 auto;
-}
-
-/* The destructive action keeps its natural width and sits apart at the
-   far end of the row, on its own line when the row wraps. */
-.simplysf2e .spf-actions .spf-danger {
-  flex: 0 0 auto;
-  margin-inline-start: auto;
+  font-weight: 500;
 }
 
 /* --------------------------------------------------------------------------
    Console layout of the four tool windows (their body carries
    .simplysf2e-generator). The window opens at a fixed height and keeps it:
    the body scrolls, the action bar of the card in view stays pinned to the
-   bottom edge, and a window dragged wide shows the form and the result side
-   by side.
+   bottom edge, and a window dragged wide shows form and result side by side.
    -------------------------------------------------------------------------- */
 .application.simplysf2e .window-content > .spf-window-body.simplysf2e-generator {
   max-height: none;
@@ -1515,25 +1559,22 @@
 .simplysf2e .spf-window-body.simplysf2e-generator .spf-preview > .spf-actions {
   position: sticky;
   /* Flush with the body's edge: the offset cancels the body's own padding. */
-  bottom: calc(-1 * var(--spf-space-xs));
+  bottom: calc(-1 * var(--spf-body-pad));
   z-index: 1;
-  margin: var(--spf-space-md) calc(-1 * var(--spf-space-lg)) calc(-1 * var(--spf-space-md));
-  padding: var(--spf-space-md) var(--spf-space-lg);
+  margin-inline: calc(-1 * var(--spf-card-pad));
+  margin-bottom: calc(-1 * var(--spf-card-pad));
+  padding: var(--spf-space-md) var(--spf-card-pad);
   border-top: 1px solid var(--spf-border);
-  background: linear-gradient(var(--spf-surface-raised), var(--spf-surface-raised)), var(--spf-window-bg);
+  border-radius: 0 0 var(--spf-radius-lg) var(--spf-radius-lg);
+  background: var(--spf-surface);
 }
 
-/* A wrapped action bar can cover a control that the browser considers already
-   in view. While focus is visible, let action bars scroll with their content. */
+/* A wrapped action bar can cover a control the browser considers already in
+   view. While focus is visible, action bars scroll with their content. */
 .simplysf2e .spf-window-body.spf-hud:has(:focus-visible) > .spf-actions,
 .simplysf2e .spf-window-body.simplysf2e-generator:has(:focus-visible) .spf-inputs > .spf-generate-row,
 .simplysf2e .spf-window-body.simplysf2e-generator:has(:focus-visible) .spf-preview > .spf-actions {
   position: static;
-}
-
-/* The card's corner tick stays on top of its pinned bar. */
-.simplysf2e .spf-window-body.simplysf2e-generator .spf-card::after {
-  z-index: 2;
 }
 
 /* One-line status: the readiness summary sits on the connection row while
@@ -1543,6 +1584,7 @@
     flex-direction: row;
     flex-wrap: wrap;
     align-items: center;
+    column-gap: var(--spf-space-xl);
   }
 
   .simplysf2e .spf-statusbar > .spf-provider-summary {
@@ -1555,11 +1597,10 @@
 
   .simplysf2e .spf-statusbar > .spf-readiness:not([open]) {
     flex: 0 1 auto;
-    border-top: 0;
   }
 
-  /* On the shared row the state is the icon (check or minus); its word
-     stays in the markup for screen readers and shows again when opened. */
+  /* On the shared row the state is the icon (check or minus); its word stays
+     in the markup for screen readers and shows again when opened. */
   .simplysf2e .spf-statusbar > .spf-readiness:not([open]) :is(.spf-readiness-ok, .spf-readiness-off) {
     font-size: 0;
   }
@@ -1595,15 +1636,22 @@
   .simplysf2e .spf-window-body.simplysf2e-generator > .spf-part-result {
     display: flex;
     flex-direction: column;
-    gap: var(--spf-space-md);
+    gap: var(--spf-space-lg);
     grid-column: 2;
     min-width: 0;
     container: spf-window / inline-size;
   }
 }
 
+/* --------------------------------------------------------------------------
+   Motion. Every rule animates transform or opacity only, is started by an
+   event (a card arriving, a window opening, a press) and never by time
+   passing, and is switched off in the reduced-motion block below. Nothing
+   delays a control: a card's action bar is never part of a stagger.
+   -------------------------------------------------------------------------- */
+
 /* Arrive: a result card rises in once (SpfApp._playResultArrival). Open:
-   the content of every window does the same once when the window opens
+   the content of every window does the same once when it opens
    (SpfApp._onRender); it has its own class so nothing inside it mistakes an
    open window for an arriving card. */
 .simplysf2e .spf-arrive,
@@ -1614,21 +1662,13 @@
 @keyframes spf-arrive {
   from {
     opacity: 0;
-    transform: translateY(var(--spf-rise)) scale(0.985);
+    transform: translateY(var(--spf-rise));
   }
 }
 
-/* --------------------------------------------------------------------------
-   Pop: the flashier layer over the calm one (JT, 2026-11-14). Every rule
-   here animates transform or opacity only, is started by an event (a card
-   arriving, a hover, a press) and never by time passing, and is switched
-   off in the reduced-motion block below. Nothing here delays a control:
-   the action bar of a card is never part of a stagger.
-   -------------------------------------------------------------------------- */
-
 /* Reveal: the sections of an arriving card follow it in, top to bottom.
-   Ten steps, then the rest together, so the longest card settles in about
-   half a second however many sections it has. */
+   Ten steps, then the rest together, so the longest card settles in well
+   under half a second however many sections it has. */
 .simplysf2e .spf-preview.spf-arrive > :not(.spf-actions, .spf-scan) {
   --spf-i: 10;
   animation: spf-reveal var(--spf-motion) var(--spf-ease-out) backwards;
@@ -1649,19 +1689,20 @@
 @keyframes spf-reveal {
   from {
     opacity: 0;
-    transform: translateY(0.4rem);
+    transform: translateY(0.25rem);
   }
 }
 
-/* Scan: one line of light runs down a card as it arrives. The app adds the
-   element and removes it when the sweep ends (SpfApp._playResultArrival).
-   The moving part is as tall as the card, lit only along its lower edge,
-   so its travel is a percentage and needs no measuring. */
+/* Scan ("this is new"): a line of the accent runs once along the top edge
+   of an arriving card, then fades. The app adds the element and removes it
+   when the sweep ends (SpfApp._playResultArrival). */
 .simplysf2e .spf-scan {
   position: absolute;
-  inset: 0;
+  inset: -1px -1px auto;
+  height: 2px;
   z-index: 3;
   overflow: hidden;
+  border-radius: var(--spf-radius-lg) var(--spf-radius-lg) 0 0;
   pointer-events: none;
 }
 
@@ -1670,9 +1711,10 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, transparent 90%, color-mix(in srgb, var(--spf-scan-color) 16%, transparent) 97.5%, color-mix(in srgb, var(--spf-scan-color) 85%, transparent) 99.7%, transparent);
-  transform: translateY(-100%);
-  animation: spf-scan var(--spf-motion-sweep) ease-in-out forwards;
+  background: var(--spf-scan-color);
+  transform-origin: left;
+  transform: scaleX(0);
+  animation: spf-scan var(--spf-motion-sweep) var(--spf-ease-out) forwards;
 }
 
 /* Created and review cards are swept in the success colour. */
@@ -1683,41 +1725,9 @@
 @keyframes spf-scan {
   from {
     opacity: 1;
-    transform: translateY(-100%);
-  }
-  80% {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-    transform: translateY(2%);
-  }
-}
-
-/* Streak: light runs along the rule under an arriving card's name, then fades. */
-.simplysf2e .spf-statblock-header {
-  position: relative;
-}
-
-.simplysf2e .spf-preview.spf-arrive .spf-statblock-header::after {
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  bottom: -2px;
-  height: 2px;
-  background: linear-gradient(90deg, transparent, var(--spf-text));
-  transform-origin: left;
-  opacity: 0;
-  animation: spf-streak var(--spf-motion-sweep) var(--spf-ease-out) 80ms;
-  pointer-events: none;
-}
-
-@keyframes spf-streak {
-  from {
-    opacity: 1;
     transform: scaleX(0);
   }
-  70% {
+  65% {
     opacity: 1;
     transform: scaleX(1);
   }
@@ -1733,24 +1743,24 @@
   animation: spf-reveal var(--spf-motion) var(--spf-ease-out) backwards;
 }
 
-.simplysf2e .spf-preview.spf-arrive .spf-encounter-members > li:nth-child(1) { animation-delay: 100ms; }
-.simplysf2e .spf-preview.spf-arrive .spf-encounter-members > li:nth-child(2) { animation-delay: 160ms; }
-.simplysf2e .spf-preview.spf-arrive .spf-encounter-members > li:nth-child(3) { animation-delay: 220ms; }
-.simplysf2e .spf-preview.spf-arrive .spf-encounter-members > li:nth-child(4) { animation-delay: 280ms; }
-.simplysf2e .spf-preview.spf-arrive .spf-encounter-members > li:nth-child(n + 5) { animation-delay: 340ms; }
+.simplysf2e .spf-preview.spf-arrive .spf-encounter-members > li:nth-child(1) { animation-delay: 80ms; }
+.simplysf2e .spf-preview.spf-arrive .spf-encounter-members > li:nth-child(2) { animation-delay: 120ms; }
+.simplysf2e .spf-preview.spf-arrive .spf-encounter-members > li:nth-child(3) { animation-delay: 160ms; }
+.simplysf2e .spf-preview.spf-arrive .spf-encounter-members > li:nth-child(4) { animation-delay: 200ms; }
+.simplysf2e .spf-preview.spf-arrive .spf-encounter-members > li:nth-child(n + 5) { animation-delay: 240ms; }
 
 .simplysf2e .spf-preview.spf-arrive .spf-table tbody tr {
   animation: spf-fade var(--spf-motion) ease-out backwards;
 }
 
-.simplysf2e .spf-preview.spf-arrive .spf-table tbody tr:nth-child(1) { animation-delay: 80ms; }
-.simplysf2e .spf-preview.spf-arrive .spf-table tbody tr:nth-child(2) { animation-delay: 110ms; }
-.simplysf2e .spf-preview.spf-arrive .spf-table tbody tr:nth-child(3) { animation-delay: 140ms; }
-.simplysf2e .spf-preview.spf-arrive .spf-table tbody tr:nth-child(4) { animation-delay: 170ms; }
-.simplysf2e .spf-preview.spf-arrive .spf-table tbody tr:nth-child(5) { animation-delay: 200ms; }
-.simplysf2e .spf-preview.spf-arrive .spf-table tbody tr:nth-child(6) { animation-delay: 230ms; }
-.simplysf2e .spf-preview.spf-arrive .spf-table tbody tr:nth-child(7) { animation-delay: 260ms; }
-.simplysf2e .spf-preview.spf-arrive .spf-table tbody tr:nth-child(n + 8) { animation-delay: 290ms; }
+.simplysf2e .spf-preview.spf-arrive .spf-table tbody tr:nth-child(1) { animation-delay: 60ms; }
+.simplysf2e .spf-preview.spf-arrive .spf-table tbody tr:nth-child(2) { animation-delay: 85ms; }
+.simplysf2e .spf-preview.spf-arrive .spf-table tbody tr:nth-child(3) { animation-delay: 110ms; }
+.simplysf2e .spf-preview.spf-arrive .spf-table tbody tr:nth-child(4) { animation-delay: 135ms; }
+.simplysf2e .spf-preview.spf-arrive .spf-table tbody tr:nth-child(5) { animation-delay: 160ms; }
+.simplysf2e .spf-preview.spf-arrive .spf-table tbody tr:nth-child(6) { animation-delay: 185ms; }
+.simplysf2e .spf-preview.spf-arrive .spf-table tbody tr:nth-child(7) { animation-delay: 210ms; }
+.simplysf2e .spf-preview.spf-arrive .spf-table tbody tr:nth-child(n + 8) { animation-delay: 235ms; }
 
 @keyframes spf-fade {
   from {
@@ -1758,11 +1768,11 @@
   }
 }
 
-/* Pop: something lands with a small overshoot (a status icon, a stat tile). */
+/* Pop: a status icon lands (generator.css). */
 @keyframes spf-pop {
   from {
     opacity: 0;
-    transform: scale(0.4);
+    transform: scale(0.6);
   }
 }
 
@@ -1773,58 +1783,15 @@
 }
 
 @keyframes spf-shake {
-  20% { transform: translateX(-5px); }
-  40% { transform: translateX(4px); }
-  60% { transform: translateX(-3px); }
-  80% { transform: translateX(2px); }
+  20% { transform: translateX(-4px); }
+  40% { transform: translateX(3px); }
+  60% { transform: translateX(-2px); }
+  80% { transform: translateX(1px); }
 }
 
-/* Press: every button in a window gives a little under the pointer. No
-   transition of its own, so Foundry's button transitions are left alone. */
+/* Press: a button gives a little under the pointer. */
 .simplysf2e .window-content button:not(:disabled):active {
-  transform: scale(0.97);
-}
-
-/* Glint: light crosses the primary action when the pointer reaches it. The
-   way back has no transition, so the glint is ready for the next hover. */
-.simplysf2e button.spf-primary {
-  position: relative;
-  overflow: hidden;
-}
-
-.simplysf2e button.spf-primary:not(:disabled)::after {
-  content: "";
-  position: absolute;
-  inset-block: 0;
-  left: 0;
-  width: 40%;
-  background: linear-gradient(100deg, transparent, var(--spf-sheen), transparent);
-  opacity: 0.55;
-  transform: translateX(-130%) skewX(-18deg);
-  pointer-events: none;
-}
-
-.simplysf2e button.spf-primary:not(:disabled):hover::after {
-  transform: translateX(300%) skewX(-18deg);
-  transition: transform var(--spf-motion-sweep) var(--spf-ease-out);
-}
-
-/* Icon buttons: the icon grows under the pointer; a reroll die also turns. */
-.simplysf2e .spf-icon-btn > i {
-  transition: transform var(--spf-motion-fast) var(--spf-ease-out);
-}
-
-.simplysf2e .spf-icon-btn:not(:disabled):is(:hover, :focus-visible) > i {
-  transform: scale(1.18);
-}
-
-.simplysf2e .spf-icon-btn.spf-reroll-pick:not(:disabled):is(:hover, :focus-visible) > i {
-  transform: rotate(90deg) scale(1.18);
-}
-
-/* The running bar ends in a bright cap, so its leading edge reads at a glance. */
-.simplysf2e .spf-progress-fill {
-  border-right: 2px solid var(--spf-on-fill);
+  transform: translateY(1px);
 }
 
 /* --------------------------------------------------------------------------
@@ -1844,18 +1811,17 @@
 }
 
 /* --------------------------------------------------------------------------
-   Narrow windows (down to 360px): two-column controls, tighter tiles.
-   Queries the window content container, not the viewport. App-only narrow
-   rules live at the end of each styles/apps/*.css file.
+   Narrow windows (down to 360px). Queries the window content container, not
+   the viewport. App-only narrow rules live at the end of each app file.
    -------------------------------------------------------------------------- */
 @container spf-window (max-width: 520px) {
-  .simplysf2e .spf-inputs,
-  .simplysf2e .spf-preview {
-    padding-inline: var(--spf-space-md);
+  .simplysf2e .spf-window-body {
+    --spf-body-pad: var(--spf-space-md);
+    --spf-card-pad: var(--spf-space-md);
   }
 
   .simplysf2e .spf-row .form-group {
-    flex-basis: calc(50% - var(--spf-space-md));
+    flex-basis: calc(50% - var(--spf-space-lg));
   }
 
   .simplysf2e .spf-statblock-header h2 {
@@ -1871,9 +1837,8 @@
   }
 
   /* Last run takes its own line under the provider row, so the model id
-     keeps the width (S11). Not hidden: the run cost stays visible even
-     when the token report is collapsed. order only moves it below the
-     actions; it is not focusable, so tab order is unchanged. */
+     keeps the width (S11). Not hidden: the run cost stays visible even when
+     the token report is collapsed. */
   .simplysf2e .spf-last-run {
     order: 1;
     flex: 1 1 100%;
@@ -1883,13 +1848,6 @@
 
   .simplysf2e .spf-generate-row .spf-secondary {
     flex: 1 1 auto;
-  }
-
-  /* The cards' side padding is tighter here; their action bars follow. */
-  .simplysf2e .spf-window-body.simplysf2e-generator .spf-inputs > .spf-generate-row,
-  .simplysf2e .spf-window-body.simplysf2e-generator .spf-preview > .spf-actions {
-    margin-inline: calc(-1 * var(--spf-space-md));
-    padding-inline: var(--spf-space-md);
   }
 }
 
@@ -1905,9 +1863,6 @@
     animation: none;
     display: none;
   }
-  .simplysf2e .spf-step-active i {
-    animation: none;
-  }
   .simplysf2e .fa-spin {
     animation: none;
   }
@@ -1916,7 +1871,6 @@
     animation: none;
   }
   .simplysf2e .spf-preview.spf-arrive > :not(.spf-actions, .spf-scan),
-  .simplysf2e .spf-preview.spf-arrive .spf-statblock-header::after,
   .simplysf2e .spf-preview.spf-arrive .spf-encounter-members > li,
   .simplysf2e .spf-preview.spf-arrive .spf-table tbody tr,
   .simplysf2e .spf-shake {
@@ -1928,52 +1882,12 @@
   .simplysf2e .spf-scan::before {
     animation: none;
   }
-  .simplysf2e .spf-icon-btn > i,
-  .simplysf2e button.spf-primary:not(:disabled):hover::after {
+  .simplysf2e .spf-disclosure > summary::before {
     transition: none;
   }
-  .simplysf2e .window-content button:not(:disabled):active,
-  .simplysf2e .spf-icon-btn:not(:disabled):is(:hover, :focus-visible) > i {
+  .simplysf2e .window-content button:not(:disabled):active {
     transform: none;
   }
-  .simplysf2e button.spf-primary:not(:disabled)::after {
-    display: none;
-  }
-}
-
-/* Copy bug report: the button sits inside the error notice it reports. */
-.simplysf2e .spf-error-notice {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--spf-space-md);
-}
-
-.simplysf2e .spf-error-notice > p {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-.simplysf2e .spf-error-notice button.spf-bug-report {
-  flex: 0 0 auto;
-  width: auto;
-  font-size: var(--spf-text-sm);
-}
-
-/* Inline field validation (Provider Setup prices, tool-window prompts): the
-   message sits under its field, in text plus weight, never colour alone. */
-.simplysf2e .spf-field-error {
-  display: flex;
-  align-items: baseline;
-  gap: var(--spf-space-sm);
-  margin: 0;
-  font-size: var(--spf-text-sm);
-  font-weight: 600;
-  color: var(--spf-danger-fg);
-}
-
-.simplysf2e .spf-field-error[hidden] {
-  display: none;
 }
 
 /* Manual-copy fallback dialog (not inside a .simplysf2e window). */
@@ -1985,6 +1899,7 @@ textarea.spf-bug-report-text {
   white-space: pre;
   resize: vertical;
 }
+
 /* Handouts are journal pages, outside the module's tool-window chrome. */
 .spf-handout-portrait {
   margin: 0 auto 1rem;

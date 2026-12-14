@@ -11,6 +11,10 @@ export const REPO = join(here, "..", "..");
 // Foundry ships Font Awesome 6 itself; the free npm build stands in for it. A
 // CDN link would need the sandbox TLS proxy to be trusted by the browser.
 const FONT_AWESOME = "tools/ui-preview/node_modules/@fortawesome/fontawesome-free/css/all.min.css";
+// Foundry sets every window in Signika. Without it the page falls back to the
+// machine's default face (Liberation Mono on the VPS), which made every PNG
+// look like a terminal. The npm build ships the same OFL font Foundry bundles.
+const SIGNIKA = [300, 400, 500, 600, 700].map((weight) => `tools/ui-preview/node_modules/@fontsource/signika/latin-${weight}.css`);
 
 function flatten(obj, prefix = "", out = {}) {
   for (const [key, value] of Object.entries(obj)) {
@@ -122,7 +126,7 @@ export function renderFixture(fixture, { cssBase = "/", width = 720 } = {}) {
   const title = localize(app.title);
   const tag = app.tag;
   const busy = fixture.context.busy ? " spf-busy" : "";
-  const links = [...[FONT_AWESOME, ...MODULE_STYLES].map((file) => `${cssBase}${file}`), `${cssBase}tools/ui-preview/harness.css`]
+  const links = [...[FONT_AWESOME, ...SIGNIKA, ...MODULE_STYLES].map((file) => `${cssBase}${file}`), `${cssBase}tools/ui-preview/harness.css`]
     .map((href) => `<link rel="stylesheet" href="${href}">`).join("\n");
   const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>${fixture.id}</title>

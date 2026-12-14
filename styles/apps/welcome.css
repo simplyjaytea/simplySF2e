@@ -1,28 +1,27 @@
 /* ==========================================================================
-   simplySF2e — first-run welcome window (templates/welcome.hbs only).
-   Loaded after styles/simplysf2e.css; cards, fields, actions and status
-   colors reuse the shared Neon Drift kit.
+   simplySF2e — first-run Welcome window (templates/welcome.hbs only).
+   Loaded after styles/simplysf2e.css; panels, fields, actions and status
+   colours reuse the shared kit.
    ========================================================================== */
-
-/* Root flex column from simplysf2e.css; this window spaces its cards wider. */
-.simplysf2e .simplysf2e-welcome {
-  gap: var(--spf-space-lg);
-  padding: var(--spf-space-sm);
-}
 
 .simplysf2e .spf-welcome-intro {
   margin: 0;
+  color: var(--spf-text);
+  font-size: var(--spf-text-sm);
 }
 
-.simplysf2e .spf-welcome-section {
-  display: flex;
-  flex-direction: column;
+.simplysf2e .spf-welcome-intro > i {
+  margin-inline-end: var(--spf-space-xs);
+  color: var(--spf-text-faint);
+}
+
+.simplysf2e .spf-card.spf-welcome-section {
   gap: var(--spf-space-md);
   min-width: 0;
-  margin: 0;
-  padding: var(--spf-space-md) var(--spf-space-lg) var(--spf-space-lg);
 }
 
+/* Provider tiles: option cards in one row where they fit. The chosen one
+   takes the accent edge and tint; the others stay full-contrast, quiet. */
 .simplysf2e .spf-welcome-providers {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
@@ -30,20 +29,20 @@
   gap: var(--spf-space-sm);
 }
 
-.simplysf2e .spf-welcome-provider {
-  display: flex;
+.simplysf2e .window-content .spf-welcome-provider {
   flex-direction: column;
-  align-items: center;
   justify-content: center;
   gap: var(--spf-space-xs);
   min-width: 0;
   min-height: 4.25rem;
   padding: var(--spf-space-sm);
-  color: var(--spf-text-muted);
+  border-color: var(--spf-border-strong);
+  background: transparent;
+  color: var(--spf-text);
 }
 
 .simplysf2e .spf-welcome-provider > i {
-  color: var(--spf-brand-accent);
+  color: var(--spf-text-faint);
   font-size: 1.1rem;
 }
 
@@ -51,8 +50,9 @@
    most two clean lines (whole words, centred) inside the tile. */
 .simplysf2e .spf-welcome-provider-note {
   max-width: 100%;
-  color: var(--spf-brand-accent);
-  font-size: var(--spf-text-xs);
+  color: var(--spf-text-muted);
+  font-size: var(--spf-text-2xs);
+  font-weight: 400;
   line-height: 1.2;
   text-align: center;
   white-space: normal;
@@ -60,20 +60,19 @@
   text-wrap: balance;
 }
 
-.simplysf2e .spf-welcome-provider-active {
-  border-color: var(--spf-brand-accent);
+.simplysf2e .window-content .spf-welcome-provider.spf-welcome-provider-active {
+  border-color: var(--spf-accent);
   background: var(--spf-brand-soft);
-  box-shadow: inset 0 0 0 1px var(--spf-brand-accent);
   color: var(--spf-text);
-  font-weight: 700;
+  font-weight: 600;
+}
+
+.simplysf2e .spf-welcome-provider-active > i {
+  color: var(--spf-accent);
 }
 
 .simplysf2e .spf-welcome-connect .form-group {
   margin: 0;
-}
-
-.simplysf2e .spf-welcome-connect label {
-  font-size: var(--spf-text-sm);
 }
 
 .simplysf2e .spf-welcome-connect :is(input, select) {
@@ -81,18 +80,27 @@
   width: 100%;
 }
 
+.simplysf2e .spf-welcome-connect .spf-hint {
+  margin: 0;
+}
+
+.simplysf2e .spf-welcome-local > i,
+.simplysf2e .spf-welcome-connect .spf-hint > i {
+  color: var(--spf-text-faint);
+}
+
 .simplysf2e .spf-welcome-readiness {
   margin: 0;
 }
 
-.simplysf2e .spf-welcome-connect .spf-hint {
-  margin: var(--spf-space-2xs) 0 0;
+/* The sources button sits under the warning text, aligned with it. */
+.simplysf2e .spf-welcome-readiness p {
+  margin: var(--spf-space-sm) 0 0;
 }
 
-.simplysf2e .spf-welcome-connect-button,
-.simplysf2e .spf-welcome-sample {
+.simplysf2e .window-content :is(.spf-welcome-connect-button, .spf-welcome-sample) {
   width: 100%;
-  min-height: 2.4rem;
+  min-height: 2.25rem;
 }
 
 .simplysf2e .spf-welcome-progress,
@@ -106,8 +114,8 @@
 
 .simplysf2e .spf-welcome-progress progress {
   width: 100%;
-  height: 0.65rem;
-  accent-color: var(--spf-neon);
+  height: 0.375rem;
+  accent-color: var(--spf-accent);
 }
 
 /* Boot log: one line per check, top to bottom, the status value at the end
@@ -125,8 +133,8 @@
 
 .simplysf2e .spf-welcome-progress-steps li {
   display: flex;
-  align-items: center;
-  gap: var(--spf-space-xs);
+  align-items: baseline;
+  gap: var(--spf-space-sm);
   min-width: 0;
 }
 
@@ -136,12 +144,22 @@
 
 .simplysf2e .spf-welcome-step-active {
   color: var(--spf-text);
+  font-weight: 600;
 }
 
-/* Pending steps: the same small solid dot the shared .spf-step-pending i rule gives the progress list (S4). */
+.simplysf2e .spf-welcome-step-active > i {
+  color: var(--spf-accent);
+}
+
+/* Pending steps: the same small solid dot the shared .spf-step-pending i
+   rule gives the progress list (S4). */
+.simplysf2e .spf-welcome-step-pending {
+  color: var(--spf-text-faint);
+}
+
 .simplysf2e .spf-welcome-step-pending i {
-  font-size: 0.55em;
-  opacity: 0.8;
+  align-self: center;
+  font-size: 0.45em;
 }
 
 .simplysf2e .spf-welcome-error p {
@@ -149,58 +167,84 @@
   overflow-wrap: anywhere;
 }
 
+/* Connected: the success state in words and an icon. */
 .simplysf2e .spf-welcome-connected {
-  border-color: var(--spf-success);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spf-space-sm);
+}
+
+.simplysf2e .spf-welcome-connected > p {
+  margin: 0;
 }
 
 .simplysf2e .spf-welcome-connected-title {
-  margin: 0;
   color: var(--spf-success-fg);
-  font-size: 1.05rem;
+  font-size: var(--spf-text-md);
+}
+
+.simplysf2e .spf-welcome-connected-title strong {
+  font-weight: 600;
 }
 
 .simplysf2e .spf-welcome-model {
   display: flex;
   flex-wrap: wrap;
   gap: var(--spf-space-xs) var(--spf-space-md);
-  margin: var(--spf-space-sm) 0;
+  color: var(--spf-text-muted);
   font-size: var(--spf-text-sm);
 }
 
 .simplysf2e .spf-welcome-model code {
   min-width: 0;
   overflow-wrap: anywhere;
-  color: var(--spf-brand-accent);
+  color: var(--spf-text);
   font-family: var(--spf-font-mono);
 }
 
+/* Advanced: a folding panel; its summary is the panel title. */
 .simplysf2e .spf-welcome-advanced {
-  padding: var(--spf-space-md) var(--spf-space-lg);
+  padding-block: var(--spf-space-sm);
 }
 
 .simplysf2e .spf-welcome-advanced summary {
   flex-wrap: wrap;
-  gap: var(--spf-space-xs) var(--spf-space-md);
+  align-items: baseline;
+  gap: var(--spf-space-2xs) var(--spf-space-md);
+  min-height: var(--spf-control-h);
+  align-content: center;
   color: var(--spf-text);
-  font-weight: 700;
+  font-size: var(--spf-text-base);
+  font-weight: 600;
 }
 
 .simplysf2e .spf-welcome-advanced summary small {
   color: var(--spf-text-muted);
-  font-size: var(--spf-text-sm);
+  font-size: var(--spf-text-xs);
   font-weight: 400;
 }
 
 .simplysf2e .spf-welcome-advanced[open] summary {
-  margin-bottom: var(--spf-space-md);
+  margin-bottom: var(--spf-space-sm);
+}
+
+.simplysf2e .spf-welcome-advanced-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spf-space-sm);
+  padding-bottom: var(--spf-space-sm);
 }
 
 .simplysf2e .spf-welcome-advanced-body h3 {
-  margin: var(--spf-space-sm) 0 var(--spf-space-xs);
+  margin: var(--spf-space-xs) 0 0;
   border: 0;
-  color: var(--spf-brand-accent);
-  font-size: var(--spf-text-md);
-  font-weight: 700;
+  color: var(--spf-text-muted);
+  font-size: var(--spf-text-sm);
+  font-weight: 600;
+}
+
+.simplysf2e .spf-welcome-advanced-body .spf-hint {
+  margin: 0;
 }
 
 .simplysf2e .spf-welcome-advanced-buttons {
@@ -209,14 +253,14 @@
   gap: var(--spf-space-sm);
 }
 
-.simplysf2e .spf-welcome-advanced-body > button {
+.simplysf2e .window-content .spf-welcome-advanced-body > button {
   width: 100%;
 }
 
 .simplysf2e .spf-welcome-dismiss {
   display: inline-flex;
   align-items: center;
-  gap: var(--spf-space-md);
+  gap: var(--spf-space-sm);
   align-self: flex-start;
   color: var(--spf-text-muted);
   cursor: pointer;
@@ -226,10 +270,6 @@
 .simplysf2e .spf-welcome-dismiss input {
   flex: 0 0 auto;
   margin: 0;
-}
-
-.simplysf2e .spf-welcome > .spf-actions {
-  margin-top: 0;
 }
 
 /* Narrow: five tiles cannot fit one row, so they sit 3 + 2 on a six-track
@@ -249,16 +289,12 @@
     grid-column: span 3;
   }
 
-  .simplysf2e .spf-welcome-provider {
+  .simplysf2e .window-content .spf-welcome-provider {
     padding-inline: var(--spf-space-xs);
   }
 
   .simplysf2e .spf-welcome-advanced-buttons {
     grid-template-columns: 1fr;
-  }
-
-  .simplysf2e .spf-welcome-progress-steps {
-    justify-content: flex-start;
   }
 }
 
@@ -272,9 +308,4 @@
   .simplysf2e .spf-welcome-provider:nth-child(5):last-child {
     grid-column: auto;
   }
-}
-
-/* The sources button sits under the warning text, aligned with it. */
-.simplysf2e .spf-welcome-readiness p {
-  margin: var(--spf-space-xs) 0 0;
 }

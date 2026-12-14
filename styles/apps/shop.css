@@ -1,6 +1,6 @@
 /* ==========================================================================
-   simplySF2e — shop window (templates/shop.hbs only).
-   Loaded after styles/simplysf2e.css; tokens and shared kit live there.
+   simplySF2e — Shop window (templates/shop-*.hbs only).
+   Loaded after styles/simplysf2e.css; tokens and the shared kit live there.
    ========================================================================== */
 
 .simplysf2e .spf-shop-optionrow {
@@ -12,11 +12,15 @@
 }
 
 .simplysf2e .spf-shop-optionrow .spf-hint {
-  margin: var(--spf-space-xs) 0 0;
+  margin: 0;
 }
 
 /* The stock table's shared rules (.spf-table, .spf-table-wrap) live in
    simplysf2e.css; this file keeps the Type column and the column widths. */
+
+.simplysf2e .spf-shop-stock .spf-col-type {
+  color: var(--spf-text-muted);
+}
 
 /* Narrow: the Type column folds into the item's secondary line and the
    numeric headings shorten (Lvl / Qty). */
@@ -30,11 +34,20 @@
   .simplysf2e .spf-shop-stock thead th:nth-child(5) { width: 2.6rem; }
 }
 
+/* Quantity: the number is the button, its pencil says it edits. */
 .simplysf2e .spf-table .spf-shop-edit {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-end;
+  gap: var(--spf-space-xs);
   width: auto;
   min-width: var(--spf-icon-btn-sm);
-  gap: var(--spf-space-xs);
+  padding: 0 var(--spf-space-xs);
+  color: var(--spf-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.simplysf2e .spf-shop-edit > i {
+  color: var(--spf-text-faint);
+  font-size: 0.8em;
 }

@@ -245,6 +245,14 @@
       "Disable": "Don't show for updates",
       "Earlier": "Earlier changes ({count})",
       "Note": {
+        "Revamp": {
+          "Title": "A calmer, clearer look",
+          "B1": "Windows use one cyan accent on flat panels, without the magenta glow or cut corners.",
+          "B2": "Panel headings, column headings and labels are no longer in capitals; only trait tags are.",
+          "B3": "The progress card says what is running first, then shows the bar and the steps.",
+          "B4": "AC, HP, Perception and the saves sit in one plain six-cell strip.",
+          "B5": "New results still sweep in once; buttons press, without the glint, lift or growing icon."
+        },
         "MarketplaceFixes": {
           "Title": "More reliable Shop and Treasure previews",
           "B1": "Shop skips stock without a usable compendium price.",
@@ -643,10 +651,10 @@
     "Generator": {
       "Title": "SimplySF2e Generator",
       "OpenButton": "SimplySF2e",
-      "ConceptLegend": "Creature Concept",
-      "NpcLegend": "NPC Concept",
-      "EncounterLegend": "Encounter Concept",
-      "CharacterLegend": "Player Character Concept",
+      "ConceptLegend": "Creature concept",
+      "NpcLegend": "NPC concept",
+      "EncounterLegend": "Encounter concept",
+      "CharacterLegend": "Player character concept",
       "Preset": "Preset",
       "Prompt": "Describe the creature",
       "NpcPrompt": "Describe the NPC",

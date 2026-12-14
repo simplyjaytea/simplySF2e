@@ -84,8 +84,8 @@ const SHIPPED_IDS = [
 ];
 for (const id of SHIPPED_IDS) assert.ok(ids.includes(id), `shipped note id ${id} was removed or renamed`);
 assert.deepEqual(ids.slice(0, 4), [
-  "2026-12-14-run-estimates", "2026-12-14-cost-profiles",
-  "2026-12-13-fix-everything", "2026-12-13-deferred-fixes"
+  "2026-12-14-revamp", "2026-12-14-run-estimates",
+  "2026-12-14-cost-profiles", "2026-12-13-fix-everything"
 ]);
 assert.ok(RELEASE_NOTES[0].bullets.length <= 5);
 // Never stored: a new install starts with everything seen; a GM already set

@@ -202,8 +202,11 @@ assert.match(
   /role="status" aria-live="polite"/,
   "indeterminate generation work must be announced without interrupting the user"
 );
-assert.match(progress, /\{\{#if progress\}\}[\s\S]*spf-progress-steps[\s\S]*\{\{#if busyMessage\}\}/,
-  "native character creation must keep the step card and put busyMessage on that chrome");
+{
+  const stepCard = progress.slice(0, progress.indexOf('{{else}}\n  <div class="spf-progress spf-card" role="status"'));
+  assert.ok(stepCard.includes("spf-progress-steps") && stepCard.includes("{{#if busyMessage}}"),
+    "native character creation must keep the step card and put busyMessage on that chrome");
+}
 assert.doesNotMatch(progress, /\{\{#if busyMessage\}\}[\s\S]*\{\{else if progress\}\}/,
   "busyMessage must not swap the PC apply path to a spinner-only view");
 assert.doesNotMatch(progress, /\{\{\{busyMessage\}\}\}/, "status text must never be rendered as raw HTML");
@@ -338,11 +341,11 @@ assert.match(css, /--spf-brand-dark:\s*#1d3c53/, "brand dark is cited SF2e prima
 assert.match(css, /--spf-brand-accent:\s*#9edae6/, "brand accent is cited SF2e trait cyan");
 assert.match(css, /--spf-brand-secondary:\s*#40256f/, "brand secondary is cited SF2e violet");
 assert.match(css, /--spf-warning:\s*#98503d/, "warning token is cited SF2e legendary orange");
-assert.match(css, /\.simplysf2e button\.spf-secondary\s*\{/, "quiet companion actions share HUD chrome");
+assert.match(css, /\.simplysf2e button\.spf-secondary\s*\{/, "quiet companion actions have their own treatment");
 assert.match(css, /\.application\.simplysf2e \.window-header\s*\{/, "module windows restyle the Foundry header toward SF2e navy");
 for (const [flag, mode] of [["monsterMode", "monster"], ["npcMode", "npc"], ["encounterMode", "encounter"], ["characterMode", "character"], ["reskinMode", "reskin"]]) {
   assert.equal(windowBodyClassName("generator", { [flag]: true, busy: true }), `spf-window-body simplysf2e-generator spf-mode-${mode} spf-busy`,
-    "generator body must carry exactly one Neon Drift mode class and flag busy for HUD chrome without inventing progress copy");
+    "generator body must carry exactly one mode class and flag busy without inventing progress copy");
   assert.equal(windowBodyClassName("generator", { [flag]: true }), `spf-window-body simplysf2e-generator spf-mode-${mode}`,
     "an idle generator body carries no busy class");
 }
@@ -599,69 +602,46 @@ assert.doesNotMatch(sources, /spf-card|spf-hud-frame/, "the Sources list draws n
 assert.match(sources, /spf-hud-accent/, "sources must carry a HUD accent line");
 assert.match(sources, /fa-satellite-dish/, "sources hint must use a sci-fi uplink glyph");
 
-// --- Sci-fi HUD infusion (Starfinder 2e space-fantasy chrome) -------------
-// Holographic scanlines, chamfered corner ticks, neon primary/mode glow,
-// telemetry progress, HUD readout legends, and console inputs — all
-// on-palette (SF2e navy/cyan/violet), with motion yielding to reduced motion.
-assert.match(css, /\.simplysf2e\s*\{[^}]*--spf-neon:/s, "HUD glow tokens must be defined");
+// --- Bridge visual system (2026-12-14, replaces the 2026-11 Neon Drift HUD) ---
+// One accent (the cited sf2e trait cyan), flat opaque panels, hierarchy from
+// type. The HUD clichés stay gone: no notches, corner ticks, scan-line or
+// segment textures, glows or text glows, and no per-mode tints.
+const plainCss = css.replace(/\/\*[\s\S]*?\*\//g, "");
 const readingSurface = css.match(/\.application\.simplysf2e \.window-content\s*\{([^}]*)\}/s)?.[1];
 assert.ok(readingSurface, "window content must define its reading surface");
 assert.match(readingSurface, /background:\s*var\(--spf-window-bg\)\s*;/, "reading surfaces must stay plain dark navy");
 assert.match(css, /--spf-window-bg:\s*#0c1620\s*;/, "the window reading surface token stays dark navy");
 assert.doesNotMatch(readingSurface, /gradient/, "window content must not carry texture");
-assert.match(
-  css,
-  /\.application\.simplysf2e \.window-header\s*\{[^}]*repeating-linear-gradient/s,
-  "window headers must retain the HUD texture"
-);
-assert.match(
-  css,
-  /\.simplysf2e \.spf-empty,\s*\.simplysf2e \.spf-hud-empty,\s*\.simplysf2e \.spf-source-empty,\s*\.simplysf2e \.spf-source-no-match,\s*\.simplysf2e \.spf-source-category > \.spf-hint\s*\{[^}]*repeating-linear-gradient/s,
-  "decorative empty-state panels must retain the HUD texture"
-);
+assert.doesNotMatch(css.match(/\.application\.simplysf2e \.window-header\s*\{([^}]*)\}/s)?.[1] ?? "", /gradient/,
+  "the window header is flat navy, without a scan-line texture");
+assert.doesNotMatch(css.match(/\.simplysf2e \.spf-empty\s*\{([^}]*)\}/s)?.[1] ?? "", /gradient|dashed/,
+  "the empty result area is a plain sunken well");
 assert.doesNotMatch(
   css.match(/\.simplysf2e \.spf-card\s*\{([^}]*)\}/s)?.[1] ?? "",
-  /gradient/,
-  "reading cards must have plain surfaces"
+  /gradient|clip-path/,
+  "reading cards must have plain, unclipped surfaces"
 );
-assert.match(
-  css,
-  /\.simplysf2e \.spf-card::before\s*\{[^}]*clip-path:\s*polygon/s,
-  "cards must use chamfered angled corner ticks"
-);
-assert.match(
-  css,
-  /\.simplysf2e \.spf-card::after\s*\{[^}]*clip-path:\s*polygon/s,
-  "cards must mirror the chamfer tick on the opposite corner"
-);
-assert.match(
-  css,
-  /\.simplysf2e button\.spf-primary\s*\{[^}]*--spf-neon/s,
-  "the primary action must carry neon cyan/violet charge"
-);
-assert.match(
-  css,
-  /\.simplysf2e \.spf-mode-toggle label\.spf-mode-active\s*\{[^}]*text-shadow/s,
-  "the active mode selector must carry neon glow"
-);
-assert.match(
-  css,
-  /\.simplysf2e \.spf-progress-bar\s*\{[^}]*repeating-linear-gradient\(90deg/s,
-  "the progress bar must carry segmented telemetry divisions"
-);
-// Motion vocabulary (docs/ui-overhaul-plan.md §1): glow = live, sheen =
-// working, pulse = waiting for the GM, blink = active step.
-assert.match(
-  css,
-  /\.simplysf2e \.spf-progress:not\(\.spf-progress-cancelling\)\s*\{[^}]*--spf-live-glow/s,
-  "the running progress card carries the live glow"
-);
+assert.doesNotMatch(plainCss, /clip-path:\s*polygon|repeating-linear-gradient/,
+  "no notched corners, corner ticks, scan lines or segmented bars");
+assert.doesNotMatch(plainCss, /text-shadow:(?!\s*none\b)/, "no text glows");
+for (const [, value] of plainCss.matchAll(/box-shadow:\s*([^;]+);/g)) {
+  assert.equal(value.trim(), "none", `no glow or lifted shadow: box-shadow: ${value}`);
+}
+assert.deepEqual([...plainCss.matchAll(/([^{}]+)\{[^}]*linear-gradient/g)].map((m) => m[1].trim()),
+  [".simplysf2e .spf-progress-fill::after"], "the only gradient is the running bar's sheen");
+assert.match(css, /\.simplysf2e button\.spf-primary\s*\{[^}]*background:\s*var\(--spf-accent\);[^}]*color:\s*var\(--spf-on-accent\);/s,
+  "the primary action is the solid accent with a dark label");
+assert.match(css, /--spf-accent:\s*var\(--spf-brand-accent\);/, "the one accent is the cited trait cyan");
+assert.match(css, /\.simplysf2e \.spf-card > legend\s*\{[^}]*float:\s*left;[^}]*width:\s*100%;/s,
+  "a panel's legend is its title inside the panel, not a chip on the border");
+// Motion vocabulary (docs/ui-overhaul-plan.md §1): sheen = working, pulse =
+// waiting for the GM. The active step is marked by its spinner and weight.
 assert.doesNotMatch(
   css.match(/\.simplysf2e \.spf-progress-percent\s*\{([^}]*)\}/s)?.[1] ?? "",
   /text-shadow/,
-  "the telemetry readout is plain; the card itself is the live element"
+  "the percent readout is plain"
 );
-assert.doesNotMatch(css, /spf-hud-pulse/, "the busy card no longer pulses");
+assert.doesNotMatch(css, /spf-hud-pulse|spf-telemetry-blink|--spf-live-glow/, "the busy card neither pulses, blinks nor glows");
 assert.match(
   css,
   /\.simplysf2e \.spf-stat-check-attention::before,\s*\.simplysf2e \.spf-review-actions::before\s*\{[^}]*animation:\s*spf-await-pulse/s,
@@ -672,43 +652,21 @@ assert.match(css, /@keyframes spf-await-pulse \{\s*50% \{ opacity: [\d.]+; \}\s*
 assert.doesNotMatch(
   css.match(/\.simplysf2e \.spf-source-category > legend\s*\{([^}]*)\}/s)?.[1] ?? "",
   /--spf-neon|box-shadow|border:\s*1px/,
-  "Sources category headings are flat cyan labels: no chip, no magenta"
+  "Sources category headings are flat labels: no chip"
 );
-assert.match(css, /@keyframes spf-telemetry-blink/, "telemetry pip motion must be a named keyframe");
-assert.match(
-  css,
-  /\.simplysf2e \.spf-step-active i\s*\{[^}]*animation:\s*spf-telemetry-blink/s,
-  "the active step pip must blink telemetry"
-);
-assert.match(
-  css,
-  /prefers-reduced-motion:\s*reduce\)\s*\{[\s\S]*?\.simplysf2e \.spf-step-active i\s*\{[^}]*animation:\s*none/s,
-  "telemetry motion must yield to reduced motion"
-);
-assert.match(
-  css,
-  /\.simplysf2e \.spf-card > legend\s*\{[^}]*background:/s,
-  "card fieldset legends render as HUD readout chips"
-);
-assert.match(
-  css,
-  /\.simplysf2e \.spf-card > legend\s*\{[^}]*box-shadow/s,
-  "source legends share the card legend chip (.spf-card > legend)"
-);
-assert.match(css, /caret-color:\s*var\(--spf-brand-accent\)/, "console inputs must carry a cyan caret");
+assert.match(css, /caret-color:\s*var\(--spf-brand-accent\)/, "inputs carry a cyan caret");
 assert.match(
   css,
   /\.simplysf2e input\[type="number"\]\s*\{[^}]*tabular-nums/s,
-  "numeric console readouts must use tabular figures"
+  "numbers use tabular figures"
 );
 for (const hook of ["spf-hud-accent", "spf-hud-actions", "spf-hud-list", "spf-hud-empty"]) {
   assert.match(
     css,
     new RegExp(`\\.simplysf2e \\.${hook}\\s*\\{`),
-    `shared HUD hook .${hook} must be defined`
+    `shared hook .${hook} must be defined`
   );
 }
-assert.match(css, /\.simplysf2e \.spf-hud\s*\{[^}]*--spf-hud-on/s, "the app HUD root flag must be defined");
 
 // --- Neon Drift overhaul ------------------------------------------------
 // Mode-scoped theme classes, a shared statusbar strip, a grouped defense
@@ -745,32 +703,19 @@ for (const list of ["spells", "feats", "equipment", "loot"]) {
 }
 assert.match(generator, /class="spf-unmatched-line"[^>]*>\s*<i aria-hidden="true" class="fa-solid fa-circle-exclamation spf-unmatched"><\/i>\s*<strong>\{\{localize "SIMPLYSF2E\.Preview\.NotMatched"\}\}<\/strong>/,
   "the unmatched line says so in words, not by colour alone");
-assert.match(css, /--spf-neon:\s*#ff2e88/, "neon magenta token must be defined");
 assert.match(css, /--spf-amber:\s*#ffb347/, "amber token must be defined");
-assert.match(css, /--spf-cut:/, "notch cut token must be defined");
-for (const mode of ["monster", "npc", "encounter", "character"]) {
-  assert.match(
-    css,
-    new RegExp(`--spf-mode-${mode}:`),
-    `${mode} mode accent token must be defined`
-  );
-}
+assert.doesNotMatch(css, /--spf-neon|--spf-cut|--spf-glow|--spf-mode-(?:monster|npc|encounter|character|reskin|accent)/,
+  "no magenta, notch, glow or per-mode colour tokens: one accent for every window");
 assert.match(css, /\.simplysf2e \.spf-statusbar\s*\{/, "statusbar strip must be styled");
 assert.match(css, /\.simplysf2e \.spf-member-stats\.spf-stat-strip \{\s*grid-template-columns: repeat\(6,/, "stat strip is one row of six");
 assert.match(css, /@container spf-window \(max-width: 520px\) \{[\s\S]*?\.spf-member-stats\.spf-stat-strip \{\s*grid-template-columns: repeat\(3,/, "stat strip folds to 3 + 3 in a narrow window");
-assert.match(css, /\.simplysf2e \.spf-card\s*\{[^}]*clip-path:/s, "cards must be notched via clip-path");
-assert.match(
-  css,
-  /\.simplysf2e \.spf-card \.spf-card::before,\s*\.simplysf2e \.spf-card \.spf-card::after\s*\{[^}]*content:\s*none/s,
-  "the HUD frame (ticks and notch) stays on outer cards only"
+// D3: sentence case everywhere. Only sf2e trait tags are uppercase, because
+// that is how the system prints them.
+assert.deepEqual(
+  [...plainCss.matchAll(/([^{}]+)\{([^}]*text-transform:\s*uppercase[^}]*)\}/g)].map((m) => m[1].trim()),
+  [".simplysf2e .spf-trait"],
+  "uppercase is for trait tags only"
 );
-// D3: uppercase and letter-spacing are for HUD labels (legends, chips, status
-// keys) only, never headings, buttons or disclosure summaries.
-for (const m of css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^}]*text-transform:\s*uppercase[^}]*)\}/g)) {
-  const selector = m[1].trim();
-  assert.doesNotMatch(selector, /\b(h[1-6]|button|summary|label)\b|spf-primary|window-header|spf-mode-toggle/,
-    `uppercase is for HUD labels only, not ${selector}`);
-}
 // S10: trait tags take the sf2e square tag shape, not 999px pills.
 {
   const trait = css.match(/\.simplysf2e \.spf-trait\s*\{([^}]*)\}/s)?.[1] ?? "";
@@ -778,11 +723,11 @@ for (const m of css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^}]*t
   assert.match(trait, /color:\s*var\(--spf-text\)/, "trait tag text reads the text token");
   assert.doesNotMatch(trait, /999px|--spf-neon/, "trait tags are not magenta pills");
 }
-// D2: the per-mode tint reaches only the active mode tile and the statblock rule.
+// D2 (2026-12-14): every mode looks the same; the tile's label says which it is.
 assert.deepEqual(
-  [...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{[^}]*var\(--spf-mode-accent/g)].map((m) => m[1].trim()),
-  [".simplysf2e .simplysf2e-generator .spf-statblock-header"],
-  "only the statblock rule reads the mode accent"
+  [...plainCss.matchAll(/([^{}]+)\{[^}]*var\(--spf-(?:mode-accent|tile-accent)/g)].map((m) => m[1].trim()),
+  [],
+  "no rule reads a per-mode accent"
 );
 
 // Window scrolling (QA 12r): Foundry clips .window-content, so every module
@@ -851,8 +796,8 @@ for (const match of css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{[^}
   assert.deepEqual(columns, ["repeat(5, minmax(0, 1fr))"], "the mode tiles never wrap to a second row");
   assert.match(plain, /@container spf-window \(max-width: 520px\) \{\s*\.simplysf2e \.spf-mode-toggle label \{\s*flex-direction: column;/, "narrow tiles put the icon over the label");
   ["monster", "npc", "encounter", "character", "reskin"].forEach((mode, index) => {
-    assert.match(plain, new RegExp(`\\.simplysf2e-generator\\.spf-mode-${mode} \\.spf-mode-toggle \\{\\s*--spf-mode-index: ${index};\\s*--spf-tile-accent: var\\(--spf-mode-${mode}\\);`),
-      `${mode} places the marker on tile ${index} in its own accent`);
+    assert.match(plain, new RegExp(`\\.simplysf2e-generator\\.spf-mode-${mode} \\.spf-mode-toggle \\{\\s*--spf-mode-index: ${index};\\s*\\}`),
+      `${mode} places the marker on tile ${index}`);
     assert.match(generator.slice(generator.indexOf("spf-mode-toggle")).split("</label>")[index], new RegExp(`name="mode" value="${mode}"`),
       `${mode} is tile ${index} in the template`);
   });
