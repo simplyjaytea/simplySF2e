@@ -17,9 +17,19 @@
 
 .simplysf2e .spf-lore-sheet h3 {
   margin: 0;
-  color: var(--spf-text);
-  font-size: var(--spf-text-base);
+  color: var(--spf-cyan);
+  font-size: var(--spf-text-xs);
+  font-family: var(--spf-font-display);
   font-weight: 600;
+  letter-spacing: var(--spf-label-tracking);
+  text-transform: uppercase;
+}
+
+/* The same silent comment mark a panel legend opens with. */
+.simplysf2e .spf-lore-sheet h3::before {
+  content: "//" / "";
+  margin-inline-end: 0.5em;
+  color: var(--spf-text-faint);
 }
 
 /* The preset list: one row per preset, its actions at the end. */

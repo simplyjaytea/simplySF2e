@@ -59,11 +59,14 @@
   color: var(--spf-text-faint);
 }
 
-/* Selected: the raised tile (a shape, not only a colour), full text colour
-   and the accent icon, exactly like the Generator's mode marker. */
-.simplysf2e .window-content .spf-kind-choice.spf-kind-selected {
+/* Selected: the raised tile with its lower edge lit (a shape, not only a
+   colour), full text colour and the cyan icon, exactly like the Generator's
+   mode marker. It looks the same under the pointer. */
+.simplysf2e .window-content .spf-kind-choice.spf-kind-selected,
+.simplysf2e .window-content .spf-kind-choice.spf-kind-selected:not(:disabled):hover {
   border-color: var(--spf-border-strong);
   background: var(--spf-surface-raised);
+  box-shadow: inset 0 -2px 0 var(--spf-cyan);
   color: var(--spf-text);
   font-weight: 600;
 }

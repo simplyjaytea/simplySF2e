@@ -34,9 +34,24 @@
   font-weight: 600;
 }
 
+.simplysf2e .spf-source-category-label {
+  color: var(--spf-cyan);
+  font-size: var(--spf-text-xs);
+  letter-spacing: var(--spf-label-tracking);
+  text-transform: uppercase;
+}
+
+/* The same silent comment mark a panel legend opens with. */
+.simplysf2e .spf-source-category-label::before {
+  content: "//" / "";
+  margin-inline-end: 0.5em;
+  color: var(--spf-text-faint);
+}
+
 .simplysf2e .spf-source-count {
   margin-inline-start: auto;
   color: var(--spf-text-muted);
+  font-family: var(--spf-font-mono);
   font-size: var(--spf-text-xs);
   font-weight: 400;
   font-variant-numeric: tabular-nums;

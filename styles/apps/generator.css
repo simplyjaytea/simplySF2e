@@ -15,6 +15,8 @@
    when narrow). The selection is one raised marker behind the tiles, placed
    by the mode class on the window body, so a mode switch moves it instead of
    redrawing a tile. Every mode looks the same; the label says which it is.
+   The marker's lower edge is lit cyan: the selection is never colour on
+   the label alone, the marker itself shows it.
    -------------------------------------------------------------------------- */
 .simplysf2e .spf-mode-toggle {
   --spf-mode-index: 0;
@@ -59,6 +61,7 @@
   border: 1px solid var(--spf-border-strong);
   border-radius: var(--spf-radius-sm);
   background: var(--spf-surface-raised);
+  box-shadow: inset 0 -2px 0 var(--spf-cyan);
   pointer-events: none;
 }
 
@@ -86,6 +89,7 @@
   border-radius: var(--spf-radius-sm);
   cursor: pointer;
   color: var(--spf-text-muted);
+  font-family: var(--spf-font-display);
   font-size: var(--spf-text-sm);
   font-weight: 500;
   line-height: 1.2;
@@ -100,7 +104,7 @@
   color: var(--spf-text);
 }
 
-/* The active tile sits on the marker: full text colour, accent icon. */
+/* The active tile sits on the marker: full text colour, cyan icon. */
 .simplysf2e .spf-mode-toggle label.spf-mode-active {
   color: var(--spf-text);
   font-weight: 600;
@@ -359,8 +363,11 @@
 
 .simplysf2e .spf-spell-dc {
   color: var(--spf-text-muted);
+  font-family: var(--spf-font-body);
   font-size: var(--spf-text-xs);
   font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
 }
 
 .simplysf2e .spf-list.spf-inline {
@@ -411,14 +418,16 @@
   color: var(--spf-success-fg);
 }
 
+/* Where an ability came from: a machine note, so the data face. */
 .simplysf2e .spf-custom {
   padding: 0 var(--spf-space-xs);
   border: 1px solid var(--spf-border-strong);
   border-radius: var(--spf-radius-sm);
   background: none;
   color: var(--spf-text-muted);
-  font-size: var(--spf-text-2xs);
-  font-weight: 600;
+  font-family: var(--spf-font-mono);
+  font-size: var(--spf-text-xs);
+  font-weight: 400;
   white-space: nowrap;
 }
 
@@ -484,12 +493,11 @@
 
 .simplysf2e .spf-member-stats.spf-stat-strip dt {
   min-width: 0;
-  font-size: var(--spf-text-xs);
+  font-size: var(--spf-text-2xs);
 }
 
 .simplysf2e .spf-member-stats.spf-stat-strip dd {
   font-size: var(--spf-text-lg);
-  font-weight: 600;
   line-height: 1.15;
 }
 
@@ -504,7 +512,11 @@
 
 .simplysf2e .spf-budget-label {
   color: var(--spf-text-faint);
-  font-weight: 500;
+  font-family: var(--spf-font-display);
+  font-size: var(--spf-text-2xs);
+  font-weight: 600;
+  letter-spacing: var(--spf-label-tracking);
+  text-transform: uppercase;
 }
 
 .simplysf2e .spf-over-budget,
@@ -551,6 +563,7 @@
 .simplysf2e .spf-member-tag {
   grid-area: tag;
   color: var(--spf-text-muted);
+  font-family: var(--spf-font-mono);
   font-size: var(--spf-text-xs);
 }
 
@@ -592,17 +605,23 @@
   min-width: 0;
 }
 
+/* A stat is a label and a readout, both in the interface face. */
 .simplysf2e .spf-member-stats dt {
   flex: none;
   min-width: 2.2rem;
   color: var(--spf-text-muted);
-  font-weight: 500;
+  font-size: var(--spf-text-2xs);
+  font-family: var(--spf-font-display);
+  font-weight: 600;
+  letter-spacing: var(--spf-label-tracking);
+  text-transform: uppercase;
 }
 
 .simplysf2e .spf-member-stats dd {
   margin: 0;
   min-width: 0;
   color: var(--spf-text);
+  font-family: var(--spf-font-display);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
@@ -610,6 +629,15 @@
 
 .simplysf2e .spf-member-stats .spf-member-stat-wide {
   grid-column: 1 / -1;
+}
+
+/* A wide row starts with a Strike's name, so its term is text, not a label. */
+.simplysf2e .spf-member-stats .spf-member-stat-wide dt {
+  font-family: var(--spf-font-body);
+  font-size: inherit;
+  font-weight: 500;
+  letter-spacing: normal;
+  text-transform: none;
 }
 
 .simplysf2e .spf-member-damage {
@@ -630,6 +658,7 @@
 
 .simplysf2e .spf-member-count-value {
   min-width: 1.75rem;
+  font-family: var(--spf-font-display);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   text-align: center;
@@ -660,14 +689,22 @@
 /* --------------------------------------------------------------------------
    Prep drafts and recent previews: one compact row each.
    -------------------------------------------------------------------------- */
+/* Panel titles here read like a legend: small tracked cyan capitals. */
+.simplysf2e .spf-recent h3,
+.simplysf2e .spf-run-history > details > summary > .spf-disclosure-label {
+  color: var(--spf-cyan);
+  font-size: var(--spf-text-xs);
+  font-family: var(--spf-font-display);
+  font-weight: 600;
+  letter-spacing: var(--spf-label-tracking);
+  text-transform: uppercase;
+}
+
 .simplysf2e .spf-recent h3 {
   display: flex;
   align-items: center;
   gap: var(--spf-space-sm);
   margin: 0 0 var(--spf-space-sm);
-  color: var(--spf-text-muted);
-  font-size: var(--spf-text-sm);
-  font-weight: 600;
 }
 
 .simplysf2e .spf-recent h3 > i,
@@ -736,6 +773,7 @@
 }
 
 .simplysf2e .spf-recent-detail {
+  font-family: var(--spf-font-mono);
   font-size: var(--spf-text-xs);
 }
 
@@ -773,6 +811,7 @@
 
 .simplysf2e .spf-run-metrics {
   color: var(--spf-text-muted);
+  font-family: var(--spf-font-mono);
   font-size: var(--spf-text-xs);
   font-variant-numeric: tabular-nums;
 }
@@ -802,6 +841,14 @@
   color: var(--spf-text-muted);
   font-size: var(--spf-text-sm);
   font-weight: 600;
+}
+
+/* The comparison's own heading is a section label, like a result card's. */
+.simplysf2e .spf-run-comparison h3 {
+  font-family: var(--spf-font-display);
+  font-size: var(--spf-text-2xs);
+  letter-spacing: var(--spf-label-tracking);
+  text-transform: uppercase;
 }
 
 /* A pick that differs between the two runs: a rail and the hidden word. */
@@ -918,10 +965,11 @@
   font-size: var(--spf-text-sm);
 }
 
-/* Rows the GM should look at: the rail turns amber and fades in and out
-   (pulse, "waiting for you"). The rail is its own layer, so the pulse
-   changes opacity and repaints nothing. */
+/* Rows the GM should look at: the rail becomes caution tape (amber stripes)
+   that fades in and out (pulse, "waiting for you"). The rail is its own
+   layer, so the pulse changes opacity and repaints nothing. */
 .simplysf2e .spf-stat-check-attention {
+  padding-left: var(--spf-space-lg);
   border-left-color: var(--spf-border);
   background: color-mix(in srgb, var(--spf-amber) 6%, transparent);
 }
@@ -933,8 +981,8 @@
   top: 0;
   bottom: 0;
   left: -2px;
-  width: 2px;
-  background: var(--spf-amber);
+  width: 0.3125rem;
+  background: var(--spf-hazard);
   animation: spf-await-pulse 2.6s ease-in-out infinite;
 }
 
@@ -1059,8 +1107,11 @@
 .simplysf2e .spf-relevel-table thead th {
   border-bottom-color: var(--spf-border-strong);
   color: var(--spf-text-muted);
-  font-size: var(--spf-text-xs);
+  font-size: var(--spf-text-2xs);
+  font-family: var(--spf-font-display);
   font-weight: 600;
+  letter-spacing: var(--spf-label-tracking);
+  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -1086,9 +1137,11 @@
   color: var(--spf-text-muted);
 }
 
+/* The new value is the result: full text colour, and the data face has
+   one weight, so it never turns faux bold. */
 .simplysf2e .spf-relevel-new {
   color: var(--spf-text);
-  font-weight: 600;
+  font-weight: 400;
 }
 
 /* Strike groups: the Strike's name as a group heading, Attack and Damage
@@ -1172,7 +1225,7 @@
 .simplysf2e .spf-review-actions {
   position: relative;
   margin: 0 0 var(--spf-space-md);
-  padding: var(--spf-space-sm) var(--spf-space-md);
+  padding: var(--spf-space-sm) var(--spf-space-md) var(--spf-space-sm) var(--spf-space-lg);
   border-left: 2px solid var(--spf-border);
   border-radius: 0 var(--spf-radius) var(--spf-radius) 0;
   background: color-mix(in srgb, var(--spf-amber) 6%, transparent);

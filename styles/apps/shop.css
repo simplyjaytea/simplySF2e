@@ -44,6 +44,8 @@
   min-width: var(--spf-icon-btn-sm);
   padding: 0 var(--spf-space-xs);
   color: var(--spf-text);
+  font-family: var(--spf-font-mono);
+  font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
 

@@ -45,8 +45,9 @@
   padding: 0;
 }
 
-/* Provider choices: three option tiles. The chosen one takes the accent
-   edge and tint with full text; the others stay full-contrast, quiet. */
+/* Provider choices: three option tiles. The chosen one takes the cyan edge,
+   tint and lit lower edge with full text; the others stay full-contrast,
+   quiet. */
 .simplysf2e .spf-provider-presets {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -75,6 +76,7 @@
 .simplysf2e .window-content .spf-provider-presets button.spf-provider-preset-active {
   border-color: var(--spf-accent);
   background: var(--spf-brand-soft);
+  box-shadow: inset 0 -2px 0 var(--spf-cyan);
   color: var(--spf-text);
   font-weight: 600;
 }
@@ -96,9 +98,11 @@
   gap: var(--spf-space-sm);
 }
 
+/* A model id is data: the terminal face. */
 .simplysf2e .spf-model-picker input {
   flex: 1 1 14rem;
   min-width: 0;
+  font-family: var(--spf-font-mono);
 }
 
 .simplysf2e .spf-model-picker button {
@@ -170,11 +174,14 @@
   gap: var(--spf-space-2xs) var(--spf-space-md);
 }
 
+/* The fold's title reads like a legend; the state beside it stays text. */
 .simplysf2e .spf-fold-title {
-  color: var(--spf-text);
+  color: var(--spf-cyan);
+  font-size: var(--spf-text-xs);
   font-family: var(--spf-font-display);
-  font-size: var(--spf-text-base);
   font-weight: 600;
+  letter-spacing: var(--spf-label-tracking);
+  text-transform: uppercase;
 }
 
 .simplysf2e .spf-provider-fold[open] > summary {
@@ -224,7 +231,7 @@
 /* A section holding a validation error: a danger edge, and the state says so
    in words and an icon, never colour alone. */
 .simplysf2e .spf-provider-fold:has(.spf-field-error:not([hidden])) {
-  border-color: color-mix(in srgb, var(--spf-danger-fg) 45%, var(--spf-border));
+  --spf-card-edge: color-mix(in srgb, var(--spf-danger-fg) 45%, var(--spf-border));
   border-left: 3px solid var(--spf-danger-fg);
 }
 

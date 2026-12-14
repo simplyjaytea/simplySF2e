@@ -246,12 +246,12 @@
       "Earlier": "Earlier changes ({count})",
       "Note": {
         "Revamp": {
-          "Title": "A calmer, clearer look",
-          "B1": "Windows use one cyan accent on flat panels, without the magenta glow or cut corners.",
-          "B2": "Panel headings, column headings and labels are no longer in capitals; only trait tags are.",
-          "B3": "The progress card says what is running first, then shows the bar and the steps.",
-          "B4": "AC, HP, Perception and the saves sit in one plain six-cell strip.",
-          "B5": "New results still sweep in once; buttons press, without the glint, lift or growing icon."
+          "Title": "A new cyberpunk look",
+          "B1": "Cyan marks the interface; magenta marks the main action and a running job.",
+          "B2": "Panels are flat navy with one cut corner, in place of the old glows and textures.",
+          "B3": "Titles and labels use a squared display font; numbers and model names use a terminal font.",
+          "B4": "The progress card says what is running first, then shows the bar and the steps.",
+          "B5": "Anything that needs a look wears amber caution stripes, and new results scan in once."
         },
         "MarketplaceFixes": {
           "Title": "More reliable Shop and Treasure previews",

@@ -40,7 +40,7 @@ async function loadPlaywright() {
   return createRequire(join(root, "noop.js"))("playwright");
 }
 
-const MIME = { ".css": "text/css", ".html": "text/html", ".png": "image/png", ".json": "application/json", ".mjs": "text/javascript", ".js": "text/javascript" };
+const MIME = { ".css": "text/css", ".html": "text/html", ".png": "image/png", ".json": "application/json", ".mjs": "text/javascript", ".js": "text/javascript", ".woff2": "font/woff2" };
 
 function serve() {
   const server = http.createServer((req, res) => {

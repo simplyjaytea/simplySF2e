@@ -1,5 +1,7 @@
 /* ==========================================================================
-   simplySF2e — shared visual system ("Bridge", 2026-12-14)
+   simplySF2e — shared visual system ("Cyberdeck", 2026-12-14)
+   The windows read as a decker's overlay: night-dark glass, cyan interface
+   lines, one hot magenta for the action, terminal type for data.
    One token set and a small kit of shared classes used by every window:
    - .spf-card        a panel: the form, a result, a settings group
    - .spf-icon-btn    square icon-only button (quiet until hovered)
@@ -11,31 +13,104 @@
    Rules used by exactly one window live in styles/apps/<app>.css, which
    module.json loads after this file.
 
-   Palette cited from the SF2e system chrome (foundryvtt/pf2e v14-dev
-   src/styles/sf2e/index.scss): $primary-color #1d3c53, $secondary-color
-   #40256f, --color-bg-trait #2d4f6a, --color-border-trait #9edae6,
-   --color-proficiency-master #3a7b59, --color-proficiency-legendary
-   #98503d. No system sheet art or logos are loaded.
+   Palette: the surfaces are the SF2e system chrome navy (foundryvtt/pf2e
+   v14-dev src/styles/sf2e/index.scss: $primary-color #1d3c53,
+   $secondary-color #40256f, --color-bg-trait #2d4f6a, --color-border-trait
+   #9edae6, --color-proficiency-master #3a7b59, --color-proficiency-legendary
+   #98503d). The neon cyan and magenta are the module's own. No system sheet
+   art or logos are loaded.
 
-   The rules, the same in every window (they replace the 2026-11 "Neon
-   Drift" HUD: no notches, corner ticks, scan-line textures, glows,
-   gradients or per-mode tints):
-   - One accent, the sf2e trait cyan. It marks what the GM can act on or
-     has selected: the primary button, the selected tile, focus, links,
-     the progress fill. Nothing else is cyan.
-   - Surfaces are three flat steps of the sf2e navy (window, panel, raised
-     control) separated by hairlines. One level of panel, never a panel in
-     a panel.
-   - Hierarchy comes from size and weight: a result's name, a panel title,
-     a field label, a hint. Sentence case everywhere; only sf2e trait tags
-     are uppercase, because that is how the system prints them.
-   - Red / green / amber: danger / success / needs a look, always with a
-     word or an icon.
+   The rules, the same in every window (JT asked for a cyberpunk look on
+   2026-12-14; they replace the flat "Bridge" set of the same day):
+   - Two neons, one job each. Cyan is the interface: lines, panel labels,
+     selection, focus, links. Magenta is the action and the live run: the
+     primary button, the running progress bar, the window mark. Nothing
+     else is magenta.
+   - Panels are flat navy with a cyan-tinted hairline and one cut corner
+     (top right). One level of panel, never a panel in a panel.
+   - Three faces: Oxanium for the interface (titles, labels, buttons, big
+     readouts), Signika for content (fields, descriptions, AI text), Share
+     Tech Mono for data (model ids, tokens, times, table figures).
+   - Labels are small tracked capitals: they name a panel, a section or a
+     column. What the GM presses and the names of things stay in sentence
+     case, and only capitals are tracked (spacing turns off ligatures).
+   - Light sources glow, surfaces never do: the primary under the pointer
+     and the running bar. A selected tile's lower edge is lit, flat.
+   - Red / green / amber: danger / done / needs a look, always with a word
+     or an icon. Anything that needs a look has a hazard-striped amber edge.
    - Motion only answers an event: a result arrives, a step runs, a row is
      rerolled, a choice waits for the GM. Nothing moves while idle, nothing
      delays a click, and prefers-reduced-motion turns it all off.
    - Colours, spacing (4/8 px), radii and type sizes come from the tokens.
    ========================================================================== */
+
+/* Faces shipped with the module in styles/fonts (SIL Open Font License 1.1,
+   styles/fonts/OFL.txt). The family names carry an SPF prefix so another
+   module's copy of the same font can never stand in for them. A character
+   outside these subsets falls back to Signika. */
+
+@font-face {
+  font-family: "SPF Oxanium";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("fonts/oxanium-latin-500-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "SPF Oxanium";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("fonts/oxanium-latin-ext-500-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "SPF Oxanium";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("fonts/oxanium-latin-600-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "SPF Oxanium";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("fonts/oxanium-latin-ext-600-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "SPF Oxanium";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("fonts/oxanium-latin-700-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "SPF Oxanium";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("fonts/oxanium-latin-ext-700-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "SPF Share Tech Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/share-tech-mono-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 
 .simplysf2e {
   /* Brand (SF2e navy / cyan / violet, cited above) */
@@ -46,6 +121,17 @@
   --spf-success: #3a7b59;
   --spf-warning: #98503d;
   --spf-danger: #b0413e;
+
+  /* Neon, the module's own: cyan is the interface, magenta the action and
+     the live run. Cyan reads 10.9:1 and magenta 5.2:1 on --spf-surface;
+     dark ink on the magenta fill is 6.1:1. */
+  --spf-cyan: #2fe3f0;
+  --spf-magenta: #ff3d9a;
+  --spf-magenta-hover: #ff6cb4;
+  --spf-on-magenta: #1a0410;
+  /* Light thrown by a neon, for the few things that are light sources. */
+  --spf-glow-cyan: color-mix(in srgb, var(--spf-cyan) 45%, transparent);
+  --spf-glow-magenta: color-mix(in srgb, var(--spf-magenta) 50%, transparent);
 
   /* Surfaces: three opaque steps of the sf2e navy, so a pinned bar hides
      the text that scrolls under it. */
@@ -59,33 +145,36 @@
   --spf-surface-raised: #172838;
   --spf-surface-hover: #1e3244;
   /* The window header and the small windows' pinned footer. */
-  --spf-header-bg: #122536;
+  --spf-header-bg: #0a131c;
 
-  /* Lines. A hairline separates; a control edge must reach 3:1 on every
-     surface (WCAG 1.4.11): #557385 is 3.4:1 on --spf-surface, 3.6:1 on the window. */
-  --spf-border: #1f3242;
-  --spf-border-strong: #2c4659;
-  --spf-control-border: #557385;
+  /* Lines, tinted toward the cyan. A hairline separates; a control edge
+     must reach 3:1 on every surface (WCAG 1.4.11): #3d7f8c is 3.7:1 on
+     --spf-surface and 3.3:1 on --spf-surface-raised. */
+  --spf-border: #173340;
+  --spf-border-strong: #21495a;
+  --spf-control-border: #3d7f8c;
 
   /* Text: 15.4:1, 7.8:1 and 5.5:1 on --spf-surface. */
   --spf-text: #e8f6fa;
   --spf-text-muted: #9db2be;
   --spf-text-faint: #7f95a2;
 
-  /* The one accent. Dark text on the accent fill is 12.3:1. */
-  --spf-accent: var(--spf-brand-accent);
-  --spf-accent-hover: #c2ecf3;
-  --spf-on-accent: #07121b;
-  --spf-brand-soft: color-mix(in srgb, var(--spf-brand-accent) 12%, transparent);
-  --spf-focus: var(--spf-brand-accent);
+  /* The interface accent: selection, focus, links, panel labels. */
+  --spf-accent: var(--spf-cyan);
+  --spf-accent-hover: #8af1f8;
+  --spf-on-accent: #04161a;
+  --spf-brand-soft: color-mix(in srgb, var(--spf-cyan) 10%, transparent);
+  --spf-focus: var(--spf-cyan);
 
   /* State colours for text and icons (the cited fills are too dark to read
-     on navy). */
-  --spf-success-fg: #62c493;
-  --spf-danger-fg: #ff8d89;
+     on navy): 9.7:1, 6.0:1 and 9.6:1 on --spf-surface. */
+  --spf-success-fg: #3ddc97;
+  --spf-danger-fg: #ff6a4d;
   --spf-amber: #ffb347;
   --spf-warning-fg: #ffd2b8;
   --spf-on-fill: #fff;
+  /* Caution tape: the edge of anything that needs a look. */
+  --spf-hazard: repeating-linear-gradient(-45deg, var(--spf-amber) 0 3px, transparent 3px 6px);
 
   /* Spacing on a 4/8 px rhythm. */
   --spf-space-2xs: 0.125rem;
@@ -98,7 +187,7 @@
   --spf-body-pad: var(--spf-space-lg);
   --spf-card-pad: var(--spf-space-lg);
 
-  /* Type: Signika from Foundry, a size per level of the hierarchy. */
+  /* Type: a size per level of the hierarchy, and the three faces. */
   --spf-text-2xs: 0.6875rem;
   --spf-text-xs: 0.75rem;
   --spf-text-sm: 0.8125rem;
@@ -106,13 +195,17 @@
   --spf-text-md: 1rem;
   --spf-text-lg: 1.25rem;
   --spf-text-xl: 1.375rem;
-  --spf-font-display: var(--font-sans, "Signika", sans-serif);
-  --spf-font-mono: var(--font-monospace, ui-monospace, "Cascadia Code", monospace);
+  --spf-font-display: "SPF Oxanium", var(--font-sans, "Signika", sans-serif);
+  --spf-font-body: var(--font-body, "Signika", sans-serif);
+  --spf-font-mono: "SPF Share Tech Mono", var(--font-monospace, ui-monospace, monospace);
+  /* A label: small tracked capitals in the interface face. */
+  --spf-label-tracking: 0.12em;
 
-  /* Shape and controls. */
-  --spf-radius-sm: 3px;
-  --spf-radius: 4px;
-  --spf-radius-lg: 6px;
+  /* Shape and controls: square corners, and one cut on a panel. */
+  --spf-radius-sm: 1px;
+  --spf-radius: 2px;
+  --spf-radius-lg: 2px;
+  --spf-cut: 0.75rem;
   --spf-control-h: 2rem;
   --spf-icon-btn: 2rem;
   /* 1.5rem = 24px, the minimum pointer target (WCAG 2.5.8). */
@@ -149,14 +242,30 @@
 }
 
 .application.simplysf2e .window-header {
+  position: relative;
   background: var(--spf-header-bg);
-  border-bottom: 1px solid var(--spf-border);
+  border-bottom: 1px solid var(--spf-border-strong);
   color: var(--spf-text);
+}
+
+/* The module's mark: a short magenta bar on the header's lower edge. */
+.application.simplysf2e .window-header::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 2.5rem;
+  height: 2px;
+  background: var(--spf-magenta);
+  pointer-events: none;
 }
 
 .application.simplysf2e .window-header .window-title {
   font-family: var(--spf-font-display);
+  font-size: var(--spf-text-sm);
   font-weight: 600;
+  letter-spacing: var(--spf-label-tracking);
+  text-transform: uppercase;
 }
 
 .application.simplysf2e .window-content {
@@ -166,10 +275,16 @@
   padding: 0;
   background: var(--spf-window-bg);
   color: var(--spf-text);
+  font-family: var(--spf-font-body);
   line-height: 1.4;
   /* The windows are dark in either Foundry theme, so native parts (select
      lists, scrollbars, number spinners) are drawn dark too. */
   color-scheme: dark;
+}
+
+.simplysf2e ::selection {
+  background: color-mix(in srgb, var(--spf-magenta) 45%, transparent);
+  color: var(--spf-text);
 }
 
 /* --------------------------------------------------------------------------
@@ -299,14 +414,23 @@
 /* --------------------------------------------------------------------------
    Panels
    -------------------------------------------------------------------------- */
+/* A panel: one flat surface, a hairline edge and its top right corner cut.
+   The clip path cuts the corner; the first background layer draws the edge
+   along the cut, so the outline stays closed. A panel whose edge changes
+   colour sets --spf-card-edge, never border-color. */
 .simplysf2e .spf-card {
+  --spf-card-edge: var(--spf-border);
   position: relative;
   min-inline-size: 0;
   margin: 0;
   padding: var(--spf-card-pad);
-  border: 1px solid var(--spf-border);
-  border-radius: var(--spf-radius-lg);
-  background: var(--spf-surface);
+  border: 1px solid var(--spf-card-edge);
+  border-radius: 0;
+  background:
+    linear-gradient(to top right, transparent calc(50% - 1px), var(--spf-card-edge) calc(50% - 1px) 50%, transparent 50%)
+      top right / var(--spf-cut) var(--spf-cut) no-repeat border-box,
+    var(--spf-surface);
+  clip-path: polygon(0 0, calc(100% - var(--spf-cut)) 0, 100% var(--spf-cut), 100% 100%, 0 100%);
 }
 
 /* A panel that is a fieldset stacks its groups with one gap. Its legend is
@@ -327,10 +451,20 @@
   border: 0;
   background: none;
   font-family: var(--spf-font-display);
-  font-size: var(--spf-text-base);
+  font-size: var(--spf-text-xs);
   font-weight: 600;
+  letter-spacing: var(--spf-label-tracking);
   line-height: 1.3;
-  color: var(--spf-text);
+  text-transform: uppercase;
+  color: var(--spf-cyan);
+}
+
+/* A panel title opens with a comment mark. It is decoration, so its
+   alternative text is empty and screen readers skip it. */
+.simplysf2e .spf-card > legend::before {
+  content: "//" / "";
+  margin-inline-end: 0.5em;
+  color: var(--spf-text-faint);
 }
 
 /* --------------------------------------------------------------------------
@@ -354,7 +488,7 @@
   color: var(--spf-text);
   font-family: var(--spf-font-display);
   font-size: var(--spf-text-sm);
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1.2;
   text-shadow: none;
   cursor: pointer;
@@ -362,7 +496,7 @@
 
 .simplysf2e .window-content button:not(:disabled):hover {
   background: var(--spf-surface-hover);
-  border-color: color-mix(in srgb, var(--spf-brand-accent) 45%, var(--spf-control-border));
+  border-color: var(--spf-cyan);
   color: var(--spf-text);
   box-shadow: none;
 }
@@ -372,18 +506,21 @@
   font-size: 0.95em;
 }
 
-/* Primary: exactly one per window. The accent fill with dark text. */
+/* Primary: exactly one per window. Lit magenta with dark ink; under the
+   pointer it brightens and throws its light (a neon switching on, so no
+   transition). */
 .simplysf2e button.spf-primary {
-  border-color: var(--spf-accent);
-  background: var(--spf-accent);
-  color: var(--spf-on-accent);
-  font-weight: 600;
+  border-color: var(--spf-magenta);
+  background: var(--spf-magenta);
+  color: var(--spf-on-magenta);
+  font-weight: 700;
 }
 
-.simplysf2e button.spf-primary:not(:disabled):hover {
-  border-color: var(--spf-accent-hover);
-  background: var(--spf-accent-hover);
-  color: var(--spf-on-accent);
+.simplysf2e .window-content button.spf-primary:not(:disabled):hover {
+  border-color: var(--spf-magenta-hover);
+  background: var(--spf-magenta-hover);
+  color: var(--spf-on-magenta);
+  box-shadow: 0 0 1rem var(--spf-glow-magenta);
 }
 
 /* A primary the GM cannot press (busy, missing input) goes flat, so the
@@ -401,8 +538,8 @@
   color: var(--spf-text);
 }
 
-.simplysf2e button.spf-secondary:not(:disabled):hover {
-  background: var(--spf-surface-raised);
+.simplysf2e .window-content button.spf-secondary:not(:disabled):hover {
+  background: var(--spf-brand-soft);
 }
 
 .simplysf2e button:disabled {
@@ -446,14 +583,14 @@
 .simplysf2e .window-content .spf-icon-btn:not(:disabled):hover {
   border-color: var(--spf-border-strong);
   background: var(--spf-surface-raised);
-  color: var(--spf-text);
+  color: var(--spf-cyan);
 }
 
-/* A pressed toggle (gear pin, compare): accent icon on a lifted tile. */
+/* A pressed toggle (gear pin, compare): cyan icon on a lifted tile. */
 .simplysf2e .window-content button[aria-pressed="true"] {
-  border-color: color-mix(in srgb, var(--spf-brand-accent) 55%, var(--spf-control-border));
+  border-color: color-mix(in srgb, var(--spf-cyan) 60%, var(--spf-control-border));
   background: var(--spf-surface-raised);
-  color: var(--spf-accent);
+  color: var(--spf-cyan);
 }
 
 /* One focus ring for every control, including the Generator's mode tiles
@@ -481,8 +618,8 @@
   border-radius: var(--spf-radius);
   box-shadow: none;
   color: var(--spf-text);
-  caret-color: var(--spf-brand-accent);
-  font-family: var(--spf-font-display);
+  caret-color: var(--spf-cyan);
+  font-family: var(--spf-font-body);
   font-size: var(--spf-text-base);
 }
 
@@ -492,7 +629,7 @@
 }
 
 .simplysf2e :is(input, select, textarea):not(:disabled):hover {
-  border-color: color-mix(in srgb, var(--spf-brand-accent) 40%, var(--spf-control-border));
+  border-color: color-mix(in srgb, var(--spf-cyan) 50%, var(--spf-control-border));
 }
 
 .simplysf2e :is(input, select, textarea):focus-visible {
@@ -506,19 +643,27 @@
   opacity: 1;
 }
 
-.simplysf2e input[type="checkbox"] {
-  accent-color: var(--spf-brand-accent);
+.simplysf2e input:is([type="checkbox"], [type="radio"]) {
+  accent-color: var(--spf-cyan);
 }
 
+/* A number is data: the terminal face, whose figures all share a width.
+   So is an address. */
 .simplysf2e input[type="number"] {
+  font-family: var(--spf-font-mono);
   font-variant-numeric: tabular-nums;
 }
 
-/* Labels: one size below the field, in the full text colour. */
+.simplysf2e input[type="url"] {
+  font-family: var(--spf-font-mono);
+}
+
+/* Labels: the interface face, one size below the field. */
 .simplysf2e .window-content .form-group > label,
 .simplysf2e .spf-row label {
+  font-family: var(--spf-font-display);
   font-size: var(--spf-text-sm);
-  font-weight: 500;
+  font-weight: 600;
   color: var(--spf-text);
 }
 
@@ -553,10 +698,14 @@
   text-shadow: none;
 }
 
+/* A warning's edge is caution tape: amber stripes in place of the rail. */
 .simplysf2e .window-content .notification.warning {
+  padding-left: calc(var(--spf-space-lg) + 0.3125rem);
   border-color: color-mix(in srgb, var(--spf-amber) 30%, var(--spf-border));
-  border-left-color: var(--spf-amber);
-  background: color-mix(in srgb, var(--spf-amber) 7%, var(--spf-surface));
+  border-left-width: 1px;
+  background:
+    var(--spf-hazard) left / 0.3125rem 100% no-repeat,
+    color-mix(in srgb, var(--spf-amber) 7%, var(--spf-surface));
 }
 
 .simplysf2e .window-content .notification.error {
@@ -566,9 +715,9 @@
 }
 
 .simplysf2e .window-content .notification.info {
-  border-color: color-mix(in srgb, var(--spf-brand-accent) 25%, var(--spf-border));
-  border-left-color: var(--spf-brand-accent);
-  background: color-mix(in srgb, var(--spf-brand-accent) 6%, var(--spf-surface));
+  border-color: color-mix(in srgb, var(--spf-cyan) 25%, var(--spf-border));
+  border-left-color: var(--spf-cyan);
+  background: color-mix(in srgb, var(--spf-cyan) 6%, var(--spf-surface));
 }
 
 .simplysf2e .window-content .notification > i:first-child,
@@ -637,10 +786,9 @@
 }
 
 /* Hooks the small windows' templates carry. spf-hud-accent marks the glyph
-   that leads a window's intro line; it stays quiet, because the accent is
-   for what the GM can act on. */
+   that leads a window's intro line: an interface mark, so cyan. */
 .simplysf2e .spf-hud-accent {
-  color: var(--spf-text-faint);
+  color: var(--spf-cyan);
 }
 
 .simplysf2e .spf-hud-list {
@@ -667,7 +815,7 @@
   z-index: 1;
   margin: 0 calc(-1 * var(--spf-body-pad)) calc(-1 * var(--spf-body-pad));
   padding: var(--spf-space-md) var(--spf-body-pad);
-  border-top: 1px solid var(--spf-border);
+  border-top: 1px solid var(--spf-border-strong);
   background: var(--spf-header-bg);
 }
 
@@ -711,6 +859,7 @@
   min-width: 0;
   overflow-wrap: anywhere;
   color: var(--spf-text);
+  font-family: var(--spf-font-display);
   font-weight: 600;
 }
 
@@ -719,6 +868,7 @@
   min-width: 0;
   width: auto;
   min-height: 1.75rem;
+  font-family: var(--spf-font-display);
   font-size: var(--spf-text-sm);
   font-weight: 600;
 }
@@ -743,7 +893,9 @@
   max-width: 8rem;
   min-width: 0;
   min-height: 1.75rem;
+  font-family: var(--spf-font-display);
   font-size: var(--spf-text-sm);
+  font-weight: 600;
 }
 
 .simplysf2e .spf-provider-state {
@@ -754,6 +906,7 @@
   min-width: 0;
   overflow: hidden;
   color: var(--spf-text-muted);
+  font-family: var(--spf-font-mono);
   font-size: var(--spf-text-xs);
   font-variant-numeric: tabular-nums;
   text-overflow: ellipsis;
@@ -784,7 +937,7 @@
 .simplysf2e .window-content .spf-provider-actions button:not(:disabled):hover {
   border-color: transparent;
   background: var(--spf-surface-raised);
-  color: var(--spf-text);
+  color: var(--spf-cyan);
 }
 
 .simplysf2e .spf-provider-actions .spf-provider-state {
@@ -993,11 +1146,16 @@
   gap: var(--spf-space-md);
 }
 
-/* Work with no step list (a native write): spinner and sentence on a line. */
+/* Work with no step list (a native write): spinner and sentence on a line,
+   the spinner in the live colour. */
 .simplysf2e .spf-progress:not([data-phase]) {
   flex-direction: row;
   align-items: baseline;
-  color: var(--spf-accent);
+  color: var(--spf-text);
+}
+
+.simplysf2e .spf-progress:not([data-phase]) > i {
+  color: var(--spf-magenta);
 }
 
 .simplysf2e .spf-progress-detail {
@@ -1007,6 +1165,7 @@
   margin: 0;
   overflow-wrap: anywhere;
   color: var(--spf-text);
+  font-family: var(--spf-font-mono);
   font-size: var(--spf-text-sm);
   font-style: normal;
 }
@@ -1015,22 +1174,26 @@
   flex: none;
   margin: 0;
   color: var(--spf-text);
-  font-size: var(--spf-text-md);
+  font-family: var(--spf-font-display);
+  font-size: var(--spf-text-lg);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+  line-height: 1;
 }
 
+/* A lit tube in a dark channel: the fill is the live magenta and throws a
+   little light, so the channel clips nothing. */
 .simplysf2e .spf-progress-bar {
-  height: 0.375rem;
-  border-radius: 999px;
+  height: 0.25rem;
+  border-radius: 0;
   background: var(--spf-track);
-  overflow: hidden;
 }
 
 .simplysf2e .spf-progress-fill {
   height: 100%;
   border-radius: inherit;
-  background: var(--spf-accent);
+  background: var(--spf-magenta);
+  box-shadow: 0 0 0.5rem var(--spf-glow-magenta);
   transition: width 0.55s ease-out;
   position: relative;
   overflow: hidden;
@@ -1048,9 +1211,11 @@
   animation: spf-step-slide 1.2s ease-in-out infinite;
 }
 
-/* Thinking (no tokens yet) is a dimmer fill with a slower sweep. */
+/* Thinking (no tokens yet) is a dimmer fill that throws no light, with a
+   slower sweep; the light comes on when the model writes. */
 .simplysf2e .spf-progress-thinking .spf-progress-fill {
-  background: color-mix(in srgb, var(--spf-accent) 55%, var(--spf-brand-dark));
+  background: color-mix(in srgb, var(--spf-magenta) 55%, var(--spf-brand-dark));
+  box-shadow: none;
 }
 
 .simplysf2e .spf-progress-thinking .spf-progress-fill::after {
@@ -1063,6 +1228,7 @@
 
 .simplysf2e .spf-progress-cancelling .spf-progress-fill {
   background: var(--spf-text-faint);
+  box-shadow: none;
 }
 
 .simplysf2e .spf-progress-cancelling .spf-progress-fill::after {
@@ -1126,7 +1292,7 @@
 }
 
 .simplysf2e .spf-step-active i {
-  color: var(--spf-accent);
+  color: var(--spf-magenta);
 }
 
 .simplysf2e .spf-step-done {
@@ -1142,6 +1308,7 @@
 .simplysf2e .spf-step-elapsed {
   margin-inline-start: auto;
   color: var(--spf-text-faint);
+  font-family: var(--spf-font-mono);
   font-size: var(--spf-text-xs);
   font-weight: 400;
   font-variant-numeric: tabular-nums;
@@ -1176,19 +1343,20 @@
   margin: 0;
   border: none;
   font-size: var(--spf-text-xl);
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
 
-/* Level and summary values beside the name: plain text, not chips. */
+/* Level and summary values beside the name: readouts in the data face. */
 .simplysf2e .spf-level {
   display: inline-flex;
   align-items: baseline;
   gap: 0.3em;
   color: var(--spf-text-muted);
+  font-family: var(--spf-font-mono);
   font-size: var(--spf-text-sm);
-  font-weight: 600;
+  font-weight: 400;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -1211,19 +1379,19 @@
   display: none;
 }
 
-/* Trait tags (S10): the sf2e tag, square corners on the cited trait colours
-   (--color-bg-trait fill, --color-border-trait cyan edge). Uppercase,
-   because the system prints traits that way. */
+/* Trait tags (S10): square tags in capitals, as the system prints traits,
+   on a cyan-tinted glass fill with a cyan edge. */
 .simplysf2e .spf-trait {
   padding: 0 var(--spf-space-sm);
-  border: 1px solid color-mix(in srgb, var(--spf-brand-accent) 60%, var(--spf-brand-mid));
+  border: 1px solid color-mix(in srgb, var(--spf-cyan) 45%, var(--spf-border));
   border-radius: var(--spf-radius-sm);
-  background: var(--spf-brand-mid);
+  background: color-mix(in srgb, var(--spf-cyan) 8%, var(--spf-surface));
   box-shadow: none;
   color: var(--spf-text);
+  font-family: var(--spf-font-display);
   font-size: var(--spf-text-2xs);
   font-weight: 600;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.08em;
   line-height: 1.6;
   text-transform: uppercase;
 }
@@ -1239,6 +1407,7 @@
 
 .simplysf2e .spf-statline strong,
 .simplysf2e .spf-strike > strong {
+  font-family: var(--spf-font-display);
   font-weight: 600;
 }
 
@@ -1253,8 +1422,10 @@
   padding: 0;
   border: 0;
   color: var(--spf-text-muted);
-  font-size: var(--spf-text-sm);
+  font-size: var(--spf-text-2xs);
   font-weight: 600;
+  letter-spacing: var(--spf-label-tracking);
+  text-transform: uppercase;
 }
 
 .simplysf2e .spf-preview > h3::after {
@@ -1348,8 +1519,11 @@
   border-bottom-color: var(--spf-border-strong);
   background: transparent;
   color: var(--spf-text-muted);
-  font-size: var(--spf-text-xs);
+  font-family: var(--spf-font-display);
+  font-size: var(--spf-text-2xs);
   font-weight: 600;
+  letter-spacing: var(--spf-label-tracking);
+  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -1388,9 +1562,11 @@
 }
 
 /* Number cells the GM compares (level, price, quantity, old/new value):
-   right-aligned tabular figures, never wrapped (S8). */
+   right-aligned in the data face, whose figures share one width, never
+   wrapped (S8). */
 .simplysf2e .spf-num {
   text-align: end;
+  font-family: var(--spf-font-mono);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -1493,6 +1669,17 @@
   min-width: 0;
 }
 
+/* A fold that is a whole panel titles itself like a legend. Provider
+   Setup's folds carry a state beside the title and style .spf-fold-title. */
+.simplysf2e details.spf-card > summary > .spf-disclosure-label:not(.spf-fold-line) {
+  color: var(--spf-cyan);
+  font-size: var(--spf-text-xs);
+  font-family: var(--spf-font-display);
+  font-weight: 600;
+  letter-spacing: var(--spf-label-tracking);
+  text-transform: uppercase;
+}
+
 /* Token usage: the run total and cost, folded above the card's actions. */
 .simplysf2e .spf-token-report {
   margin-top: var(--spf-space-lg);
@@ -1512,12 +1699,17 @@
 
 .simplysf2e .spf-token-heading {
   color: var(--spf-text-muted);
-  font-weight: 500;
+  font-family: var(--spf-font-display);
+  font-size: var(--spf-text-2xs);
+  font-weight: 600;
+  letter-spacing: var(--spf-label-tracking);
+  text-transform: uppercase;
 }
 
 .simplysf2e .spf-token-total {
   color: var(--spf-text);
-  font-weight: 600;
+  font-family: var(--spf-font-mono);
+  font-weight: 400;
 }
 
 .simplysf2e .spf-token-cost {
@@ -1565,7 +1757,7 @@
   margin-bottom: calc(-1 * var(--spf-card-pad));
   padding: var(--spf-space-md) var(--spf-card-pad);
   border-top: 1px solid var(--spf-border);
-  border-radius: 0 0 var(--spf-radius-lg) var(--spf-radius-lg);
+  border-radius: 0;
   background: var(--spf-surface);
 }
 
@@ -1693,28 +1885,27 @@
   }
 }
 
-/* Scan ("this is new"): a line of the accent runs once along the top edge
-   of an arriving card, then fades. The app adds the element and removes it
-   when the sweep ends (SpfApp._playResultArrival). */
+/* Scan ("this is new"): a cyan line with a faint trail sweeps down the
+   arriving card once, top to bottom, then fades. The layer is the card's
+   size and starts one card height up, so its lower edge (the line) enters
+   at the top. The app adds the element and removes it when the sweep ends
+   (SpfApp._playResultArrival). */
 .simplysf2e .spf-scan {
   position: absolute;
-  inset: -1px -1px auto;
-  height: 2px;
+  inset: 0;
   z-index: 3;
   overflow: hidden;
-  border-radius: var(--spf-radius-lg) var(--spf-radius-lg) 0 0;
   pointer-events: none;
 }
 
 .simplysf2e .spf-scan::before {
-  --spf-scan-color: var(--spf-brand-accent);
+  --spf-scan-color: var(--spf-cyan);
   content: "";
   position: absolute;
   inset: 0;
-  background: var(--spf-scan-color);
-  transform-origin: left;
-  transform: scaleX(0);
-  animation: spf-scan var(--spf-motion-sweep) var(--spf-ease-out) forwards;
+  background: linear-gradient(to bottom, transparent calc(100% - 4rem), color-mix(in srgb, var(--spf-scan-color) 14%, transparent) calc(100% - 2px), var(--spf-scan-color) calc(100% - 2px));
+  transform: translateY(-100%);
+  animation: spf-scan var(--spf-motion-sweep) cubic-bezier(0.4, 0, 0.6, 1) forwards;
 }
 
 /* Created and review cards are swept in the success colour. */
@@ -1725,15 +1916,14 @@
 @keyframes spf-scan {
   from {
     opacity: 1;
-    transform: scaleX(0);
+    transform: translateY(-100%);
   }
-  65% {
+  85% {
     opacity: 1;
-    transform: scaleX(1);
   }
   to {
     opacity: 0;
-    transform: scaleX(1);
+    transform: translateY(0);
   }
 }
 

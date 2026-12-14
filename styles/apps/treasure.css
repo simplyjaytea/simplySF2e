@@ -35,7 +35,12 @@
 }
 
 .simplysf2e .spf-treasure-budget > strong {
+  color: var(--spf-text-muted);
+  font-size: var(--spf-text-2xs);
+  font-family: var(--spf-font-display);
   font-weight: 600;
+  letter-spacing: var(--spf-label-tracking);
+  text-transform: uppercase;
 }
 
 /* The leftover Credstick row: not removable, set apart from the items by a

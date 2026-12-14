@@ -31,6 +31,7 @@
 
 .simplysf2e .spf-whats-new-title {
   color: var(--spf-text);
+  font-family: var(--spf-font-display);
   font-size: var(--spf-text-base);
   font-weight: 600;
 }
@@ -96,6 +97,7 @@
 
 .simplysf2e .spf-whats-new-earlier > summary {
   color: var(--spf-text);
+  font-family: var(--spf-font-display);
   font-size: var(--spf-text-sm);
   font-weight: 600;
 }
