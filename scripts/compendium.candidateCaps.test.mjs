@@ -166,6 +166,7 @@ for (let level = 1; level <= 20; level++) {
 const limitedFeats = limitFeatCandidates(feats);
 assert.equal(limitedFeats.length, FEAT_CANDIDATE_LIMIT, "feat catalog must fill, but never exceed, hard cap");
 assert.ok(limitedFeats.some((feat) => feat.level === 20), "highest legal feat level must survive");
+assert.ok(limitedFeats.some((feat) => feat.level === 1), "the lowest legal feat level stays in the catalog");
 assert.ok(new Set(limitedFeats.map((feat) => feat.level)).size > 10, "feat result must span many legal levels");
 assert.deepEqual(limitFeatCandidates(feats), limitedFeats, "feat limiting must be deterministic");
 const preferredFeat = feats.find((feat) => feat.name === "Feat 1-29");

@@ -73,6 +73,24 @@ const mocks = {
     return testProviderResult;
   },
   getSetting: () => 0,
+  getActiveCostProfiles: () => ({
+    active: "standard",
+    cheap: { model: "", tokenBudget: 20000, concurrency: 1 },
+    standard: { model: "", tokenBudget: 0, concurrency: 3 },
+    quality: { model: "", tokenBudget: 0, concurrency: 3 }
+  }),
+  setActiveCostProfile: async () => true,
+  COST_PROFILE_IDS: ["cheap", "standard", "quality"],
+  COST_PROFILE_LABEL_KEYS: {
+    cheap: "SIMPLYSF2E.CostProfile.cheap",
+    standard: "SIMPLYSF2E.CostProfile.standard",
+    quality: "SIMPLYSF2E.CostProfile.quality"
+  },
+  encounterConfirmNeeded: () => false,
+  encounterSize: () => ({ groups: 0, creatures: 0 }),
+  encounterTokenEstimate: () => 0,
+  runTokenEstimate: () => 1400,
+  encounterConcurrency: ({ local = false, width } = {}) => (local ? 1 : (width || 3)),
   SETTINGS: { runTokenBudget: "runTokenBudget", runDeadline: "runDeadline" },
   beginRunBudget: () => null,
   endRunBudget: () => {},

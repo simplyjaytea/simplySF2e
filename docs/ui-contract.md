@@ -281,3 +281,24 @@ Behaviour:
 - The prompt `<textarea>` gets `aria-invalid="true"` and `aria-describedby="spf-prompt-error"`; `<p id="spf-prompt-error" class="spf-field-error" role="alert">` under it carries the window's existing NoPrompt string (`Errors.NoPrompt`, `Shop.NoPrompt`, `ItemForge.NoPrompt`). `.spf-field-error` lives in shared `styles/simplysf2e.css` (moved from Provider Setup, whose `:has()` fold rule still applies).
 - On refusal the app sets its `#promptError`, renders the brief part and focuses the prompt field. No toast is sent.
 - Typing in the field clears it without a re-render: `bindPromptErrorClear(element, clear)` in `scripts/app-base.mjs`, bound once per brief part element in each app's `_onPartRendered`, removes the aria attributes, hides the message (`hidden`) and clears the app flag. A successful generate also clears the flag before the run starts.
+
+## Cost profiles (2026-12-14)
+
+Status strip of Generator, Item Forge, Shop and Treasure (`templates/_statusbar.hbs`). Supply from `SpfApp._costProfileStrip()` via each app's `_prepareContext()`.
+
+| Field | Type | Meaning | Fixture values |
+| --- | --- | --- | --- |
+| `costProfiles` | `{id, label, active}[]` | Cheap, Standard, Quality in that order. `label` is already localized. Exactly one `active`. | Standard active in `providerContext()` |
+| `costProfileDetail` | string | Tooltip: profile name, budget, effective build width. | `Standard · 60,000 token budget · 3 at a time` |
+
+Provider Setup fold `details[data-section='cost-profiles']`, from `ProviderSetupApp._prepareContext()`.
+
+| Field | Type | Meaning | Fixture values |
+| --- | --- | --- | --- |
+| `costProfileRows` | row[] | One row per profile: `id`, `label`, `active`, `model`, `tokenBudget`, `budgetInvalid`, `widths` (`{n, selected}[]` for 1, 2, 3). | `providerSetup()` in `fixtures/dialogs.mjs` |
+| `costProfileSummary` | string | Closed-fold state line. | `Standard · 60,000 tokens · 3 at a time` |
+| `costProfilesOpen` | boolean | Fold open. Also forced open while `costProfileError` is set. | `false` |
+| `costProfileError` | string or null | Budget or width validation message. | `null` |
+| `localCostProfile` | boolean | Show the local-server width note. | `true` for Ollama and LM Studio fixtures |
+
+Behaviour: the status select calls `setActiveCostProfile` and is refused while a run is in progress. Saving Provider Setup writes all three rows in the same queued step as the connection; the Model field is the active profile's model. An encounter of more than four creatures confirms before the run, with the estimate from `encounterTokenEstimate`.

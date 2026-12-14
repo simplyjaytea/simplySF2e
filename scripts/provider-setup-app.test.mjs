@@ -8,6 +8,7 @@ import { spawnSync } from "node:child_process";
 import vm from "node:vm";
 import * as connect from "./provider-connect.mjs";
 import { esc } from "./text.mjs";
+import { COST_PROFILE_IDS, COST_PROFILE_LABEL_KEYS, costProfilesKey, profilesFromForm } from "./cost-profiles.mjs";
 import { parsePrice } from "./cost.mjs";
 import { apiBaseUrlCredentialInfo } from "./settings.mjs";
 import { readFileSync } from "node:fs";
@@ -167,6 +168,16 @@ const mocks = {
   deleteProviderConnection: async () => { deleteCalls += 1; },
   ensureProviderBank: async () => {},
   getActiveProviderPrices: () => activePrices,
+  getActiveCostProfiles: () => ({
+    active: "standard",
+    cheap: { model: providerState.model, tokenBudget: 20000, concurrency: 1 },
+    standard: { model: providerState.model, tokenBudget: 60000, concurrency: 3 },
+    quality: { model: providerState.model, tokenBudget: 120000, concurrency: 3 }
+  }),
+  COST_PROFILE_IDS,
+  COST_PROFILE_LABEL_KEYS,
+  costProfilesKey,
+  profilesFromForm,
   getJevRequestConfig: () => jevStored,
   getProviderAuthWarningKey: () => null,
   getProviderRequestConfig: () => providerState,

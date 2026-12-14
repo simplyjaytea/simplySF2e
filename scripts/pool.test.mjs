@@ -8,7 +8,10 @@ const tick = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 assert.ok(ENCOUNTER_CONCURRENCY >= 1);
 assert.equal(encounterConcurrency({ local: true }), 1, "local providers build one creature at a time");
+assert.equal(encounterConcurrency({ local: true, width: 3 }), 1, "a local server stays at one even when the profile asks for more");
 assert.equal(encounterConcurrency(), ENCOUNTER_CONCURRENCY);
+assert.equal(encounterConcurrency({ width: 2 }), 2, "a profile can build two at a time");
+assert.equal(encounterConcurrency({ width: 9 }), ENCOUNTER_CONCURRENCY, "a profile cannot exceed the module cap");
 
 // Results keep index order even when later tasks finish first.
 let running = 0;

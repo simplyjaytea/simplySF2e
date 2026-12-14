@@ -626,6 +626,13 @@
   font-family: var(--spf-font-mono);
 }
 
+.simplysf2e .spf-cost-profile {
+  flex: 0 1 auto;
+  width: auto;
+  max-width: 8rem;
+  min-width: 0;
+}
+
 .simplysf2e .spf-provider-state {
   flex: 0 0 auto;
 }
@@ -1857,6 +1864,10 @@
 
   .simplysf2e .spf-provider-name select {
     max-width: 9rem;
+  }
+
+  .simplysf2e .spf-cost-profile {
+    max-width: 7rem;
   }
 
   /* Last run takes its own line under the provider row, so the model id

@@ -3,7 +3,8 @@
 // sf2e 1.5.1 equipment (foundryvtt/pf2e v14-dev packs/sf2e/equipment) with the
 // credit prices used by the shop fixture. The budget is level 4, one
 // encounter: 680 credits (scripts/treasure.test.mjs).
-import { providerContext, PROVIDER_ATTENTION, TOKEN_REPORT, TOKEN_REPORT_PARTIAL, progressAt, localize } from "./_shared.mjs";
+import { providerContext, PROVIDER_ATTENTION, TOKEN_REPORT, TOKEN_REPORT_PARTIAL, progressAt, localize, markNextRun } from "./_shared.mjs";
+import { runTokenEstimate } from "../../../scripts/cost-profiles.mjs";
 import { creditsEach, treasureBudgetCredits, hoardLeftover } from "../../../scripts/treasure.mjs";
 
 const AMOUNTS = ["encounter", "level"].map((value) => ({
@@ -27,7 +28,7 @@ const PARTY = { name: "The Vanguard", count: 4, size: 4, level: 4 };
 export function treasureContext(patch = {}) {
   const input = { prompt: "", level: 4, partySize: 4, amount: "encounter", rarity: "common", ...(patch.input ?? {}) };
   const { input: _ignored, ...rest } = patch;
-  return {
+  return markNextRun({
     input,
     busy: false,
     canCancel: false,
@@ -35,6 +36,10 @@ export function treasureContext(patch = {}) {
     canReportBug: false,
     progress: null,
     ...providerContext(),
+    runQuote: {
+      over: false,
+      text: `${localize("SIMPLYSF2E.Generator.RunQuote", { tokens: runTokenEstimate("treasure").toLocaleString() })} ${localize("SIMPLYSF2E.Generator.EncounterQuoteWithin", { budget: "60,000" })}`
+    },
     sourcesReady: true, sourcePackCount: 3, sourceMissing: "", jevSource: "key", readinessOpen: false,
     minLevel: 1,
     maxLevel: 20,
@@ -47,7 +52,7 @@ export function treasureContext(patch = {}) {
     tokenReport: null,
     showEmptyState: true,
     ...rest
-  };
+  });
 }
 
 const row = (key, name, level, credits, rarity = null) => ({

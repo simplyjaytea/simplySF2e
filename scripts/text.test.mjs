@@ -1,7 +1,7 @@
 // Pure HTML escaping independent of Foundry globals.
 // Run: node scripts/text.test.mjs
 import assert from "node:assert/strict";
-import { esc, toHtml, signed, plainAiText, inertProse, escAi } from "./text.mjs";
+import { clipGroundingText, esc, GROUNDING_TEXT_MAX, toHtml, signed, plainAiText, inertProse, escAi } from "./text.mjs";
 
 const originalFoundry = Object.getOwnPropertyDescriptor(globalThis, "foundry");
 const hostileText = `<img src="x" onerror='alert(1)'> & already &lt;`;
@@ -86,5 +86,14 @@ assert.equal(inertProse(null), "", "null is empty");
 assert.equal(toHtml(0), "", "toHtml(0) is empty");
 assert.equal(toHtml(false), "", "toHtml(false) is empty");
 assert.equal(toHtml(""), "", "toHtml empty string is empty");
+
+assert.equal(clipGroundingText("  short   note "), "short note");
+assert.equal(clipGroundingText(""), "");
+const long = `${"word ".repeat(80)}end`;
+const clipped = clipGroundingText(long);
+assert.ok(clipped.endsWith("…"));
+assert.ok(clipped.length <= GROUNDING_TEXT_MAX + 1);
+assert.ok(!clipped.slice(0, -1).includes("  "), "clipped prose is one line");
+assert.equal(clipGroundingText("abcdef", 4), "abcd…", "a cut with no early space keeps the prefix");
 
 console.log("text.test.mjs: pure HTML escaping assertions passed");

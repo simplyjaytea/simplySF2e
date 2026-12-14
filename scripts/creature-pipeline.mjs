@@ -436,7 +436,7 @@ export async function generateEncounter(input) {
   // creatures: step N is active until N creatures are done.
   let finished = 0;
   await ctx.onStep?.("member0", {});
-  const members = await runPool(composition.members.length, encounterConcurrency({ local }), async (i) => {
+  const members = await runPool(composition.members.length, encounterConcurrency({ local, width: input.concurrency }), async (i) => {
     const slot = composition.members[i];
     throwIfCancelled(ctx);
     const memberCtx = { ...ctx, signal: memberSignal };

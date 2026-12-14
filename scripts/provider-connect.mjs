@@ -1,7 +1,7 @@
 import {
   MODULE_ID, SETTINGS, assertApiBaseUrlHasNoCredential, bindApiKeyToCurrentBaseUrlUnlocked, describeProvider,
-  getProviderRequestConfig, normalizeApiBaseUrl, runProviderBankExclusive, setActiveProviderPricesUnlocked,
-  upsertActiveProviderConnectionUnlocked, withProviderConnectionGuard
+  getProviderRequestConfig, normalizeApiBaseUrl, runProviderBankExclusive, setActiveCostProfilesUnlocked,
+  setActiveProviderPricesUnlocked, upsertActiveProviderConnectionUnlocked, withProviderConnectionGuard
 } from "./settings.mjs";
 import { parsePrice } from "./cost.mjs";
 
@@ -61,7 +61,7 @@ export function restoreProviderConnection(
 // clear-key checkbox and the two manual prices persist only on Save, so they
 // count as edits too.
 const DIRTY_FIELDS = Object.freeze([
-  "connectionName", "apiBaseUrl", "model", "apiKey", "clearApiKey", "inputPerM", "outputPerM"
+  "connectionName", "apiBaseUrl", "model", "apiKey", "clearApiKey", "inputPerM", "outputPerM", "costProfiles"
 ]);
 
 /** A manual price as a comparable value: a number, or null when unset. "0.27" equals 0.27. */
@@ -83,6 +83,10 @@ export function connectionFormDirty(saved = {}, form = {}) {
   const text = (value) => String(value ?? "").trim();
   return DIRTY_FIELDS.filter((field) => {
     if (field === "clearApiKey") return form?.clearApiKey === true;
+    if (field === "costProfiles") {
+      if (form?.costProfiles == null) return false;
+      return form.costProfiles !== (saved?.costProfiles ?? "");
+    }
     if (field === "inputPerM" || field === "outputPerM") return priceKey(form?.[field]) !== priceKey(saved?.[field]);
     const next = text(form?.[field]);
     if (field === "apiKey") return next !== "" && next !== text(saved?.apiKey);
@@ -100,14 +104,15 @@ export function connectionFormValues(read) {
  * record (SETTINGS keys) and the connection's name and manual prices. The URL
  * is normalised the way the form shows it, so a stored trailing slash is not an edit.
  */
-export function savedConnectionForDirty(snapshot = {}, { connectionName = "", prices = {} } = {}) {
+export function savedConnectionForDirty(snapshot = {}, { connectionName = "", prices = {}, costProfiles = null } = {}) {
   return {
     connectionName,
     apiBaseUrl: normalizeApiBaseUrl(snapshot?.[SETTINGS.apiBaseUrl]),
     model: snapshot?.[SETTINGS.model],
     apiKey: snapshot?.[SETTINGS.apiKey],
     inputPerM: prices?.inputPerM,
-    outputPerM: prices?.outputPerM
+    outputPerM: prices?.outputPerM,
+    costProfiles
   };
 }
 
@@ -120,7 +125,7 @@ export function savedConnectionForDirty(snapshot = {}, { connectionName = "", pr
  */
 export async function saveProviderConnection({
   baseUrl, model = "", enteredApiKey = "", clearApiKey = false, connectionName = "",
-  notify = true, requireModel = true, prices = null, pricesEdited = true
+  notify = true, requireModel = true, prices = null, pricesEdited = true, costProfiles = null
 } = {}) {
   if (prices) {
     for (const field of ["inputPerM", "outputPerM"]) {
@@ -167,6 +172,12 @@ export async function saveProviderConnection({
     // endpoint/model are still the ones just written (another GM client may
     // have changed the world settings meanwhile; then nothing is copied).
     await upsertActiveProviderConnectionUnlocked({ name: connectionName }, { apiBaseUrl: baseUrl, model });
+    // Profiles are written in this same queued step. The saved model is the
+    // active profile's model; the other two keep the values from the form.
+    if (costProfiles) {
+      costProfiles[costProfiles.active].model = model;
+      await setActiveCostProfilesUnlocked(costProfiles);
+    }
     // Manual prices belong to the provider they were entered for.
     if (baseChanged) await setActiveProviderPricesUnlocked({});
     if (prices && !(baseChanged && !pricesEdited)) await setActiveProviderPricesUnlocked(prices);

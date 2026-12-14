@@ -206,10 +206,11 @@ export function buildAura(spec, { level, name, flavor = "" } = {}) {
  * G1 cost: one, two or three actions, a reaction or a free action (never passive).
  * G2 range: small = the creature's reach; medium 30 feet; large 60 feet (the B1 cone steps).
  * G3 DC: SPELL_DC (GM Core pg. 126) at abilityDcScale, default moderate (as A2).
- * G4 damage: AREA_DAMAGE unlimited (GM Core pg. 128: "based on a 2-action activity ...
- *    Single actions should deal much less damage"). Two or three actions use the creature's
- *    level; one action, a reaction or a free action use max(level - 2, -1), the A5 step.
- *    Basic save.
+ * G4 damage: AREA_DAMAGE (GM Core pg. 128). At-will uses the unlimited column.
+ *    Limited (the creature must recharge) uses the limited column, the same split
+ *    Area Blast uses, and the same 1d4-round recharge sentence. Two or three actions
+ *    use the creature's level; one action, a reaction or a free action use
+ *    max(level - 2, -1), the A5 step. Basic save.
  * G5 condition: the A4 value. Frightened and sickened end by their own rules; clumsy,
  *    stupefied and enfeebled last 1 round. The save defaults to the condition's A3 save.
  * G6 traits come from the enums only: an energy damage type that is also a trait, and
@@ -248,22 +249,24 @@ export function actionCostIcon(actionType, actions) {
 /**
  * The clean targeted-action spec from the AI's raw ability, or null (fail closed: any
  * invalid enum, or neither a damage type nor a condition).
- * @returns {{cost: string, size: string, save: string, abilityDcScale: string, damageType: string|null, condition: string|null}|null}
+ * @returns {{cost: string, size: string, save: string, abilityDcScale: string, use: string, damageType: string|null, condition: string|null}|null}
  */
 export function normalizeTargeted(raw) {
   if (raw?.template !== "targeted") return null;
   const size = raw.size ?? "medium";
   const abilityDcScale = raw.abilityDcScale ?? "moderate";
+  const use = raw.use ?? "at-will";
   const damageType = raw.damageType ?? null;
   const condition = raw.condition ?? null;
   if (!TARGETED_COSTS.includes(raw.cost)) return null;
+  if (!AREA_BLAST_USES.includes(use)) return null;
   if (!AREA_BLAST_SIZES.includes(size) || !AREA_BLAST_DC_SCALES.includes(abilityDcScale)) return null;
   if (damageType === null && condition === null) return null;
   if (damageType !== null && !AREA_BLAST_DAMAGE_TYPES.includes(damageType)) return null;
   if (condition !== null && !AURA_CONDITIONS.includes(condition)) return null;
   const save = raw.save ?? (condition ? AURA_CONDITION_SAVE[condition] : "reflex");
   if (!AURA_SAVES.includes(save)) return null;
-  return { cost: raw.cost, size, save, abilityDcScale, damageType, condition };
+  return { cost: raw.cost, size, save, abilityDcScale, use, damageType, condition };
 }
 
 /**
@@ -285,10 +288,15 @@ export function buildTargeted(spec, { level, name, flavor = "" } = {}) {
   const range = TARGETED_RANGE[spec.size];
   const target = range ? `one creature within ${range} feet` : "one creature within its reach";
   const parts = [`${lead}The creature targets ${target}.`];
+  const limited = spec.use === "limited";
   if (spec.damageType) {
     const heavy = action.actions >= 2;
-    const dice = lookup(AREA_DAMAGE, heavy ? lv : Math.max(lv - 2, -1), "unlimited", []);
+    const dice = lookup(AREA_DAMAGE, heavy ? lv : Math.max(lv - 2, -1), limited ? "limited" : "unlimited", []);
     parts.push(`The target takes @Damage[${dice}[${spec.damageType}]] damage (@Check[${spec.save}|dc:${dc}|basic] save).`);
+  }
+  if (limited) {
+    const safeName = esc(label);
+    parts.push(`It can't use ${safeName} again for [[/gmr 1d4 #Recharge ${esc(label)}]]{1d4 rounds}.`);
   }
   if (spec.condition) {
     const value = auraConditionValue(lv, spec.condition);

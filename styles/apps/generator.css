@@ -1272,6 +1272,28 @@
   display: none;
 }
 
+.simplysf2e .spf-next-run {
+  flex: 0 0 auto;
+  font-weight: 700;
+  color: var(--spf-text);
+}
+
+.simplysf2e .spf-encounter-quote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--spf-space-xs);
+  margin: 0;
+  font-size: var(--spf-text-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--spf-text-muted);
+}
+
+.simplysf2e .spf-encounter-quote-over {
+  color: var(--spf-danger-fg);
+  font-weight: 600;
+}
+
 /* Unfold: the form fades in when the GM opens it (GeneratorApp toggleBrief). */
 .simplysf2e .spf-unfold {
   animation: spf-unfold var(--spf-motion-fast) var(--spf-ease-out);

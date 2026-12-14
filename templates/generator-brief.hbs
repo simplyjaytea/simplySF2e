@@ -279,6 +279,19 @@
   </details>
   {{/unless}}
   </div>
+  {{#if encounterQuote}}
+  <p class="spf-encounter-quote{{#if encounterQuote.over}} spf-encounter-quote-over{{/if}}" data-encounter-quote {{#if encounterQuote.over}}role="status"{{/if}}>
+    <i aria-hidden="true" class="fa-solid {{#if encounterQuote.over}}fa-triangle-exclamation{{else}}fa-coins{{/if}}"></i>
+    {{#if encounterQuote.next}}<span class="spf-next-run">{{localize "SIMPLYSF2E.Generator.NextRun"}}</span>{{/if}}
+    <span class="spf-quote-text">{{encounterQuote.text}}</span>
+  </p>
+  {{else if runQuote}}
+  <p class="spf-encounter-quote{{#if runQuote.over}} spf-encounter-quote-over{{/if}}" data-run-quote {{#if runQuote.over}}role="status"{{/if}}>
+    <i aria-hidden="true" class="fa-solid {{#if runQuote.over}}fa-triangle-exclamation{{else}}fa-coins{{/if}}"></i>
+    {{#if runQuote.next}}<span class="spf-next-run">{{localize "SIMPLYSF2E.Generator.NextRun"}}</span>{{/if}}
+    <span class="spf-quote-text">{{runQuote.text}}</span>
+  </p>
+  {{/if}}
   <div class="spf-generate-row">
     <button type="button" class="{{#if preview}}spf-secondary{{else if encounterPreview}}spf-secondary{{else if pcPreview}}spf-secondary{{else if reskinPreview}}spf-secondary{{else if created}}spf-secondary{{else if characterReview}}spf-secondary{{else}}spf-primary{{/if}}" data-action="generate" {{#if busy}}disabled{{/if}}>
       <i aria-hidden="true" class="fa-solid fa-bolt"></i>

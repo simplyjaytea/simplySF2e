@@ -19,8 +19,11 @@ export const MARKET_DOCUMENT_CONCURRENCY = 4;
  * silent past the stream idle timeout, so local providers build one creature
  * at a time as before.
  */
-export function encounterConcurrency({ local = false } = {}) {
-  return local ? 1 : ENCOUNTER_CONCURRENCY;
+export function encounterConcurrency({ local = false, width } = {}) {
+  if (local) return 1;
+  const asked = Math.floor(Number(width));
+  if (!Number.isFinite(asked) || asked < 1) return ENCOUNTER_CONCURRENCY;
+  return Math.min(ENCOUNTER_CONCURRENCY, asked);
 }
 
 /**

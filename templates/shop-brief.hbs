@@ -36,6 +36,13 @@
       </select>
     </div>
   </div>
+  {{#if runQuote}}
+  <p class="spf-encounter-quote{{#if runQuote.over}} spf-encounter-quote-over{{/if}}" data-run-quote {{#if runQuote.over}}role="status"{{/if}}>
+    <i aria-hidden="true" class="fa-solid {{#if runQuote.over}}fa-triangle-exclamation{{else}}fa-coins{{/if}}"></i>
+    {{#if runQuote.next}}<span class="spf-next-run">{{localize "SIMPLYSF2E.Generator.NextRun"}}</span>{{/if}}
+    <span class="spf-quote-text">{{runQuote.text}}</span>
+  </p>
+  {{/if}}
   <div class="spf-generate-row">
     <button type="button" class="{{#if preview}}spf-secondary{{else}}spf-primary{{/if}}" data-action="generate" {{#if busy}}disabled{{else if restockPending}}disabled{{/if}}>
       <i aria-hidden="true" class="fa-solid fa-store"></i>

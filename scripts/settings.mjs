@@ -1,4 +1,5 @@
 import { normalizePrices, parsePrice } from "./cost.mjs";
+import { defaultCostProfiles, normalizeBudget, normalizeCostProfiles } from "./cost-profiles.mjs";
 
 export const MODULE_ID = "simplysf2e";
 
@@ -347,7 +348,16 @@ export function registerSettings(SourcesConfigApp, ProviderSetupApp, WelcomeApp,
     config: true,
     restricted: true,
     type: Number,
-    default: 60000
+    default: 60000,
+    // The active cost profile is the budget a run uses. Editing the menu
+    // writes that profile; applying a profile writes this setting. The guard
+    // stops the two from calling each other.
+    onChange: (value) => {
+      if (isApplyingProviderConnection()) return;
+      const budget = normalizeBudget(value, null);
+      if (budget == null) return;
+      void syncActiveProfileBudget(budget);
+    }
   });
   game.settings.register(MODULE_ID, SETTINGS.runDeadline, {
     name: "SIMPLYSF2E.Settings.RunDeadline.Name",
@@ -673,6 +683,7 @@ function normalizeProviderConnection(raw) {
   const apiBaseUrl = normalizeApiBaseUrl(raw.apiBaseUrl);
   const model = String(raw.model ?? "").trim();
   const name = String(raw.name ?? "").trim() || defaultConnectionName(apiBaseUrl, model);
+  const local = isLikelyKeylessLocalEndpoint(apiBaseUrl);
   return {
     id,
     name,
@@ -680,8 +691,21 @@ function normalizeProviderConnection(raw) {
     model,
     apiKey: String(raw.apiKey ?? "").trim(),
     apiKeyBaseUrl: normalizeApiBaseUrl(raw.apiKeyBaseUrl),
-    ...normalizePrices(raw)
+    ...normalizePrices(raw),
+    costProfiles: normalizeCostProfiles(raw.costProfiles, model, {
+      local,
+      standardBudget: storedRunTokenBudget()
+    })
   };
+}
+
+/** The world's run token budget, used to seed Standard on a connection that has no profiles yet. */
+function storedRunTokenBudget() {
+  try {
+    const n = Number(getSetting(SETTINGS.runTokenBudget));
+    if (Number.isFinite(n) && n >= 0) return Math.floor(n);
+  } catch { /* settings are not ready yet */ }
+  return 60000;
 }
 
 function readProviderBank() {
@@ -709,7 +733,11 @@ async function persistProviderBank(bank) {
       apiKey: connection.apiKey,
       apiKeyBaseUrl: connection.apiKeyBaseUrl,
       inputPerM: connection.inputPerM ?? null,
-      outputPerM: connection.outputPerM ?? null
+      outputPerM: connection.outputPerM ?? null,
+      costProfiles: normalizeCostProfiles(connection.costProfiles, connection.model, {
+        local: isLikelyKeylessLocalEndpoint(connection.apiBaseUrl),
+        standardBudget: storedRunTokenBudget()
+      })
     }))
   });
 }
@@ -748,6 +776,10 @@ function copyLiveSettingsOnto(connection, expected = connection) {
     return false;
   }
   Object.assign(connection, live);
+  // The model the GM just saved belongs to the profile that is active, or the
+  // next switch would put the profile's old model back.
+  const profiles = connection.costProfiles;
+  if (profiles?.active && profiles[profiles.active]) profiles[profiles.active].model = connection.model;
   return true;
 }
 
@@ -763,12 +795,22 @@ export async function withProviderConnectionGuard(callback) {
   finally { providerConnectionDepth -= 1; }
 }
 
+function applyActiveProfileModel(connection) {
+  const profile = connection.costProfiles?.[connection.costProfiles.active];
+  if (profile) connection.model = profile.model;
+  return profile;
+}
+
 async function applyConnectionToSettings(connection) {
   return withProviderConnectionGuard(async () => {
+    const profile = applyActiveProfileModel(connection);
     await game.settings.set(MODULE_ID, SETTINGS.apiBaseUrl, connection.apiBaseUrl);
-    await game.settings.set(MODULE_ID, SETTINGS.model, connection.model);
+    await game.settings.set(MODULE_ID, SETTINGS.model, profile?.model ?? connection.model);
     await game.settings.set(MODULE_ID, SETTINGS.apiKey, connection.apiKey);
     await game.settings.set(MODULE_ID, SETTINGS.apiKeyBaseUrl, connection.apiKeyBaseUrl);
+    if (profile && Number.isFinite(profile.tokenBudget)) {
+      await game.settings.set(MODULE_ID, SETTINGS.runTokenBudget, profile.tokenBudget);
+    }
   });
 }
 
@@ -788,7 +830,11 @@ async function ensureProviderBankUnlocked() {
   const connection = {
     id: newConnectionId(),
     name: defaultConnectionName(snapshot.apiBaseUrl, snapshot.model),
-    ...snapshot
+    ...snapshot,
+    costProfiles: defaultCostProfiles(snapshot.model, {
+      local: isLikelyKeylessLocalEndpoint(snapshot.apiBaseUrl),
+      standardBudget: storedRunTokenBudget()
+    })
   };
   const next = { activeId: connection.id, connections: [connection] };
   await persistProviderBank(next);
@@ -803,6 +849,73 @@ export function listProviderConnections() {
     name: connection.name,
     active: connection.id === bank.activeId
   }));
+}
+
+/** The active connection's three cost profiles, or defaults from the live model when the bank is empty. */
+export function getActiveCostProfiles() {
+  const bank = readProviderBank();
+  const active = bank.connections.find((connection) => connection.id === bank.activeId);
+  if (active?.costProfiles) return active.costProfiles;
+  let model = "";
+  let local = false;
+  try {
+    model = String(getSetting(SETTINGS.model) ?? "").trim();
+    local = isLikelyKeylessLocalEndpoint(getSetting(SETTINGS.apiBaseUrl));
+  } catch { /* no world yet */ }
+  return defaultCostProfiles(model, { local, standardBudget: storedRunTokenBudget() });
+}
+
+/** Make one profile active and apply its model and token budget. Unknown ids fail closed. */
+export function setActiveCostProfile(id) {
+  return runProviderBankExclusive(() => setActiveCostProfileUnlocked(id));
+}
+
+async function setActiveCostProfileUnlocked(id) {
+  const wanted = String(id ?? "").trim();
+  if (!["cheap", "standard", "quality"].includes(wanted)) return false;
+  const bank = await ensureProviderBankUnlocked();
+  const active = bank.connections.find((connection) => connection.id === bank.activeId);
+  if (!active?.costProfiles?.[wanted]) return false;
+  if (active.costProfiles.active === wanted) return true;
+  active.costProfiles.active = wanted;
+  applyActiveProfileModel(active);
+  await persistProviderBank(bank);
+  await applyConnectionToSettings(active);
+  return true;
+}
+
+/**
+ * Replace the active connection's profiles. `profiles` is already validated.
+ * For code already inside runProviderBankExclusive. Applies the active
+ * profile's model and budget to the live settings.
+ */
+export async function setActiveCostProfilesUnlocked(profiles) {
+  const bank = await ensureProviderBankUnlocked();
+  const active = bank.connections.find((connection) => connection.id === bank.activeId);
+  if (!active) return null;
+  active.costProfiles = normalizeCostProfiles(profiles, active.model, {
+    local: isLikelyKeylessLocalEndpoint(active.apiBaseUrl),
+    standardBudget: storedRunTokenBudget()
+  });
+  applyActiveProfileModel(active);
+  await persistProviderBank(bank);
+  await applyConnectionToSettings(active);
+  return active.costProfiles;
+}
+
+/** The module-settings budget edit writes the active profile and nothing else. */
+function syncActiveProfileBudget(budget) {
+  return runProviderBankExclusive(() => syncActiveProfileBudgetUnlocked(budget));
+}
+
+async function syncActiveProfileBudgetUnlocked(budget) {
+  const bank = readProviderBank();
+  const active = bank.connections.find((connection) => connection.id === bank.activeId);
+  const id = active?.costProfiles?.active;
+  if (!id || !active.costProfiles[id]) return;
+  if (active.costProfiles[id].tokenBudget === budget) return;
+  active.costProfiles[id].tokenBudget = budget;
+  await persistProviderBank(bank);
 }
 
 /** Manual USD prices per 1M tokens of the active connection: `{ inputPerM, outputPerM }`, each a number or null. */
@@ -886,6 +999,7 @@ async function selectProviderConnectionUnlocked(id) {
   const leaving = bank.connections.find((connection) => connection.id === bank.activeId);
   if (leaving) copyLiveSettingsOnto(leaving);
   bank.activeId = next.id;
+  applyActiveProfileModel(next);
   await persistProviderBank(bank);
   await applyConnectionToSettings(next);
   return true;
@@ -911,7 +1025,11 @@ export function createProviderConnection({ name, apiBaseUrl, model } = {}) {
     const connection = {
       id: newConnectionId(),
       name: String(name ?? "").trim() || defaultConnectionName(snapshot.apiBaseUrl, snapshot.model),
-      ...snapshot
+      ...snapshot,
+      costProfiles: defaultCostProfiles(snapshot.model, {
+        local: isLikelyKeylessLocalEndpoint(snapshot.apiBaseUrl),
+        standardBudget: storedRunTokenBudget()
+      })
     };
     bank.connections.push(connection);
     bank.activeId = connection.id;

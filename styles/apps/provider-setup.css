@@ -185,6 +185,28 @@
   font-weight: 600;
 }
 
+.simplysf2e .spf-cost-profile-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spf-space-xs);
+}
+
+.simplysf2e .spf-cost-profile-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spf-space-xs);
+  font-weight: 600;
+}
+
+.simplysf2e .spf-cost-profile-editor .spf-cost-model {
+  flex: 1 1 100%;
+}
+
+.simplysf2e .spf-cost-profile-editor .spf-cost-model input {
+  text-align: start;
+  font-family: var(--spf-font-mono);
+}
+
 /* A section holding a validation error: warning edge, state and message
    in text plus icon, never colour alone. */
 .simplysf2e .spf-provider-fold:has(.spf-field-error:not([hidden])) {
