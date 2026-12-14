@@ -577,6 +577,9 @@ export function limitSpellCandidates(candidates, keywords = [], limit = SPELL_CA
   // Reserve relevant choices per rank before those names, within the same cap.
   const reserved = plannedPicks ? buckets.flatMap((bucket) => bucket.slice(0,
     Math.min(SPELL_CANDIDATES_PER_RANK, Math.max(0, Number(plannedPicks[bucket[0]?.rank]) || 0)))) : [];
+  // A database and a repertoire both need their cantrips. Buckets are built
+  // highest rank first, which used to fill the 96 cap before rank 0 survived.
+  reserved.sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name));
   // Ordinary rank-ten repertoires require common spells. Keep enough common
   // ranked options even when rare exact-name matches occupy the top buckets.
   // Lower-base spells can legally be learned heightened; cantrips cannot.
@@ -585,7 +588,12 @@ export function limitSpellCandidates(candidates, keywords = [], limit = SPELL_CA
     .sort((a, b) => score(b) - score(a)
       || b.rank - a.rank || a.name.localeCompare(b.name))
     .slice(0, Math.min(SPELL_CANDIDATES_PER_RANK, plannedPicks[10])) : [];
-  const priority = [...new Set([...commonOptions, ...reserved, ...exact])];
+  // Cantrips first, then the rank-ten commons a repertoire must keep, then the
+  // other planned ranks, then exact names. Highest-rank-first used to fill
+  // the 96 cap before cantrips survived.
+  const cantrips = reserved.filter((candidate) => candidate.rank === 0);
+  const plannedRanks = reserved.filter((candidate) => candidate.rank !== 0);
+  const priority = [...new Set([...cantrips, ...commonOptions, ...plannedRanks, ...exact])];
   const target = kw.length
     ? Math.min(limit, Math.max(SPELL_CANDIDATE_FLOOR, matchedCount, new Set([...commonOptions, ...reserved]).size))
     : limit;
@@ -722,10 +730,21 @@ export function limitFeatCandidates(
     if (!byLevel.has(level)) byLevel.set(level, []);
     byLevel.get(level).push(candidate);
   }
-  const buckets = [...byLevel.entries()]
-    .sort(([a], [b]) => b - a)
-    .map(([, entries]) => evenlySpaced(
-      entries.sort((a, b) => a.name.localeCompare(b.name)),
+  const levels = [...byLevel.keys()].sort((a, b) => a - b);
+  const interleaved = [];
+  let lo = 0;
+  let hi = levels.length - 1;
+  while (lo <= hi) {
+    interleaved.push(levels[hi]);
+    hi -= 1;
+    if (lo <= hi) {
+      interleaved.push(levels[lo]);
+      lo += 1;
+    }
+  }
+  const buckets = interleaved
+    .map((level) => evenlySpaced(
+      byLevel.get(level).sort((a, b) => a.name.localeCompare(b.name)),
       FEAT_CANDIDATES_PER_LEVEL
     ));
   const exact = list

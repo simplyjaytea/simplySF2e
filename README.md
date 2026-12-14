@@ -105,7 +105,7 @@ These appear directly in **Configure Settings → SimplySF2e**:
 | **Creativity (temperature)** | 0.8 (range 0–2) | Higher gives more surprising concepts. Matching and selection steps always run at temperature 0. |
 | **Max response tokens** | 8000 | Upper limit for one AI response. Each step uses its own smaller cap where it can. |
 | **Request timeout (seconds)** | 90 | Abort a request if the provider sends **no data** for this long. Responses stream, so this setting does not cut off a slow model that keeps sending text. |
-| **Run token budget** | 60,000 | Stop a run when its chat-model calls reach this total. Jev fast picks do not count. Set 0 to disable. |
+| **Run token budget** | 60,000 | Stop a run when its chat-model calls reach this total. Jev fast picks do not count. Set 0 to disable. The status-bar cost profile (Cheap, Standard, Quality) replaces this number while that profile is selected. |
 | **Run deadline (minutes)** | 5 | Stop the whole run after this many minutes, even if data is still arriving. Set 0 to disable. |
 | **Free Archetype variant rule** | Off | Gives generated player characters the variant's extra archetype feat slot at each even level. Picks that cannot be proven legal are left empty, not guessed. |
 | **Interface sounds** | Off | Off, Quiet or Normal. Short cues when a run starts, a result is ready, something is created, or a run fails. Set per browser, heard only by you, and scaled by Foundry's Interface volume. **Test sounds** in the module settings plays all four. |
@@ -242,6 +242,8 @@ Spells and their ranks, DCs or damage written into published ability text, the r
 
 ### Compare AI runs
 
+The status bar's **Cost profile** select switches Cheap, Standard and Quality for the active connection. Each profile keeps its own model, run token budget and encounter build width. Edit them under **Cost profiles** in Provider Setup. Standard starts as the current model, the current token budget and the usual width (three creatures at a time, or one on a local server). Cheap starts at 20,000 tokens and one creature at a time. Quality starts at 120,000 tokens, or with the limit off if Standard's budget is 0. An encounter of more than four creatures asks before it runs and shows a rough token estimate for the profile in use.
+
 Open **AI run history** in a Generator result to see the last five successful runs for that mode in this page session. Select two to compare, or switch connections in the status bar and select **Replay** to try the same brief and inputs on the active model. Replay creates a preview and uses AI tokens. History keeps no provider credentials and clears on reload.
 
 ## Using the Item Forge
@@ -345,7 +347,7 @@ Before you roll back, back up your world.
 
 - **What is sent.** Each generation sends your description, the generator's own instructions, and lists of candidate compendium entries (spells, feats, equipment, abilities and so on, mostly by name with the details the AI needs to choose between them) to the provider of the active connection. [Fast picks (Jev)](#fast-picks-jev) go to openrouter.ai or TypeSafe instead, using Jev's chosen source. A Reskin also sends the dropped creature's name, level, rarity, traits, blurb and the names of its strikes and abilities. Nothing else in the world is sent. A hosted provider's own data policy applies to what it receives. A local Ollama or LM Studio server keeps everything on your machine.
 - **Where keys live.** API keys, the saved-connections list and manual prices are stored in **client** scope, meaning in your own browser only. They are not synced to the world or to other users, and the normal settings screen never displays them. Each key is sent, as a bearer token, only to the exact endpoint it was authorized for. Because keys are per browser, a second GM, or you on another computer, must enter the key again.
-- **What is shared with the world.** The active **API Base URL** and **Model** are **world** settings, so every client in the world can read them. Switching connections updates them for the world. Because of that, a URL that carries a user name, password or key-like query parameter is refused when you save. Temperature, max tokens, request timeout, run token budget, run deadline, Free Archetype, compendium sources, custom presets and the campaign lore sheet are also world settings.
+- **What is shared with the world.** The active **API Base URL** and **Model** are **world** settings, so every client in the world can read them. Switching connections, or switching a cost profile, updates the model (and, for a profile, the run token budget) for the world. Because of that, a URL that carries a user name, password or key-like query parameter is refused when you save. Temperature, max tokens, request timeout, run token budget, run deadline, Free Archetype, compendium sources, custom presets and the campaign lore sheet are also world settings.
 - **Bug reports.** Copying a report does not send it anywhere. **Open GitHub issue** opens the issue form without the report. GitHub receives the report only if you paste it and submit the issue.
 
 ## Status

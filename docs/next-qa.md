@@ -53,4 +53,26 @@ Queued for the milestone PR that carries this batch:
 | Saved-URL warning, 31.5 | Every tool window's status strip shows the credential warning until the URL is fixed. |
 | Campaign lore, 31.6 | The Manage-presets lore sheet persists, shapes fiction, and costs about its length once per concept. |
 
-No other QA IDs are queued for the next milestone.
+No other QA IDs were queued before the cost-profile batch.
+
+## Cost profiles (2026-12-14)
+
+Queued for the milestone PR that carries this batch:
+
+| Workflow | Checks to run in Foundry |
+| --- | --- |
+| Status-bar switch, 32.1 | Cheap, Standard and Quality change the model and the run token budget. A running generation refuses the switch. |
+| Profile editor, 32.2 | Provider Setup stores a model and budget on each profile. A Cheap run uses that model and stops at its budget. |
+| Large encounter, 32.3 | More than four creatures asks first, names the profile and a rough token estimate, and cancel spends nothing. |
+| Local width, 32.4 | A local connection still builds one creature at a time when the profile asks for more. |
+| Encounter estimate, 32.5 | The encounter form shows the profile's token estimate and updates it when party size, threat, or the profile changes. Manual prices add an approximate dollar figure. |
+| Limited spit, 32.6 | An occasional single-target ability recharges for 1d4 rounds and deals the lower damage. The creature's own description on the sheet stays complete. |
+
+## Run estimates (2026-12-14)
+
+| Workflow | Checks to run in Foundry |
+| --- | --- |
+| Other windows, 33.1 | Monster, character, Shop, Treasure and Item Forge show a token estimate before Create. A caster monster estimates higher and the line says "with spellcasting". A character's line covers only the opening requests. |
+| Technomancer cantrips, 33.2 | A level 20 Technomancer's spell list includes cantrips. |
+| Anthropic cache, 33.3 | An Anthropic model on OpenRouter may cache the standing prompt. A rejection retries once as a plain system message. Other providers are unchanged. |
+| Next run label, 33.4 | With a result on screen, the estimate begins with "Next run." An empty window does not. |

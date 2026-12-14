@@ -437,4 +437,41 @@ const hasCap = (body) => "max_tokens" in body || "max_completion_tokens" in body
   assert.equal(calls, 1);
   assert.equal(waited, false);
 }
+// --- 9. Anthropic cache falls back when the 400 does not name the field ----
+{
+  const OPENROUTER = "https://openrouter.ai/api/v1";
+  const contentIsCached = (body) => Array.isArray(body.messages[0].content);
+  useEndpoint(OPENROUTER, "anthropic/claude-sonnet-5");
+  const unnamed = stubFetch((body) => (contentIsCached(body)
+    ? bad400("messages.0.content: expected a string")
+    : jsonOk()));
+  await testProviderConnection();
+  assert.equal(unnamed.length, 2, "an unnamed 400 retries once without the cache hint");
+  assert.equal(contentIsCached(unnamed[0]), true);
+  assert.equal(unnamed[1].messages[0].content, "You are a connection health check. Return only valid JSON.");
+  const remembered = stubFetch(() => jsonOk());
+  await testProviderConnection();
+  assert.equal(remembered.length, 1, "the next request skips the cache hint");
+  assert.equal(typeof remembered[0].messages[0].content, "string");
+
+  // A named field still negotiates first. The cache array stays until a later
+  // error actually fails to name a known parameter.
+  useEndpoint(OPENROUTER, "anthropic/claude-sonnet-5");
+  const namedCap = stubFetch((body) => ("max_tokens" in body
+    ? bad400("Unsupported parameter: 'max_tokens'")
+    : jsonOk()));
+  await testProviderConnection();
+  assert.equal(namedCap.length, 2);
+  assert.equal(contentIsCached(namedCap[1]), true, "a named max_tokens error does not drop the cache hint");
+  assert.equal("max_tokens" in namedCap[1], false);
+
+  // A second unnamed rejection is the provider's own error, not a loop.
+  useEndpoint(OPENROUTER, "anthropic/claude-haiku");
+  const stuck = stubFetch(() => bad400("messages.0.content: expected a string"));
+  const { error } = await settle(testProviderConnection());
+  assert.equal(stuck.length, 2, "flatten once, then surface the error");
+  assert.ok(error instanceof AIRequestError);
+  assert.match(error.message, /expected a string/);
+}
+
 console.log("ai.r3.test.mjs: ok");

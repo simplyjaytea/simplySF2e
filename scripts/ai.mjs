@@ -5,6 +5,7 @@ import {
 import { AI_TASK, completionOptionsFor } from "./ai-task-profiles.mjs";
 import { fetchWithBackoff } from "./ai-transport.mjs";
 import { estimateTokens, normalizeUsage } from "./tokens.mjs";
+import { clipGroundingText } from "./text.mjs";
 import { combineUsage } from "./cost.mjs";
 import { runBudgetProblem, spendRunTokens, remainingDeadlineMs, getRunBudget } from "./run-budget.mjs";
 import { createCandidateEncoder, encodeFeatCandidateSlots, resolveEncodedFeatPicks } from "./ai-candidate-format.mjs";
@@ -170,6 +171,12 @@ export function lootGuide(amount, subject = "creature") {
    it is repeated in every selection request of a run. */
 const GM_SELECTION_PRIORITY = "The GM's explicit concept constraints override first-draft ideas and default counts: when the GM asks for none or few of something, choose none or few, and never add filler.";
 
+/** The description a later selector sees: short enough to repeat, never the whole sheet text. */
+function groundingDescription(description) {
+  const clipped = clipGroundingText(description);
+  return clipped ? `Description: ${clipped}` : null;
+}
+
 /** One catalog entry as the model sees it: the short ID, then the exact name. */
 const catalogEntry = (candidate) => `${candidate.id} ${candidate.name}`;
 
@@ -258,7 +265,7 @@ JSON schema (all top-level keys required). Inside "senses", "strikes" and "speci
       "shape": "cone"|"line"|null, // area-blast only
       "size": "small"|"medium"|"large"|null, // templates; null = medium; targeted: small = within reach, medium and large = at range
       "save": "reflex"|"fortitude"|"will"|null, // area-blast (default reflex), aura damage (default fortitude) or targeted; not used for aura conditions
-      "use": "at-will"|"limited"|null // area-blast only; null = at-will; "limited" when the creature must recharge it
+      "use": "at-will"|"limited"|null // area-blast or targeted; null = at-will; "limited" when the creature must recharge it
     }
   ],
 ${spellFields}
@@ -279,7 +286,7 @@ Design guidance (scale road maps):
 - Skirmisher: high Ref, fast speeds, moderate everything else.
 - Soldier: high AC, high Fort, high attack with moderate damage.${casterGuidance}
 - Use published bestiary glossary abilities wherever they fit, copying exact names. The module selects them from the compendium afterward and keeps their real working automation; where a glossary ability is published without numbers, the module fills its DC, damage, size and distance from the creature's level, so never write numbers for glossary abilities.
-- For a bespoke cone or line breath or blast, set template to area-blast and choose its enum fields; never write its numbers or mechanics. For a bespoke aura that affects creatures around the creature, set template to aura, kind to condition or damage, and choose its enum fields; never write its numbers or mechanics. For a bespoke attack-like ability against one creature (a venom spit, a mind spike, a crushing grip), set template to targeted, a cost other than passive, and a damageType, a condition or both. Other bespoke signature abilities remain short narrative-only descriptions with their cost. Use a published glossary aura instead when one fits.
+- For a bespoke cone or line breath or blast, set template to area-blast and choose its enum fields; never write its numbers or mechanics. For a bespoke aura that affects creatures around the creature, set template to aura, kind to condition or damage, and choose its enum fields; never write its numbers or mechanics. For a bespoke attack-like ability against one creature (a venom spit, a mind spike, a crushing grip), set template to targeted, a cost other than passive, and a damageType, a condition or both; set use to limited only when the creature cannot use it every round. Other bespoke signature abilities remain short narrative-only descriptions with their cost. Use a published glossary aura instead when one fits.
 - Traits, languages, senses and speeds must follow Starfinder 2e conventions.`;
 }
 
@@ -414,7 +421,7 @@ Loot should be ${lootGuide(amount)}`;
     concept.gmPrompt ? `Original GM request: ${concept.gmPrompt}` : null,
     `Creature: ${concept.name} (level ${concept.level}, ${concept.rarity} rarity)`,
     concept.blurb ? `Blurb: ${concept.blurb}` : null,
-    concept.description ? `Description: ${concept.description}` : null,
+    groundingDescription(concept.description),
     concept.traits.length ? `Traits: ${concept.traits.join(", ")}` : null,
     concept.equipment?.length ? `Already carried equipment: ${concept.equipment.map((item) => item.name).join(", ")}` : null
   ].filter((line) => line !== null).join("\n");
@@ -598,7 +605,7 @@ Give 3-6 lowercase keywords describing the KINDS of spells that fit this creatur
     concept.gmPrompt ? `Original GM request: ${concept.gmPrompt}` : null,
     `Creature: ${concept.name} (level ${concept.level})`,
     concept.blurb ? `Blurb: ${concept.blurb}` : null,
-    concept.description ? `Description: ${concept.description}` : null,
+    groundingDescription(concept.description),
     `Traits: ${concept.traits.join(", ")}`,
     `Tradition: ${tradition}`
   ].filter((line) => line !== null).join("\n");
@@ -758,7 +765,7 @@ ${focusCandidates.length ? "Choose up to three focusSpellIds only from the provi
     concept.gmPrompt ? `Original GM request: ${concept.gmPrompt}` : null,
     `${pcPlan ? "Character" : "Creature"}: ${concept.name} (level ${concept.level})`,
     concept.blurb ? `Blurb: ${concept.blurb}` : null,
-    concept.description ? `Description: ${concept.description}` : null,
+    groundingDescription(concept.description),
     `Traits: ${concept.traits.join(", ")}`,
     `Tradition: ${concept.spellcasting.tradition}. Maximum spell rank: ${maxRank}.`,
     concept.spellcasting.spells.length
@@ -870,7 +877,7 @@ Pick weapons matching its strikes, useful consumables and plausible everyday gea
     concept.gmPrompt ? `Original GM request: ${concept.gmPrompt}` : null,
     `Creature: ${concept.name} (level ${concept.level})`,
     concept.blurb ? `Blurb: ${concept.blurb}` : null,
-    concept.description ? `Description: ${concept.description}` : null,
+    groundingDescription(concept.description),
     `Traits: ${concept.traits.join(", ")}`,
     concept.strikes.length
       ? `Strikes: ${concept.strikes.map((s) => `${s.name} (${s.type})`).join(", ")}`
@@ -1137,7 +1144,7 @@ Choose feats that fit the creature's role and tactics. Do not choose a feat more
     concept.gmPrompt ? `Original GM request: ${concept.gmPrompt}` : null,
     `Creature: ${concept.name} (level ${concept.level})`,
     concept.blurb ? `Blurb: ${concept.blurb}` : null,
-    concept.description ? `Description: ${concept.description}` : null,
+    groundingDescription(concept.description),
     `First-draft feat ideas (inspiration only): ${concept.feats.map((feat) => typeof feat === "string" ? feat : feat.name).join(", ")}`,
     "",
     "Feat catalog (ID then exact name):",
@@ -1184,7 +1191,7 @@ Choose the actions that fit the creature's role and tactics. Omit a proposed abi
     concept.gmPrompt ? `Original GM request: ${concept.gmPrompt}` : null,
     `Creature: ${concept.name} (level ${concept.level})`,
     concept.blurb ? `Blurb: ${concept.blurb}` : null,
-    concept.description ? `Description: ${concept.description}` : null,
+    groundingDescription(concept.description),
     `Draft ability ideas: ${concept.specialAbilities.map((ability) => ability.glossary ?? ability.name).join(", ")}`,
     "",
     "Bestiary action catalog (ID then exact name):",
@@ -1247,7 +1254,7 @@ Choose the option that best fits the creature's role, theme and tactics and does
     concept.gmPrompt ? `Original GM request: ${concept.gmPrompt}` : null,
     `Creature: ${concept.name} (level ${concept.level})`,
     concept.blurb ? `Blurb: ${concept.blurb}` : null,
-    concept.description ? `Description: ${concept.description}` : null,
+    groundingDescription(concept.description),
     concept.traits?.length ? `Traits: ${concept.traits.join(", ")}` : null,
     kind === "spell" && concept.spellcasting?.tradition ? `Tradition: ${concept.spellcasting.tradition}` : null,
     `Replacing: ${current}`,
@@ -1680,7 +1687,7 @@ Pick exactly ${count} DISTINCT items (fewer only if the list is shorter) that th
     `Shop: ${concept.name}`,
     concept.shopkeeper ? `Shopkeeper: ${concept.shopkeeper}` : null,
     concept.blurb ? `Blurb: ${concept.blurb}` : null,
-    concept.description ? `Description: ${concept.description}` : null,
+    groundingDescription(concept.description),
     concept.keywords.length ? `Sells: ${concept.keywords.join(", ")}` : null,
     "",
     ITEM_CATALOG_HEADING,
@@ -1749,7 +1756,7 @@ Pick up to ${count} DISTINCT items this hoard would plausibly contain, matching 
   const user = [
     gmPrompt ? `GM theme: ${gmPrompt}` : null,
     `Hoard: ${concept.name}`,
-    concept.description ? `Description: ${concept.description}` : null,
+    groundingDescription(concept.description),
     concept.keywords.length ? `Likely contents: ${concept.keywords.join(", ")}` : null,
     "",
     ITEM_CATALOG_HEADING,
@@ -1776,6 +1783,25 @@ Pick up to ${count} DISTINCT items this hoard would plausibly contain, matching 
  * @param {(p: {phase: "thinking"|"writing", tokens: number}) => void} [args.onProgress]
  * @returns {Promise<{content: string, usage: object}>}
  */
+/** Anthropic on OpenRouter can cache the stable system prompt. Other providers keep a plain string. */
+export function anthropicOnOpenRouter(baseUrl, model) {
+  const host = String(baseUrl ?? "").toLowerCase();
+  const name = String(model ?? "").toLowerCase();
+  return host.includes("openrouter.ai") && (name.startsWith("anthropic/") || name.includes("claude"));
+}
+
+/** Chat Completions messages. `cache` marks the system text for Anthropic prompt caching. */
+export function chatCompletionMessages({ system, user, developer = false, cache = false } = {}) {
+  const role = developer ? "developer" : "system";
+  const content = cache
+    ? [{ type: "text", text: system, cache_control: { type: "ephemeral" } }]
+    : system;
+  return [
+    { role, content },
+    { role: "user", content: user }
+  ];
+}
+
 async function requestCompletion({ task, system, user, onProgress, signal, retryAttempt = 0, retryBudget = { remaining: 1 } }) {
   throwIfGenerationCancelled(signal);
   const problem = runBudgetProblem(signal);
@@ -1807,6 +1833,16 @@ async function requestCompletion({ task, system, user, onProgress, signal, retry
   const officialDeepSeek = isOfficialDeepSeekEndpoint(baseUrl);
   const officialOpenAI = isOfficialOpenAIEndpoint(baseUrl);
   const tokenLimitField = officialOpenAI ? "max_completion_tokens" : "max_tokens";
+  const memoryKey = `${baseUrl}\n${model}`;
+  if (!providerParameterMemory.has(memoryKey)) providerParameterMemory.set(memoryKey, new Set());
+  const rememberedParameters = providerParameterMemory.get(memoryKey);
+  const rejectedParameters = new Set(rememberedParameters);
+  const rejectParameter = (param) => {
+    rejectedParameters.add(param);
+    rememberedParameters.add(param);
+  };
+  const cacheAnthropic = !rememberedParameters.has("cache_control")
+    && anthropicOnOpenRouter(baseUrl, model);
   const body = {
     model,
     temperature: completionOptions.temperature,
@@ -1821,24 +1857,14 @@ async function requestCompletion({ task, system, user, onProgress, signal, retry
     // Ask for exact token usage in the final stream chunk (OpenAI-style;
     // DeepSeek sends it regardless). Dropped first if the provider 400s.
     stream_options: { include_usage: true },
-    messages: [
-      { role: officialOpenAI ? "developer" : "system", content: system },
-      { role: "user", content: user }
-    ],
+    messages: chatCompletionMessages({
+      system, user, developer: officialOpenAI, cache: cacheAnthropic
+    }),
     response_format: { type: "json_object" }
   };
 
-  // Start from what this endpoint + model already rejected: same removals,
-  // same role and the same token-cap name, so a known-picky provider costs
-  // one POST per request. A remembered removal never drops the only cap.
-  const memoryKey = `${baseUrl}\n${model}`;
-  if (!providerParameterMemory.has(memoryKey)) providerParameterMemory.set(memoryKey, new Set());
-  const rememberedParameters = providerParameterMemory.get(memoryKey);
-  const rejectedParameters = new Set(rememberedParameters);
-  const rejectParameter = (param) => {
-    rejectedParameters.add(param);
-    rememberedParameters.add(param);
-  };
+  // A remembered removal never drops the only cap. Same role and the same
+  // token-cap name, so a known-picky provider costs one POST per request.
   for (const param of rejectedParameters) {
     if (param === "developer_role") {
       if (body.messages[0]?.role === "developer") body.messages[0].role = "system";
@@ -1908,14 +1934,25 @@ async function requestCompletion({ task, system, user, onProgress, signal, retry
     // Some OpenAI-compatible providers reject stream_options, response_format
     // or streaming. Retry without a parameter ONLY when a 400/422 body actually
     // names it as a whole token (longest-first, and "upstream" or
-    // "stream_options" never count as "stream");
-    // any other validation error fails fast with its own message.
+    // "stream_options" never count as "stream").
+    // The Anthropic cache hint is the exception: a 400 that names no known
+    // field still retries once as a plain system string, because gateways
+    // often reject the content array without saying cache_control.
     while (response.status === 400 || response.status === 422) {
       // Keep enough provider text to find a named compatibility field even
       // after a verbose gateway preamble. The user-facing formatter below
       // still caps the detail to a compact notification.
       const detail = await safeErrorDetail(response, 4096, controller.signal);
       const normalizedDetail = detail.toLowerCase();
+      const cacheSent = Array.isArray(body.messages[0]?.content)
+        && !rejectedParameters.has("cache_control");
+      if (cacheSent && namesParameter(normalizedDetail, "cache_control")) {
+        body.messages[0].content = system;
+        rejectParameter("cache_control");
+        resetIdle();
+        response = await postChatCompletion(baseUrl, apiKey, body, controller.signal, retryBudget, onBackoff);
+        continue;
+      }
       if (
         body.messages[0]?.role === "developer"
         && namesParameter(normalizedDetail, "developer")
@@ -1934,6 +1971,13 @@ async function requestCompletion({ task, system, user, onProgress, signal, retry
         "temperature", "max_tokens", "thinking", "stream"
       ].find((param) => param in body && namesParameter(normalizedDetail, param));
       if (!offending) {
+        if (cacheSent) {
+          body.messages[0].content = system;
+          rejectParameter("cache_control");
+          resetIdle();
+          response = await postChatCompletion(baseUrl, apiKey, body, controller.signal, retryBudget, onBackoff);
+          continue;
+        }
         throw providerApiErrorFromDetail(response, detail);
       }
       // OpenAI reasoning models require max_completion_tokens, while some

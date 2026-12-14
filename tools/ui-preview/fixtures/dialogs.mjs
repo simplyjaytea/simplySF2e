@@ -61,6 +61,22 @@ function providerSetup(selected, patch = {}) {
     priceErrorField: null,
     pricesSummary: null,
     jevOpen: false,
+    costProfilesOpen: false,
+    costProfileError: null,
+    localCostProfile: ["ollama", "lmstudio"].includes(selected),
+    costProfileSummary: `Standard · 60,000 tokens · ${["ollama", "lmstudio"].includes(selected) ? 1 : 3} at a time`,
+    costProfileRows: ["cheap", "standard", "quality"].map((id) => {
+      const width = id === "cheap" || ["ollama", "lmstudio"].includes(selected) ? 1 : 3;
+      return {
+        id,
+        label: id === "cheap" ? "Cheap" : id === "standard" ? "Standard" : "Quality",
+        active: id === "standard",
+        model: id === "cheap" ? "deepseek/deepseek-v4.1-flash" : "anthropic/claude-sonnet-5",
+        tokenBudget: id === "cheap" ? 20000 : id === "standard" ? 60000 : 120000,
+        budgetInvalid: false,
+        widths: [1, 2, 3].map((n) => ({ n, selected: n === width }))
+      };
+    }),
     showLocalHint: ["ollama", "lmstudio", "custom"].includes(selected),
     localServerHint: localize("SIMPLYSF2E.ProviderSetup.LocalServerHint", { origin: "http://localhost:30000" }),
     ...patch
@@ -107,7 +123,7 @@ function sources(patch = {}) {
 const preset = (id, name) => ({ id, name });
 
 export default [
-  { id: "provider-setup-saved", app: "provider-setup", context: providerSetup("openrouter") },
+  { id: "provider-setup-saved", app: "provider-setup", context: providerSetup("openrouter"), open: ["details[data-section='cost-profiles']"] },
   {
     id: "provider-setup-fresh",
     app: "provider-setup",

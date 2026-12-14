@@ -111,6 +111,26 @@ export class ItemForgeApp extends SpfApp {
     });
   }
 
+  #costProfileContext() {
+    const strip = this._costProfileStrip?.();
+    if (!strip) {
+      return {
+        costProfiles: [
+          { id: "cheap", label: "Cheap", active: false },
+          { id: "standard", label: "Standard", active: true },
+          { id: "quality", label: "Quality", active: false }
+        ],
+        costProfileDetail: ""
+      };
+    }
+    return { costProfiles: strip.choices, costProfileDetail: strip.detail };
+  }
+
+  #quoteNext(quote, showing) {
+    if (!quote || !showing) return quote;
+    return { ...quote, next: true };
+  }
+
   async _prepareContext() {
     const equipmentPacks = getPacksFor("equipment");
     const authState = getProviderRequestConfig();
@@ -141,6 +161,8 @@ export class ItemForgeApp extends SpfApp {
         authState.baseUrl && authState.hasConfiguredApiKey && !authState.apiKeyIsBound && !authState.apiKeyInsecure
       ),
       model: authState.model,
+      ...this.#costProfileContext(),
+      runQuote: this.#quoteNext(this._modeQuote?.("forge") ?? null, Boolean(this.#concept || this.#itemData)),
       promptPlaceholder: game.i18n.localize(PROMPT_PLACEHOLDER_KEYS[this.#input.kind] ?? "SIMPLYSF2E.ItemForge.PromptPlaceholder"),
       minLevel: MIN_ITEM_LEVEL,
       maxLevel: MAX_ITEM_LEVEL,

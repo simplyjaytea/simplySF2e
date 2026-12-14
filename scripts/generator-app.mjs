@@ -310,6 +310,89 @@ export class GeneratorApp extends SpfApp {
   }
 
 
+  /** Status-bar profile select. Tests that stub SpfApp still get a select. */
+  #costProfileContext() {
+    const strip = this._costProfileStrip?.();
+    if (!strip) {
+      return {
+        costProfiles: [
+          { id: "cheap", label: "Cheap", active: false },
+          { id: "standard", label: "Standard", active: true },
+          { id: "quality", label: "Quality", active: false }
+        ],
+        costProfileDetail: ""
+      };
+    }
+    return { costProfiles: strip.choices, costProfileDetail: strip.detail };
+  }
+
+  /** Party, threat and level as the form shows them, so the quote matches the next click. */
+  #encounterPlan() {
+    const levelRaw = Number(this.element?.querySelector?.('[name="level"]')?.value);
+    const partyRaw = Number(this.element?.querySelector?.('[name="partySize"]')?.value);
+    const threat = this.element?.querySelector?.('[name="threat"]')?.value;
+    return {
+      level: Number.isFinite(levelRaw) ? Math.min(20, Math.max(1, Math.round(levelRaw))) : this.#input.level,
+      partySize: Number.isFinite(partyRaw) ? Math.min(8, Math.max(1, Math.round(partyRaw))) : this.#input.partySize,
+      threat: Object.hasOwn(THREATS, threat) ? threat : this.#input.threat
+    };
+  }
+
+  #runQuote() {
+    if (this.#input.mode === "encounter" || typeof this._modeQuote !== "function") return null;
+    const box = this.element?.querySelector?.('[name="allowSpellcasting"]');
+    const spellcasting = box ? Boolean(box.checked) : Boolean(this.#input.allowSpellcasting);
+    return this.#quoteForResult(this._modeQuote(this.#input.mode, { spellcasting }));
+  }
+
+  #quoteForResult(quote) {
+    if (!quote) return null;
+    const mode = this.#input.mode;
+    const showing = Boolean(this.#created || this.#characterReview)
+      || (mode === "encounter" && this.#encounter)
+      || (mode === "character" && this.#pcConcept)
+      || (mode === "reskin" && this.#reskinFlavor)
+      || this.#creaturePreviewActive();
+    return showing ? { ...quote, next: true } : quote;
+  }
+
+  #encounterQuote() {
+    if (this.#input.mode !== "encounter" || typeof this._encounterQuoteText !== "function") return null;
+    const plan = this.#encounterPlan();
+    try {
+      const composition = composeEncounter(plan.threat, plan.partySize, plan.level);
+      const creatures = composition.members.reduce((sum, member) => sum + member.count, 0);
+      return this.#quoteForResult(this._encounterQuoteText({ creatures, groups: composition.members.length }));
+    } catch {
+      return this.#quoteForResult(this._encounterQuoteText({ impossible: true }));
+    }
+  }
+
+  #paintEncounterQuote() {
+    const node = this.element?.querySelector?.("[data-encounter-quote]");
+    const quote = this.#encounterQuote();
+    if (!node || !quote) return;
+    const span = node.querySelector(".spf-quote-text");
+    if (span) span.textContent = quote.text;
+    node.classList.toggle("spf-encounter-quote-over", quote.over);
+    const icon = node.querySelector("i");
+    if (icon) icon.className = `fa-solid ${quote.over ? "fa-triangle-exclamation" : "fa-coins"}`;
+  }
+
+  #paintRunQuote() {
+    const node = this.element?.querySelector?.("[data-run-quote]");
+    const quote = this.#runQuote();
+    if (!node || !quote) return;
+    const span = node.querySelector(".spf-quote-text");
+    if (span) span.textContent = quote.text;
+    node.classList.toggle("spf-encounter-quote-over", quote.over);
+  }
+
+  async _switchCostProfile(id) {
+    await super._switchCostProfile(id);
+    this.#paintEncounterQuote();
+  }
+
   async _prepareContext() {
     const authState = getProviderRequestConfig();
     const authWarningKey = getProviderAuthWarningKey(authState);
@@ -347,6 +430,7 @@ export class GeneratorApp extends SpfApp {
         authState.baseUrl && authState.hasConfiguredApiKey && !authState.apiKeyIsBound && !authState.apiKeyInsecure
       ),
       model: authState.model,
+      ...this.#costProfileContext(),
       rarities: [
         { value: "common", label: "SIMPLYSF2E.Rarity.Common" },
         { value: "uncommon", label: "SIMPLYSF2E.Rarity.Uncommon" },
@@ -371,6 +455,8 @@ export class GeneratorApp extends SpfApp {
         selected: p.selected
       })),
       encounterMode: this.#input.mode === "encounter",
+      encounterQuote: this.#encounterQuote(),
+      runQuote: this.#runQuote(),
       party: this.#input.mode === "encounter" ? activeParty() : null,
       characterMode: this.#input.mode === "character",
       monsterMode: this.#input.mode === "monster",
@@ -614,6 +700,11 @@ export class GeneratorApp extends SpfApp {
     if (partId !== "brief") return;
     bindPromptErrorClear(element, () => { this.#promptError = false; });
     this.#playModeSlide(element);
+    const paintQuote = () => this.#paintEncounterQuote();
+    element.querySelector('[name="partySize"]')?.addEventListener("input", paintQuote);
+    element.querySelector('[name="level"]')?.addEventListener("input", paintQuote);
+    element.querySelector('[name="threat"]')?.addEventListener("change", paintQuote);
+    element.querySelector('[name="allowSpellcasting"]')?.addEventListener?.("change", () => this.#paintRunQuote());
     // The re-level box on screen now belongs to this source.
     this.#relevelShownFor = this.#reskinSource;
     element.querySelector('select[name="preset"]')?.addEventListener("change", () => {
@@ -784,6 +875,7 @@ export class GeneratorApp extends SpfApp {
     // 1-20; only Single mode's creature Level goes -1..24.
     const [min, max] = ["monster", "npc"].includes(this.#input.mode) ? [-1, 24] : [1, 20];
     input.value = Math.min(max, Math.max(min, (Number.isNaN(current) ? 1 : current) + delta));
+    this.#paintEncounterQuote();
   }
 
   static #onPartyUp() {
@@ -815,6 +907,7 @@ export class GeneratorApp extends SpfApp {
     if (!input) return;
     const current = Number.parseInt(input.value, 10);
     input.value = Math.min(8, Math.max(1, (Number.isNaN(current) ? 4 : current) + delta));
+    this.#paintEncounterQuote();
   }
 
   static async #onCancelGeneration() {
@@ -1035,6 +1128,31 @@ export class GeneratorApp extends SpfApp {
    * through the normal single-creature pipeline.
    */
   async #generateEncounter(isRandom = false, replay = null) {
+    const { level: partyLevel, partySize, threat, rarity } = this.#input;
+    // Compose before the run starts so a large encounter can be declined
+    // without a busy flash, and a budget that cannot be built still reports
+    // through the same failure path as before.
+    let composition;
+    try {
+      composition = composeEncounter(threat, partySize, partyLevel);
+    } catch (err) {
+      this.#stashPreview();
+      this.#beginBusy();
+      this.#error = null;
+      this.#created = null;
+      this.#manifest = null;
+      this.#concept = null;
+      this.#resolved = null;
+      this.#pcConcept = null;
+      this.#pcResolved = null;
+      this._tokenUsage = [];
+      this.#noteGenerationFailure(err, "encounter generation");
+      this.#encounter = null;
+      this.#endBusy({ finishRun: true });
+      await this.render();
+      return;
+    }
+    if (this._confirmLargeEncounter && !await this._confirmLargeEncounter(composition)) return;
     this.#stashPreview();
     this.#beginBusy();
     this.#error = null;
@@ -1045,9 +1163,7 @@ export class GeneratorApp extends SpfApp {
     this.#pcConcept = null;
     this.#pcResolved = null;
     this._tokenUsage = [];
-    const { level: partyLevel, partySize, threat, rarity } = this.#input;
     try {
-      const composition = composeEncounter(threat, partySize, partyLevel);
       const memberLabel = (i) => game.i18n.format("SIMPLYSF2E.Progress.Member", {
         index: i + 1, total: composition.members.length
       });
@@ -1076,6 +1192,7 @@ export class GeneratorApp extends SpfApp {
         treasureAmount: this.#input.treasureAmount,
         local: isLikelyKeylessLocalEndpoint(getSetting(SETTINGS.apiBaseUrl)),
         ...context,
+        concurrency: this._activeCostProfile?.().concurrency,
         onStep: (id) => this._setStep(id)
       });
       this.#markPreview(run);

@@ -4,13 +4,24 @@ import {
   apiBaseUrlCredentialInfo,
   getActiveProviderPrices,
   getJevRequestConfig,
+  getActiveCostProfiles,
   getProviderRequestConfig,
   getSetting,
   interfaceSoundLevel,
   interfaceSoundVolume,
   selectProviderConnection,
+  setActiveCostProfile,
   SETTINGS
 } from "./settings.mjs";
+import {
+  COST_PROFILE_IDS,
+  COST_PROFILE_LABEL_KEYS,
+  encounterConfirmNeeded,
+  encounterSize,
+  encounterTokenEstimate,
+  runTokenEstimate
+} from "./cost-profiles.mjs";
+import { encounterConcurrency } from "./pool.mjs";
 import { BUG_REPORT_ISSUE_URL, captureFailure, formatBugReport, gatherEnvironment } from "./bug-report.mjs";
 import { esc } from "./text.mjs";
 import { beginRunBudget, endRunBudget } from "./run-budget.mjs";
@@ -403,6 +414,186 @@ export class SpfApp extends HandlebarsApplicationMixin(ApplicationV2) {
     element.querySelector?.("[name='activeConnection']")?.addEventListener("change", (event) =>
       this._switchActiveConnection(event.currentTarget.value)
     );
+    element.querySelector?.("[name='costProfile']")?.addEventListener("change", (event) =>
+      this._switchCostProfile(event.currentTarget.value)
+    );
+  }
+
+  /** The three profiles for the status-bar select, with labels already localized. */
+  _costProfileStrip() {
+    const profiles = getActiveCostProfiles();
+    const activeId = COST_PROFILE_IDS.includes(profiles?.active) ? profiles.active : "standard";
+    const choices = COST_PROFILE_IDS.map((id) => ({
+      id,
+      label: game.i18n.localize(COST_PROFILE_LABEL_KEYS[id]),
+      active: id === activeId
+    }));
+    const row = profiles?.[activeId] ?? {};
+    const local = Boolean(getProviderRequestConfig().keylessLocal);
+    const width = encounterConcurrency({ local, width: row.concurrency });
+    const budget = Number(row.tokenBudget) > 0
+      ? game.i18n.format("SIMPLYSF2E.CostProfile.Budget", { budget: Number(row.tokenBudget).toLocaleString() })
+      : game.i18n.localize("SIMPLYSF2E.CostProfile.BudgetOff");
+    const active = choices.find((choice) => choice.active);
+    return {
+      choices,
+      detail: game.i18n.format("SIMPLYSF2E.CostProfile.Detail", {
+        profile: active?.label ?? "",
+        budget,
+        width
+      })
+    };
+  }
+
+  _activeCostProfile() {
+    const profiles = getActiveCostProfiles();
+    const id = COST_PROFILE_IDS.includes(profiles?.active) ? profiles.active : "standard";
+    return { id, ...(profiles?.[id] ?? {}) };
+  }
+
+  /** The active profile's token budget, or the world setting when no profile can be read. */
+  _activeRunTokenBudget() {
+    try {
+      const budget = Number(this._activeCostProfile().tokenBudget);
+      if (Number.isFinite(budget) && budget >= 0) return budget;
+    } catch { /* a test world with no bank */ }
+    return Number(getSetting(SETTINGS.runTokenBudget));
+  }
+
+  /**
+   * Switch Cheap / Standard / Quality. Applies that profile's model and token
+   * budget. Refused while a run is reading the connection.
+   */
+  async _switchCostProfile(id) {
+    const current = this._activeCostProfile().id;
+    if (!id || id === current) return;
+    if (this._progress || this._generationAbort || anotherRunInProgress(this)) {
+      ui.notifications.warn("SIMPLYSF2E.CostProfile.Busy", { localize: true });
+      const select = this.element?.querySelector?.("[name='costProfile']");
+      if (select) select.value = current;
+      return;
+    }
+    this._preserveForm();
+    await setActiveCostProfile(id);
+    await this._renderStatus();
+    await refreshOtherConnectionViews(this);
+  }
+
+  /**
+   * The encounter form's pre-run line for the active profile. `impossible` is
+   * a party and threat the composer cannot build. Dollar text uses the higher
+   * manual price on the whole estimate, so it never underquotes.
+   */
+  _encounterQuoteText({ creatures = 0, groups = 0, impossible = false } = {}) {
+    if (impossible) {
+      return { over: true, text: game.i18n.localize("SIMPLYSF2E.Generator.EncounterQuoteImpossible") };
+    }
+    const profile = this._activeCostProfile();
+    const state = getProviderRequestConfig();
+    const local = Boolean(state.keylessLocal);
+    const width = encounterConcurrency({ local, width: profile.concurrency });
+    const tokens = encounterTokenEstimate(groups);
+    const budget = Number(profile.tokenBudget);
+    const over = budget > 0 && tokens > budget;
+    const prices = state.prices ?? {};
+    const rates = [prices.inputPerM, prices.outputPerM]
+      .map((value) => Number(value))
+      .filter((value) => Number.isFinite(value) && value >= 0);
+    const amount = rates.length ? formatCost((tokens / 1e6) * Math.max(...rates)) : null;
+    let text = game.i18n.format("SIMPLYSF2E.Generator.EncounterQuote", {
+      tokens: tokens.toLocaleString(),
+      creatures,
+      groups,
+      width
+    });
+    text += ` ${budget > 0
+      ? game.i18n.format(over ? "SIMPLYSF2E.Generator.EncounterQuoteOver" : "SIMPLYSF2E.Generator.EncounterQuoteWithin", {
+        budget: budget.toLocaleString()
+      })
+      : game.i18n.localize("SIMPLYSF2E.Generator.EncounterQuoteUnlimited")}`;
+    if (amount) text += ` ${game.i18n.format("SIMPLYSF2E.Generator.EncounterQuotePrice", { cost: amount })}`;
+    return { over, text };
+  }
+
+  /**
+   * Pre-run line for a window that is not an encounter. `opening` is a character:
+   * the bench measured only the first requests, so the line does not claim the
+   * feat and spell calls are included.
+   */
+  _runQuoteText(tokens, { opening = false, spellcasting = false } = {}) {
+    const count = Math.max(0, Math.floor(Number(tokens) || 0));
+    const profile = this._activeCostProfile();
+    const budget = Number(profile.tokenBudget);
+    const over = budget > 0 && count > budget;
+    const prices = getProviderRequestConfig().prices ?? {};
+    const rates = [prices.inputPerM, prices.outputPerM]
+      .map((value) => Number(value))
+      .filter((value) => Number.isFinite(value) && value >= 0);
+    const amount = rates.length ? formatCost((count / 1e6) * Math.max(...rates)) : null;
+    const key = opening
+      ? "SIMPLYSF2E.Generator.RunQuoteOpening"
+      : spellcasting
+        ? "SIMPLYSF2E.Generator.RunQuoteSpell"
+        : "SIMPLYSF2E.Generator.RunQuote";
+    let text = game.i18n.format(key, { tokens: count.toLocaleString() });
+    // A character's measured figure is only the opening. Name the budget when
+    // that opening is already over it. Do not claim the rest of the character
+    // fits when the opening is inside the budget.
+    if (!opening || over) {
+      text += ` ${budget > 0
+        ? game.i18n.format(over ? "SIMPLYSF2E.Generator.EncounterQuoteOver" : "SIMPLYSF2E.Generator.EncounterQuoteWithin", {
+          budget: budget.toLocaleString()
+        })
+        : game.i18n.localize("SIMPLYSF2E.Generator.EncounterQuoteUnlimited")}`;
+    }
+    if (amount) text += ` ${game.i18n.format("SIMPLYSF2E.Generator.EncounterQuotePrice", { cost: amount })}`;
+    return { over, text };
+  }
+
+  /** Rough token line for a tool window. Null when this base has no profile reader. */
+  _modeQuote(kind, options = {}) {
+    const tokens = runTokenEstimate(kind, options);
+    if (tokens == null || typeof this._runQuoteText !== "function") return null;
+    const spellcasting = Boolean(options.spellcasting) && (kind === "monster" || kind === "npc");
+    return this._runQuoteText(tokens, { opening: kind === "character", spellcasting });
+  }
+
+  /**
+   * Ask before an encounter of more than four creatures. The estimate follows
+   * the active profile. Resolves true when the GM continues or no ask is needed.
+   */
+  async _confirmLargeEncounter(composition) {
+    const { groups, creatures } = encounterSize(composition);
+    if (!encounterConfirmNeeded(creatures)) return true;
+    const profile = this._activeCostProfile();
+    const local = Boolean(getProviderRequestConfig().keylessLocal);
+    const width = encounterConcurrency({ local, width: profile.concurrency });
+    const estimate = encounterTokenEstimate(groups);
+    const budgetText = Number(profile.tokenBudget) > 0
+      ? game.i18n.format("SIMPLYSF2E.Generator.EncounterBudget", { budget: Number(profile.tokenBudget).toLocaleString() })
+      : game.i18n.localize("SIMPLYSF2E.Generator.EncounterBudgetOff");
+    let body = game.i18n.format("SIMPLYSF2E.Generator.EncounterConfirm", {
+      profile: game.i18n.localize(COST_PROFILE_LABEL_KEYS[profile.id] ?? COST_PROFILE_LABEL_KEYS.standard),
+      creatures,
+      groups,
+      estimate: estimate.toLocaleString(),
+      budget: budgetText,
+      width
+    });
+    if (Number(profile.tokenBudget) > 0 && estimate > Number(profile.tokenBudget)) {
+      body += ` ${game.i18n.format("SIMPLYSF2E.Generator.EncounterOverBudget", {
+        budget: Number(profile.tokenBudget).toLocaleString()
+      })}`;
+    }
+    if (local && Number(profile.concurrency) > 1) {
+      body += ` ${game.i18n.localize("SIMPLYSF2E.Generator.EncounterLocalWidth")}`;
+    }
+    const { DialogV2 } = foundry.applications.api;
+    return Boolean(await DialogV2.confirm({
+      window: { title: "SIMPLYSF2E.Generator.EncounterConfirmTitle" },
+      content: `<p>${body}</p>`,
+      rejectClose: false
+    }));
   }
 
   /**
@@ -616,7 +807,7 @@ export class SpfApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const signal = this._generationAbort.signal;
     const minutes = Number(getSetting(SETTINGS.runDeadline)) || 0;
     beginRunBudget(signal, {
-      tokenBudget: Number(getSetting(SETTINGS.runTokenBudget)),
+      tokenBudget: this._activeRunTokenBudget(),
       deadlineMs: minutes > 0 ? minutes * 60000 : 0
     });
     return signal;

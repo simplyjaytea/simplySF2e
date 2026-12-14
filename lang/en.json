@@ -1,5 +1,15 @@
 {
   "SIMPLYSF2E": {
+    "CostProfile": {
+      "Label": "Cost profile",
+      "cheap": "Cheap",
+      "standard": "Standard",
+      "quality": "Quality",
+      "Budget": "{budget} token budget",
+      "BudgetOff": "no token limit",
+      "Detail": "{profile} · {budget} · {width} at a time",
+      "Busy": "A run is in progress. Wait for it to finish before changing the cost profile."
+    },
     "Settings": {
       "ApiBaseUrl": {
         "Name": "API Base URL",
@@ -114,6 +124,17 @@
       "Privacy": "Keys stay in this browser and are sent only to the endpoint they were saved for.",
       "JevLegend": "Fast picks (Jev)",
       "JevKeySavedShort": "key saved",
+      "CostProfilesLegend": "Cost profiles",
+      "CostProfilesHint": "Cheap, Standard and Quality each remember a model, a run token budget and how many encounter creatures build at once. Switch them on the status bar. 0 turns the token limit off. A local server always builds one creature at a time.",
+      "CostProfilesSummary": "{profile} · {budget} tokens · {width} at a time",
+      "CostProfilesBudgetOff": "no limit",
+      "CostProfilesLocal": "This connection is local, so creatures build one at a time whatever width is saved.",
+      "CostProfileModel": "Model",
+      "CostProfileBudget": "Token budget",
+      "CostProfileWidth": "At a time",
+      "CostProfileBudgetInvalid": "Token budget must be a whole number, 0 or more.",
+      "CostProfileWidthInvalid": "Creatures at a time must be 1, 2 or 3.",
+      "StaleProfile": "The cost profile changed in another window. This form was reloaded; check it and save again.",
       "CostLegend": "Cost estimate",
       "CostNotSet": "Not set: provider-reported cost only",
       "CostSummary": "{input} in · {output} out per 1M tokens",
@@ -270,6 +291,22 @@
           "B1": "Save a named roster with its counts, adjustments and reviewed picks in this browser.",
           "B2": "Reopen it from Saved encounters with the AI offline.",
           "B3": "Automatic token placement skips squares occupied by tokens on the same floor."
+        },
+        "RunEstimates": {
+          "Title": "Estimates before you create",
+          "B1": "Monster, character, Shop, Treasure and Forge show a token estimate before Create.",
+          "B2": "A caster's cantrips stay in the spell list when the catalog is full.",
+          "B3": "Anthropic models on OpenRouter can cache the standing instructions.",
+          "B4": "When a result is on screen, the estimate is labeled Next run.",
+          "B5": "A monster or NPC estimate says with spellcasting when that box is on."
+        },
+        "CostProfiles": {
+          "Title": "Cost profiles on the status bar",
+          "B1": "Cheap, Standard and Quality each keep a model, a token budget and a build width.",
+          "B2": "Switch them on the status bar. Edit each profile's model and budget in Provider Setup.",
+          "B3": "An encounter of more than four creatures asks first and shows that profile's token estimate.",
+          "B4": "The encounter form shows that estimate, and a price when manual prices are set.",
+          "B5": "Grounding steps get a short description, and a single-target action can require a recharge."
         },
         "FixEverything": {
           "Title": "Player activations, campaign lore, and clearer forms",
@@ -703,6 +740,22 @@
       "CompletionEmpty": "Feat slots left empty, no legal feat available: {count}",
       "OpenSheet": "Open sheet",
       "GenerateAnother": "Generate another",
+      "EncounterConfirmTitle": "Large encounter",
+      "EncounterConfirm": "{profile} profile. This encounter is {creatures} creatures, built as {groups} (copies share a build), about {estimate} tokens. {budget} Up to {width} builds at a time.",
+      "EncounterBudget": "The run stops at {budget} tokens.",
+      "EncounterBudgetOff": "This profile has no token limit.",
+      "EncounterOverBudget": "That estimate is over the {budget}-token budget, so the run stops when the budget is spent and nothing is created.",
+      "EncounterLocalWidth": "This connection is local, so creatures build one at a time.",
+      "EncounterQuote": "About {tokens} tokens for {creatures} creatures ({groups} builds), up to {width} at a time.",
+      "EncounterQuoteWithin": "Within the {budget} token budget.",
+      "EncounterQuoteOver": "Over the {budget} token budget: the run stops and nothing is created.",
+      "EncounterQuoteUnlimited": "This profile has no token limit.",
+      "EncounterQuotePrice": "About {cost} at the higher manual price.",
+      "EncounterQuoteImpossible": "This party and threat cannot build an encounter. Raise the threat or the party size.",
+      "NextRun": "Next run.",
+      "RunQuote": "About {tokens} tokens.",
+      "RunQuoteSpell": "About {tokens} tokens with spellcasting.",
+      "RunQuoteOpening": "About {tokens} tokens before feats and spells.",
       "DiscardTitle": "Discard preview?",
       "DiscardConfirm": "This throws away the preview, including any changes you made to it. The tokens it cost are not refunded.",
       "NoSupportedClasses": "No supported complete-only player-character classes are available in the enabled compendium sources.",

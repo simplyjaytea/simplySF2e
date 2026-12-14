@@ -166,7 +166,17 @@ await appModule.link((specifier) => {
   return new vm.SyntheticModule(imports, function () {
     for (const name of imports) {
       this.setExport(name, cueMocks[name] ?? windowParts[name] ?? sounds[name] ?? (name === "MODULE_ID" ? "simplysf2e"
-        : name === "ProviderSetupApp" ? class {} : (() => { throw new Error(`Unexpected dependency: ${name}`); })));
+        : name === "ProviderSetupApp" ? class {}
+        : name === "getActiveCostProfiles" ? () => ({ active: "standard", standard: { tokenBudget: 0, concurrency: 3 }, cheap: { tokenBudget: 20000, concurrency: 1 }, quality: { tokenBudget: 0, concurrency: 3 } })
+        : name === "setActiveCostProfile" ? async () => true
+        : name === "COST_PROFILE_IDS" ? ["cheap", "standard", "quality"]
+        : name === "COST_PROFILE_LABEL_KEYS" ? { cheap: "SIMPLYSF2E.CostProfile.cheap", standard: "SIMPLYSF2E.CostProfile.standard", quality: "SIMPLYSF2E.CostProfile.quality" }
+        : name === "encounterConfirmNeeded" ? () => false
+        : name === "encounterSize" ? () => ({ groups: 0, creatures: 0 })
+        : name === "encounterTokenEstimate" ? () => 0
+        : name === "runTokenEstimate" ? () => 1400
+        : name === "encounterConcurrency" ? () => 3
+        : (() => { throw new Error(`Unexpected dependency: ${name}`); })));
     }
   }, { context });
 });
@@ -381,7 +391,11 @@ assert.match(fnBody(source, "async _setStep(key) {"), /await this\.render\(this\
   assert.ok(bodyStart > 0 && runRow > bodyStart);
   assert.ok(brief.indexOf('class="spf-mode-toggle"') < bodyStart, "mode tiles are never folded away");
   assert.ok(brief.indexOf('name="prompt"') > bodyStart && brief.lastIndexOf('name="prompt"') < runRow, "the prompt is inside the fold");
-  assert.match(brief.slice(bodyStart, runRow), /<\/details>\s*\{\{\/unless\}\}\s*<\/div>\s*$/, "the fold body closes right before the run row");
+  assert.match(
+    brief.slice(bodyStart, runRow),
+    /<\/details>\s*\{\{\/unless\}\}\s*<\/div>\s*(?:\{\{#if encounterQuote\}\}[\s\S]*\{\{\/if\}\}\s*)?$/,
+    "the fold body closes before the run row; the encounter quote stays outside the fold"
+  );
   assert.match(brief, /\{\{#if briefFold\.foldable\}\}\s*<button type="button" class="spf-brief-summary" data-action="toggleBrief" aria-expanded="\{\{#if briefFold\.collapsed\}\}false\{\{else\}\}true\{\{\/if\}\}" aria-controls="spf-generator-brief-body">/);
   assert.match(sources.generator, /toggleBrief: GeneratorApp\.#onToggleBrief,/);
   assert.match(fnBody(sources.generator, "#endBusy({ finishRun = false } = {}) {"), /this\.#briefOverride = null;/);
