@@ -20,6 +20,12 @@
     {{/if}}
   </span>
   <code class="spf-provider-model"{{#if provider.model}} data-tooltip-text="{{provider.model}}"{{/if}}>{{#if provider.model}}{{provider.model}}{{else}}{{localize "SIMPLYSF2E.Generator.NoModelShort"}}{{/if}}</code>
+  <label for="spf-{{appId}}-cost-profile" class="spf-sr-only">{{localize "SIMPLYSF2E.CostProfile.Label"}}</label>
+  <select id="spf-{{appId}}-cost-profile" name="costProfile" class="spf-cost-profile" {{#if busy}}disabled{{/if}} aria-label="{{localize 'SIMPLYSF2E.CostProfile.Label'}}"{{#if costProfileDetail}} data-tooltip="{{costProfileDetail}}"{{/if}}>
+    {{#each costProfiles}}
+      <option value="{{this.id}}" {{#if this.active}}selected{{/if}}>{{this.label}}</option>
+    {{/each}}
+  </select>
   {{! Forge, Shop and Treasure pass hideLastRunWithReport: the preview's own
       Token usage fold shows this same run's total, so the strip copy steps
       aside while that fold is on screen. The Generator always shows it. }}

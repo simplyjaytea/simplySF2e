@@ -95,6 +95,20 @@ assert.equal(completionManifest("npc", concept, resolved).records.filter((r) => 
   assert.match(low.system.description.value, /@Damage\[1d4\[cold\]\]/);
   assert.equal(low.system.actionType.value, "free");
 }
+{
+  const atWill = buildTargeted(normalizeTargeted({ template: "targeted", cost: "two", damageType: "fire" }), { level: 7, name: "Spit" });
+  const limitedSpec = normalizeTargeted({ template: "targeted", cost: "two", damageType: "fire", use: "limited" });
+  const limited = buildTargeted(limitedSpec, { level: 7, name: "Spit" });
+  assert.equal(normalizeTargeted({ template: "targeted", cost: "two", damageType: "fire" }).use, "at-will");
+  assert.equal(limitedSpec.use, "limited");
+  assert.ok(!/1d4 rounds/.test(atWill.system.description.value), "an at-will spit has no recharge");
+  assert.match(limited.system.description.value, /1d4 rounds/, "a limited spit recharges like an area blast");
+  assert.notEqual(
+    atWill.system.description.value.match(/@Damage\[([^\]]+)\]/)[1],
+    limited.system.description.value.match(/@Damage\[([^\]]+)\]/)[1],
+    "limited damage uses the lower Area Damage column"
+  );
+}
 
 /* ---- 2. Fail closed: an invalid spec is narrative, never a half-built mechanic ---- */
 for (const bad of [
@@ -105,6 +119,7 @@ for (const bad of [
   { cost: "one", damageType: "fire", save: "luck" },
   { cost: "one", damageType: "fire", size: "vast" },
   { cost: "one", damageType: "fire", abilityDcScale: "extreme" },
+  { cost: "one", damageType: "fire", use: "often" },
   { cost: 2, damageType: "fire" },                   // a number is not a cost word
   { damageType: "fire" }
 ]) assert.equal(normalizeTargeted({ template: "targeted", ...bad }), null, JSON.stringify(bad));

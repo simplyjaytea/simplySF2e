@@ -2,13 +2,14 @@
 // builders in scripts/generator-context/*.mjs (rows, creature-preview,
 // encounter-preview, reskin-context, pc-preview, result-context).
 import {
-  RARITIES, providerContext, PROVIDER_ATTENTION, PROVIDER_URL_WARNING, TOKEN_REPORT, TOKEN_REPORT_COST, TOKEN_REPORT_PARTIAL, progressAt, MONSTER_STEPS,
+  RARITIES, providerContext, PROVIDER_ATTENTION, PROVIDER_URL_WARNING, TOKEN_REPORT, TOKEN_REPORT_COST, TOKEN_REPORT_PARTIAL, progressAt, MONSTER_STEPS, markNextRun,
   concept, computeStats, adjustedStats, localize
 } from "./_shared.mjs";
 import { signed } from "../../../scripts/text.mjs";
 import { briefFoldContext } from "../../../scripts/window-parts.mjs";
 import { unmatchedRows } from "../../../scripts/generator-context/rows.mjs";
-import { creatureXP, encounterThreat, THREATS } from "../../../scripts/encounter.mjs";
+import { composeEncounter, creatureXP, encounterThreat, THREATS } from "../../../scripts/encounter.mjs";
+import { encounterRunQuote, runTokenEstimate } from "../../../scripts/cost-profiles.mjs";
 import { TREASURE_AMOUNT_MULTIPLIER } from "../../../scripts/tables.mjs";
 import { expectedSheetStats, checkStats, describeStatCheck } from "../../../scripts/stat-check.mjs";
 
@@ -58,6 +59,33 @@ function statCheck(entries) {
 }
 
 const cap = (s) => `${s.charAt(0).toUpperCase()}${s.slice(1)}`;
+
+/** The encounter form's pre-run line, Standard profile, no manual prices. */
+function encounterQuoteFixture(input) {
+  if (input.mode !== "encounter") return null;
+  try {
+    const composition = composeEncounter(input.threat, input.partySize, input.level);
+    const creatures = composition.members.reduce((sum, member) => sum + member.count, 0);
+    const quote = encounterRunQuote({
+      creatures, groups: composition.members.length, tokenBudget: 60000, concurrency: 3
+    });
+    const budgetLine = localize(
+      quote.over ? "SIMPLYSF2E.Generator.EncounterQuoteOver" : "SIMPLYSF2E.Generator.EncounterQuoteWithin",
+      { budget: quote.budget.toLocaleString() }
+    );
+    return {
+      over: quote.over,
+      text: `${localize("SIMPLYSF2E.Generator.EncounterQuote", {
+        tokens: quote.tokens.toLocaleString(),
+        creatures: quote.creatures,
+        groups: quote.groups,
+        width: quote.width
+      })} ${budgetLine}`
+    };
+  } catch {
+    return { over: true, text: localize("SIMPLYSF2E.Generator.EncounterQuoteImpossible") };
+  }
+}
 
 /** The full _prepareContext() object for a mode, empty of results. */
 export function generatorContext(mode, patch = {}) {
@@ -117,13 +145,25 @@ export function generatorContext(mode, patch = {}) {
     creatureBlockers: "",
     runHistory: null,
     showEmptyState: true,
+    encounterQuote: encounterQuoteFixture(input),
+    runQuote: input.mode === "encounter" ? null : {
+      over: false,
+      text: localize(
+        input.mode === "character"
+          ? "SIMPLYSF2E.Generator.RunQuoteOpening"
+          : (input.mode === "monster" || input.mode === "npc") && input.allowSpellcasting
+            ? "SIMPLYSF2E.Generator.RunQuoteSpell"
+            : "SIMPLYSF2E.Generator.RunQuote",
+        { tokens: runTokenEstimate(input.mode, { spellcasting: input.allowSpellcasting }).toLocaleString() }
+      ) + (input.mode === "character" ? "" : ` ${localize("SIMPLYSF2E.Generator.EncounterQuoteWithin", { budget: "60,000" })}`)
+    },
     ...rest
   };
   // As _prepareContext() does: derived from the finished context. A fixture
   // may pass briefFold itself to show the form opened by hand.
   context.briefFold = rest.briefFold ?? briefFoldContext(context, { auto: Boolean(rest.briefAuto) });
   delete context.briefAuto;
-  return context;
+  return markNextRun(context);
 }
 
 /** mapNamed / mapSpells / mapGear row shapes (rows.mjs). */

@@ -35,7 +35,8 @@
         </button>
       {{/each}}
     </div>
-    <p class="spf-hint spf-provider-local-hint" {{#unless showLocalHint}}hidden{{/unless}}><i aria-hidden="true" class="fa-solid fa-server"></i> {{localServerHint}}</p>
+    {{! The local-server hint names the chosen server's own CORS step; provider-setup-app.mjs (#onChooseProvider) swaps the text on a preset click. }}
+    <p class="spf-hint spf-provider-local-hint" {{#unless showLocalHint}}hidden{{/unless}}><i aria-hidden="true" class="fa-solid fa-server"></i> <span class="spf-provider-local-hint-text">{{localServerHint}}</span></p>
 
     <div class="form-group stacked">
       <label for="spf-provider-base-url">{{localize "SIMPLYSF2E.Settings.ApiBaseUrl.Name"}}</label>
@@ -106,6 +107,46 @@
         <p id="spf-price-error" class="spf-field-error" data-price-error role="alert" {{#unless priceError}}hidden{{/unless}}><i aria-hidden="true" class="fa-solid fa-circle-exclamation"></i> <span>{{priceError}}</span></p>
         <p class="spf-hint">{{localize "SIMPLYSF2E.ProviderSetup.PricesHint"}}</p>
       </div>
+    </div>
+  </details>
+
+  <details class="spf-card spf-provider-fold spf-disclosure" data-section="cost-profiles" {{#if costProfilesOpen}}open{{/if}}>
+    <summary>
+      <span class="spf-disclosure-label spf-fold-line">
+        <span class="spf-fold-title">{{localize "SIMPLYSF2E.ProviderSetup.CostProfilesLegend"}}</span>
+        <span class="spf-fold-state">{{#if costProfileError}}<i aria-hidden="true" class="fa-solid fa-circle-exclamation"></i> {{localize "SIMPLYSF2E.ProviderSetup.FoldNeedsFix"}}{{else}}{{costProfileSummary}}{{/if}}</span>
+      </span>
+    </summary>
+    <div class="spf-fold-body">
+      <p class="spf-hint">{{localize "SIMPLYSF2E.ProviderSetup.CostProfilesHint"}}</p>
+      {{#each costProfileRows}}
+        <div class="spf-cost-profile-editor">
+          <label class="spf-cost-profile-pick">
+            <input type="radio" name="costProfileActive" value="{{this.id}}" {{#if this.active}}checked{{/if}}>
+            <span>{{this.label}}</span>
+          </label>
+          <div class="spf-price-row">
+            <label class="spf-price-field spf-cost-model" for="spf-cost-model-{{this.id}}">
+              <span>{{localize "SIMPLYSF2E.ProviderSetup.CostProfileModel"}}</span>
+              <input id="spf-cost-model-{{this.id}}" type="text" name="costProfileModel-{{this.id}}" value="{{this.model}}" spellcheck="false" autocomplete="off">
+            </label>
+            <label class="spf-price-field" for="spf-cost-budget-{{this.id}}">
+              <span>{{localize "SIMPLYSF2E.ProviderSetup.CostProfileBudget"}}</span>
+              <input id="spf-cost-budget-{{this.id}}" type="number" name="costProfileBudget-{{this.id}}" value="{{this.tokenBudget}}" min="0" step="1" inputmode="numeric"{{#if this.budgetInvalid}} aria-invalid="true" aria-describedby="spf-cost-profile-error"{{/if}}>
+            </label>
+            <label class="spf-price-field" for="spf-cost-width-{{this.id}}">
+              <span>{{localize "SIMPLYSF2E.ProviderSetup.CostProfileWidth"}}</span>
+              <select id="spf-cost-width-{{this.id}}" name="costProfileWidth-{{this.id}}">
+                {{#each this.widths}}
+                  <option value="{{this.n}}" {{#if this.selected}}selected{{/if}}>{{this.n}}</option>
+                {{/each}}
+              </select>
+            </label>
+          </div>
+        </div>
+      {{/each}}
+      <p id="spf-cost-profile-error" class="spf-field-error" data-cost-profile-error role="alert" {{#unless costProfileError}}hidden{{/unless}}><i aria-hidden="true" class="fa-solid fa-circle-exclamation"></i> <span>{{costProfileError}}</span></p>
+      {{#if localCostProfile}}<p class="spf-hint"><i aria-hidden="true" class="fa-solid fa-server"></i> {{localize "SIMPLYSF2E.ProviderSetup.CostProfilesLocal"}}</p>{{/if}}
     </div>
   </details>
 

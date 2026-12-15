@@ -1,7 +1,8 @@
 // Item Forge window. Shapes follow ItemForgeApp._prepareContext(),
 // #buildPreviewContext() (wondrous / augmentation / crystal) and
 // #buildRunedPreviewContext() (weapon / armor) in scripts/itemforge-app.mjs.
-import { RARITIES, providerContext, PROVIDER_ATTENTION, TOKEN_REPORT, TOKEN_REPORT_COST, progressAt, localize } from "./_shared.mjs";
+import { RARITIES, providerContext, PROVIDER_ATTENTION, TOKEN_REPORT, TOKEN_REPORT_COST, progressAt, localize, markNextRun } from "./_shared.mjs";
+import { runTokenEstimate } from "../../../scripts/cost-profiles.mjs";
 
 // Contract (docs/ui-contract.md, item 5): each kind adds `short`, the key of
 // its compact button label.
@@ -30,7 +31,7 @@ const PROMPT_PLACEHOLDERS = {
 export function itemforgeContext(kind, patch = {}) {
   const input = { prompt: "", level: 4, rarity: "common", kind, ...(patch.input ?? {}) };
   const { input: _ignored, ...rest } = patch;
-  return {
+  return markNextRun({
     input,
     busy: false,
     promptError: false,
@@ -38,6 +39,10 @@ export function itemforgeContext(kind, patch = {}) {
     error: null,
     progress: null,
     ...providerContext(),
+    runQuote: {
+      over: false,
+      text: `${localize("SIMPLYSF2E.Generator.RunQuote", { tokens: runTokenEstimate("forge").toLocaleString() })} ${localize("SIMPLYSF2E.Generator.EncounterQuoteWithin", { budget: "60,000" })}`
+    },
     sourcesReady: true, sourcePackCount: 3, sourceMissing: "", jevSource: "key", readinessOpen: false,
     minLevel: 1,
     maxLevel: 20,
@@ -48,7 +53,7 @@ export function itemforgeContext(kind, patch = {}) {
     preview: null,
     showEmptyState: true,
     ...rest
-  };
+  });
 }
 
 const wondrous = (kind = "wondrous") => ({

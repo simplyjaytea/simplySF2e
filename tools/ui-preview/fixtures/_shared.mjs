@@ -10,6 +10,17 @@ import { localize } from "../render.mjs";
 
 export { normalizeConcept, computeStats, adjustedStats, createProgress, localize };
 
+/** The estimate describes the next Create, not a result already on screen. */
+export function markNextRun(context) {
+  const showing = Boolean(
+    context.preview || context.encounterPreview || context.pcPreview
+    || context.reskinPreview || context.created || context.characterReview
+  );
+  if (context.encounterQuote) context.encounterQuote.next = showing;
+  if (context.runQuote) context.runQuote.next = showing;
+  return context;
+}
+
 export const RARITIES = [
   { value: "common", label: "SIMPLYSF2E.Rarity.Common" },
   { value: "uncommon", label: "SIMPLYSF2E.Rarity.Uncommon" },
@@ -30,6 +41,12 @@ export function providerContext(overrides = {}) {
     providerReady: true,
     canAuthorizeApiKey: false,
     model: "anthropic/claude-sonnet-5",
+    costProfiles: [
+      { id: "cheap", label: "Cheap", active: false },
+      { id: "standard", label: "Standard", active: true },
+      { id: "quality", label: "Quality", active: false }
+    ],
+    costProfileDetail: "Standard · 60,000 token budget · 3 at a time",
     lastRunCost: null,
     tokenReport: null,
     ...overrides

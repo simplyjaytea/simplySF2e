@@ -2,7 +2,8 @@
 // #buildPreviewContext() in scripts/shop-app.mjs. Stock rows are real
 // sf2e 1.5.1 equipment (foundryvtt/pf2e v14-dev packs/sf2e/equipment):
 // name, type, level and price (stored as `sp`, shown as credits).
-import { providerContext, PROVIDER_ATTENTION, TOKEN_REPORT, TOKEN_REPORT_COST, progressAt, localize } from "./_shared.mjs";
+import { providerContext, PROVIDER_ATTENTION, TOKEN_REPORT, TOKEN_REPORT_COST, progressAt, localize, markNextRun } from "./_shared.mjs";
+import { runTokenEstimate } from "../../../scripts/cost-profiles.mjs";
 
 const SIZES = [
   { value: "small", count: 8, label: "SIMPLYSF2E.Shop.SizeSmall" },
@@ -25,7 +26,7 @@ const PROMPT = "A cramped weapons stall on Absalom Station run by a retired sold
 export function shopContext(patch = {}) {
   const input = { prompt: "", level: 3, size: "standard", rarity: "common", ...(patch.input ?? {}) };
   const { input: _ignored, ...rest } = patch;
-  return {
+  return markNextRun({
     input,
     busy: false,
     promptError: false,
@@ -35,6 +36,10 @@ export function shopContext(patch = {}) {
     canReportBug: false,
     progress: null,
     ...providerContext(),
+    runQuote: {
+      over: false,
+      text: `${localize("SIMPLYSF2E.Generator.RunQuote", { tokens: runTokenEstimate("shop").toLocaleString() })} ${localize("SIMPLYSF2E.Generator.EncounterQuoteWithin", { budget: "60,000" })}`
+    },
     sourcesReady: true, sourcePackCount: 3, sourceMissing: "", jevSource: "key", readinessOpen: false,
     minLevel: 0,
     maxLevel: 20,
@@ -44,7 +49,7 @@ export function shopContext(patch = {}) {
     tokenReport: null,
     showEmptyState: true,
     ...rest
-  };
+  });
 }
 
 const row = (key, name, typeLabel, level, credits, quantity = 1, rarity = null) => ({

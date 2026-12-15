@@ -1,43 +1,30 @@
 /* ==========================================================================
-   simplySF2e — provider setup window (templates/provider-setup.hbs only).
-   Loaded after styles/simplysf2e.css; tokens and shared kit live there.
+   simplySF2e — AI Provider Setup window (templates/provider-setup.hbs only).
+   Loaded after styles/simplysf2e.css; tokens and the shared kit live there.
    ========================================================================== */
-
-/* Root flex column from simplysf2e.css; this window spaces its cards wider. */
-.simplysf2e .simplysf2e-provider-setup {
-  gap: var(--spf-space-lg);
-  padding: var(--spf-space-sm);
-}
 
 .simplysf2e .simplysf2e-provider-setup .form-group {
   margin: 0;
 }
 
 .simplysf2e .simplysf2e-provider-setup .spf-hint {
-  margin: var(--spf-space-2xs) 0 0;
-}
-
-/* Endpoint and API-key groups: notched cards; the console-chip legend is
-   the shared .spf-card > legend rule. */
-.simplysf2e .spf-provider-section {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spf-space-md);
   margin: 0;
-  padding: var(--spf-space-md) var(--spf-space-lg) var(--spf-space-lg);
 }
 
-.simplysf2e .spf-provider-presets {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--spf-space-sm);
+/* Connection, endpoint and key groups: shared panels whose legend is the
+   panel title; the fields inside sit one gap apart. */
+.simplysf2e .spf-card.spf-provider-section {
+  gap: var(--spf-space-md);
 }
 
-/* Connection bank: the card frame and legend come from spf-card and spf-provider-section. */
+.simplysf2e .spf-provider-section > label {
+  font-size: var(--spf-text-sm);
+  font-weight: 500;
+}
+
 .simplysf2e .spf-connection-bank {
   display: flex;
   flex-direction: column;
-  gap: var(--spf-space-xs);
 }
 
 .simplysf2e .spf-connection-row {
@@ -54,40 +41,67 @@
 
 .simplysf2e .spf-connection-row button {
   flex: 0 0 auto;
-  width: 2.1rem;
-  min-height: 2.1rem;
+  width: var(--spf-control-h);
   padding: 0;
 }
 
-/* Unselected presets stay full-contrast; selection is carried by the frame,
-   fill, and weight rather than by dimming the others. */
-.simplysf2e .spf-provider-presets button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--spf-space-xs);
+/* Provider choices: three option tiles. The chosen one takes the cyan edge,
+   tint and lit lower edge with full text; the others stay full-contrast,
+   quiet. */
+.simplysf2e .spf-provider-presets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--spf-space-sm);
+}
+
+/* Custom, the way to any other server, is a full row under the six named
+   presets, so no tile sits alone in the last row at either width. */
+.simplysf2e .spf-provider-presets button[data-provider="custom"] {
+  grid-column: 1 / -1;
+}
+
+.simplysf2e .window-content .spf-provider-presets button {
+  justify-content: flex-start;
   min-width: 0;
-  padding: var(--spf-space-sm);
-  color: var(--spf-text-muted);
+  padding: var(--spf-space-sm) var(--spf-space-md);
+  border-color: var(--spf-border-strong);
+  background: transparent;
+  color: var(--spf-text);
+  text-align: start;
 }
 
-.simplysf2e .spf-provider-presets button:hover {
-  color: var(--spf-text);
-  border-color: var(--spf-brand-accent);
+.simplysf2e .spf-provider-presets button > i {
+  color: var(--spf-text-faint);
 }
 
-.simplysf2e .spf-provider-presets button.spf-provider-preset-active {
-  color: var(--spf-text);
-  font-weight: bold;
+.simplysf2e .spf-provider-presets button > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Under the pointer another preset's edge glows dimly: a preview of the lit
+   edge it gets when chosen. */
+.simplysf2e .window-content .spf-provider-presets button:not(.spf-provider-preset-active, :disabled):hover {
+  box-shadow: inset 0 -2px 0 var(--spf-glow-cyan);
+}
+
+.simplysf2e .window-content .spf-provider-presets button.spf-provider-preset-active {
+  border-color: var(--spf-accent);
   background: var(--spf-brand-soft);
-  border-color: var(--spf-brand-accent);
-  box-shadow: inset 0 0 0 1px var(--spf-brand-accent);
+  box-shadow: inset 0 -2px 0 var(--spf-cyan);
+  color: var(--spf-text);
+  font-weight: 600;
+}
+
+.simplysf2e .spf-provider-presets button.spf-provider-preset-active > i {
+  color: var(--spf-accent);
 }
 
 .simplysf2e .spf-provider-clear-key {
   display: flex;
   align-items: center;
   gap: var(--spf-space-sm);
+  font-size: var(--spf-text-sm);
 }
 
 .simplysf2e .spf-model-picker {
@@ -96,9 +110,11 @@
   gap: var(--spf-space-sm);
 }
 
+/* A model id is data: the terminal face. */
 .simplysf2e .spf-model-picker input {
   flex: 1 1 14rem;
   min-width: 0;
+  font-family: var(--spf-font-mono);
 }
 
 .simplysf2e .spf-model-picker button {
@@ -113,10 +129,14 @@
   margin: 0;
 }
 
+.simplysf2e .spf-key-saved {
+  color: var(--spf-success-fg);
+}
+
 .simplysf2e .spf-price-row {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--spf-space-sm);
+  gap: var(--spf-space-md);
 }
 
 .simplysf2e .spf-price-field {
@@ -125,6 +145,7 @@
   flex-direction: column;
   gap: var(--spf-space-xs);
   min-width: 0;
+  font-size: var(--spf-text-sm);
 }
 
 .simplysf2e .spf-price-field input {
@@ -140,38 +161,43 @@
   margin: 0;
 }
 
-/* Optional sections (Cost estimate, Fast picks): the same card as the
-   fieldsets, with the summary styled like their legend chips and the
-   current state beside it. */
+.simplysf2e .spf-provider-privacy > i,
+.simplysf2e .spf-provider-local-hint > i,
+.simplysf2e .spf-endpoint-key-hint > i {
+  color: var(--spf-text-faint);
+}
+
+/* Optional sections (Cost estimate, Fast picks): panels that fold. The
+   summary is the panel title, with the current state beside it, so a closed
+   section still reads at a glance. */
 .simplysf2e .spf-provider-fold {
-  margin: 0;
-  padding: var(--spf-space-sm) var(--spf-space-lg);
+  padding-block: var(--spf-space-sm);
 }
 
 .simplysf2e .spf-provider-fold > summary {
   align-items: center;
+  min-height: var(--spf-control-h);
 }
 
 .simplysf2e .spf-fold-line {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: var(--spf-space-xs) var(--spf-space-md);
+  align-items: baseline;
+  gap: var(--spf-space-2xs) var(--spf-space-md);
 }
 
+/* The fold's title reads like a legend; the state beside it stays text. */
 .simplysf2e .spf-fold-title {
+  color: var(--spf-cyan);
+  font-size: var(--spf-text-xs);
   font-family: var(--spf-font-display);
-  font-weight: 700;
-  letter-spacing: 0.1em;
+  font-weight: 600;
+  letter-spacing: var(--spf-label-tracking);
   text-transform: uppercase;
-  font-size: var(--spf-text-sm);
-  color: var(--spf-brand-accent);
 }
 
 .simplysf2e .spf-provider-fold[open] > summary {
-  margin-bottom: var(--spf-space-sm);
-  padding-bottom: var(--spf-space-sm);
-  border-bottom: 1px solid var(--spf-border);
+  margin-bottom: var(--spf-space-md);
 }
 
 .simplysf2e .spf-fold-body {
@@ -182,19 +208,48 @@
 }
 
 .simplysf2e .spf-prices-label {
+  font-size: var(--spf-text-sm);
   font-weight: 600;
 }
 
-/* A section holding a validation error: warning edge, state and message
-   in text plus icon, never colour alone. */
+/* Cost profiles: one row per profile, a hairline between them. */
+.simplysf2e .spf-cost-profile-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spf-space-xs);
+}
+
+.simplysf2e .spf-cost-profile-editor + .spf-cost-profile-editor {
+  padding-top: var(--spf-space-sm);
+  border-top: 1px solid var(--spf-border);
+}
+
+.simplysf2e .spf-cost-profile-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spf-space-xs);
+  font-weight: 600;
+}
+
+.simplysf2e .spf-cost-profile-editor .spf-cost-model {
+  flex: 1 1 100%;
+}
+
+.simplysf2e .spf-cost-profile-editor .spf-cost-model input {
+  text-align: start;
+  font-family: var(--spf-font-mono);
+}
+
+/* A section holding a validation error: a danger edge, and the state says so
+   in words and an icon, never colour alone. */
 .simplysf2e .spf-provider-fold:has(.spf-field-error:not([hidden])) {
-  border-color: var(--spf-danger-fg);
+  --spf-card-edge: color-mix(in srgb, var(--spf-danger-fg) 45%, var(--spf-border));
   border-left: 3px solid var(--spf-danger-fg);
 }
 
 .simplysf2e .spf-provider-fold:has(.spf-field-error:not([hidden])) .spf-fold-state {
   color: var(--spf-danger-fg);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* --------------------------------------------------------------------------
@@ -206,7 +261,7 @@
   }
 }
 
-/* The local-server hint is only for Ollama, LM Studio and custom endpoints. */
+/* The local-server hint is only for Ollama, LM Studio, Basalt and custom endpoints. */
 .simplysf2e .spf-provider-local-hint[hidden],
 .simplysf2e .spf-endpoint-key-hint[hidden],
 .simplysf2e .spf-provider-clear-key[hidden],

@@ -50,5 +50,6 @@ SimplySF2e uses trademarks and/or copyrights owned by Paizo Inc., used under Pai
 - **The `sf2e` game system** is a separate project with its own licenses. SimplySF2e requires it but does not include or modify it.
 - **AI-generated text:** descriptions, names and other text that your AI provider generates belong to you, the GM. Your provider's own terms apply to its service and output.
 - **Font Awesome** icons are supplied by Foundry Virtual Tabletop at run time, not shipped by this module.
+- **Fonts:** the module ships two fonts in `styles/fonts`, unmodified Latin web subsets from Fontsource: Oxanium (Copyright 2019 The Oxanium Project Authors) and Share Tech Mono (Copyright (c) 2012, Carrois Type Design, Ralph du Carrois, with Reserved Font Name "Share"). Both are licensed under the SIL Open Font License 1.1; the notice and the full license text are in `styles/fonts/OFL.txt`.
 
 The sources for the exact notice wording are paizo.com/orclicense, paizo.com/licenses/communityuse, and the published credits of each book (checked on 2026-10-25). This file records how the module meets those licenses. It is not legal advice.

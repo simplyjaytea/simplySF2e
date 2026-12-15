@@ -1,6 +1,6 @@
 /* ==========================================================================
-   simplySF2e — treasure window (templates/treasure.hbs only).
-   Loaded after styles/simplysf2e.css; tokens and shared kit live there.
+   simplySF2e — Treasure window (templates/treasure-*.hbs only).
+   Loaded after styles/simplysf2e.css; tokens and the shared kit live there.
    ========================================================================== */
 
 .simplysf2e .spf-treasure-optionrow {
@@ -12,7 +12,7 @@
 }
 
 .simplysf2e .spf-treasure-optionrow .spf-hint {
-  margin: var(--spf-space-xs) 0 0;
+  margin: 0;
 }
 
 /* The item table's shared rules (.spf-table, .spf-table-wrap) live in
@@ -23,21 +23,37 @@
   min-width: 0;
 }
 
+/* The budget: label, value, then the per-character share in muted text. */
 .simplysf2e .spf-treasure-budget {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: var(--spf-space-xs) var(--spf-space-md);
-  margin: var(--spf-space-sm) 0;
+  margin: 0 0 var(--spf-space-xs);
+  font-size: var(--spf-text-sm);
   font-variant-numeric: tabular-nums;
 }
 
-/* The leftover Credstick row: not removable, set apart from the items. */
+.simplysf2e .spf-treasure-budget > strong {
+  color: var(--spf-text-muted);
+  font-size: var(--spf-text-2xs);
+  font-family: var(--spf-font-display);
+  font-weight: 600;
+  letter-spacing: var(--spf-label-tracking);
+  text-transform: uppercase;
+}
+
+/* The leftover Credstick row: not removable, set apart from the items by a
+   stronger rule above it. */
 .simplysf2e .spf-treasure-items .spf-treasure-credits th,
 .simplysf2e .spf-treasure-items .spf-treasure-credits td {
-  background: var(--spf-brand-soft);
-  border-top: 1px solid var(--spf-border);
+  border-top: 1px solid var(--spf-border-strong);
   border-bottom: 0;
+}
+
+.simplysf2e .spf-treasure-credits th > i {
+  margin-inline-end: var(--spf-space-xs);
+  color: var(--spf-text-faint);
 }
 
 /* Narrow: shorter Level heading (Lvl) and fixed numeric columns. */

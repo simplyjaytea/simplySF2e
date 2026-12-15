@@ -84,6 +84,23 @@ export function searchKeywords(raw, max = 8) {
  * -2 -> "-2" (ASCII hyphen-minus). Display only: never feed the result back
  * into stats or actor data. Non-finite input returns "".
  */
+/**
+ * The prose a grounding step needs. Later selectors repeat the creature's
+ * description on every call, so a long one is cut to `max` characters on a
+ * word boundary. The actor sheet still keeps the full description.
+ */
+export const GROUNDING_TEXT_MAX = 240;
+
+export function clipGroundingText(text, max = GROUNDING_TEXT_MAX) {
+  const raw = String(text ?? "").replace(/\s+/g, " ").trim();
+  const limit = Math.max(1, Math.floor(Number(max) || GROUNDING_TEXT_MAX));
+  if (raw.length <= limit) return raw;
+  const cut = raw.slice(0, limit);
+  const space = cut.lastIndexOf(" ");
+  const head = (space > limit * 0.6 ? cut.slice(0, space) : cut).replace(/[.,;:]+$/, "");
+  return `${head}…`;
+}
+
 export function signed(value) {
   const n = Number(value);
   if (value == null || value === "" || !Number.isFinite(n)) return "";

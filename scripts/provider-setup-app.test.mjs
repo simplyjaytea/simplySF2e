@@ -8,6 +8,7 @@ import { spawnSync } from "node:child_process";
 import vm from "node:vm";
 import * as connect from "./provider-connect.mjs";
 import { esc } from "./text.mjs";
+import { COST_PROFILE_IDS, COST_PROFILE_LABEL_KEYS, costProfilesKey, profilesFromForm } from "./cost-profiles.mjs";
 import { parsePrice } from "./cost.mjs";
 import { apiBaseUrlCredentialInfo } from "./settings.mjs";
 import { readFileSync } from "node:fs";
@@ -27,6 +28,7 @@ let listModels;
 let saveCalls;
 let selectCalls;
 let createCalls;
+let lastCreated;
 let deleteCalls;
 let confirmAnswer;
 let confirmCalls;
@@ -52,6 +54,7 @@ const resetState = () => {
   saveCalls = 0;
   selectCalls = [];
   createCalls = 0;
+  lastCreated = null;
   deleteCalls = 0;
   confirmAnswer = true;
   confirmCalls = 0;
@@ -163,10 +166,20 @@ const storedSetting = (key) => ({
 const mocks = {
   MODULE_ID: "simplysf2e",
   SETTINGS: { apiBaseUrl: "apiBaseUrl", model: "model", apiKey: "apiKey", apiKeyBaseUrl: "apiKeyBaseUrl", providerBank: "providerBank" },
-  createProviderConnection: async (data) => { createCalls += 1; return data; },
+  createProviderConnection: async (data) => { createCalls += 1; lastCreated = data; return data; },
   deleteProviderConnection: async () => { deleteCalls += 1; },
   ensureProviderBank: async () => {},
   getActiveProviderPrices: () => activePrices,
+  getActiveCostProfiles: () => ({
+    active: "standard",
+    cheap: { model: providerState.model, tokenBudget: 20000, concurrency: 1 },
+    standard: { model: providerState.model, tokenBudget: 60000, concurrency: 3 },
+    quality: { model: providerState.model, tokenBudget: 120000, concurrency: 3 }
+  }),
+  COST_PROFILE_IDS,
+  COST_PROFILE_LABEL_KEYS,
+  costProfilesKey,
+  profilesFromForm,
   getJevRequestConfig: () => jevStored,
   getProviderAuthWarningKey: () => null,
   getProviderRequestConfig: () => providerState,
@@ -862,6 +875,29 @@ const newApp = (form) => {
   calls.length = 0;
   await actions.saveAndTest.call(first, null, { disabled: false });
   assert.deepEqual(calls, ["opener A", "opener B", "opener C"], "a constructor callback is handed over to the live window");
+}
+
+// (B) Basalt: a connection at the Basalt preset's exact address reopens on the
+// Basalt tile with Basalt's own step in the local-server hint, and + copies that
+// preset. The same port at another path is Custom (8080 is also llama.cpp's).
+{
+  resetState();
+  providerState.baseUrl = "http://localhost:8080/v1";
+  providerState.provider = { id: "local", name: "Local provider" };
+  let ctx = await new App()._prepareContext();
+  // The app runs in a VM context: compare plain strings, not its arrays and objects.
+  const lit = (context) => context.providers.filter((provider) => provider.selected).map((provider) => provider.id).join();
+  assert.equal(lit(ctx), "basalt", "the Basalt tile is lit");
+  assert.equal(ctx.showLocalHint, true);
+  assert.match(ctx.localServerHint, /^SIMPLYSF2E\.ProviderSetup\.LocalServerHint\|SIMPLYSF2E\.ProviderSetup\.LocalServerBasalt\|/, "the hint carries Basalt's step");
+  const app = newApp(standardForm());
+  await actions.createConnection.call(app, null, {});
+  assert.equal(JSON.stringify(lastCreated), JSON.stringify({ name: "Basalt", apiBaseUrl: "http://localhost:8080/v1", model: "" }), "+ starts from the Basalt preset");
+
+  providerState.baseUrl = "http://localhost:8080";
+  ctx = await new App()._prepareContext();
+  assert.equal(lit(ctx), "custom", "another local server on 8080 is Custom");
+  assert.match(ctx.localServerHint, /\|SIMPLYSF2E\.ProviderSetup\.LocalServerCustom\|/, "with the general CORS step");
 }
 
 console.log("provider-setup-app.test.mjs: ok");

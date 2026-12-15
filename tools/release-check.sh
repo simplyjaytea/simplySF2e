@@ -6,7 +6,8 @@
 #   2. tests         every scripts/**/*.test.mjs (same loop as CI)
 #   3. manifests     module.json and lang/en.json parse, with no duplicate keys
 #   4. references    every esmodule, style and language path in module.json,
-#                    and every templates/*.hbs path a script names, is
+#                    every templates/*.hbs path a script names, and every
+#                    file a stylesheet loads by url() (the fonts), is
 #                    committed under a folder the release zip ships
 #   5. leftovers     no merge-conflict markers in any tracked file
 #   6. qa-rows       no duplicate row ids in docs/qa-checklist.md; pass docs cite only real ids
@@ -154,17 +155,29 @@ mapfile -t MANIFEST_PATHS < <(node -e '
   for (const p of [...(m.esmodules ?? []), ...(m.scripts ?? []), ...(m.styles ?? []), ...(m.languages ?? []).map((l) => l.path)]) console.log(p);
 ')
 mapfile -t TEMPLATE_PATHS < <(grep -rhoE 'templates/[A-Za-z0-9_./-]+\.hbs' scripts --include='*.mjs' --exclude='*.test.mjs' | sort -u)
+# Files a stylesheet loads by url() (the shipped fonts), resolved against the
+# stylesheet's own folder.
+mapfile -t CSS_ASSET_PATHS < <(node -e '
+  const fs = require("fs"), path = require("path").posix;
+  const m = JSON.parse(fs.readFileSync("module.json", "utf8"));
+  for (const sheet of m.styles ?? []) {
+    const text = fs.readFileSync(sheet, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    for (const [, url] of text.matchAll(/url\(\s*["\x27]?([^"\x27)]+)["\x27]?\s*\)/g)) {
+      if (!/^(?:data:|[a-z]+:|\/)/i.test(url)) console.log(path.normalize(path.join(path.dirname(sheet), url)));
+    }
+  }
+' | sort -u)
 # The release zip is built from the commit and ships only these folders
 # (release.yml), so a file that exists on disk but is untracked, or lives
 # elsewhere, is still missing from the release.
-for p in "${MANIFEST_PATHS[@]}" "${TEMPLATE_PATHS[@]}"; do
+for p in "${MANIFEST_PATHS[@]}" "${TEMPLATE_PATHS[@]}" "${CSS_ASSET_PATHS[@]}"; do
   if [[ ! "$p" =~ ^(lang|scripts|styles|templates)/ ]] || ! git ls-files --error-unmatch -- "$p" >/dev/null 2>&1; then
     missing+=("$p")
   fi
 done
 if (( ${#MANIFEST_PATHS[@]} == 0 )); then fail references "module.json lists no esmodules, styles or languages"
 elif (( ${#missing[@]} )); then fail references "not committed under lang/, scripts/, styles/ or templates/: ${missing[*]}"
-else pass references "${#MANIFEST_PATHS[@]} manifest paths and ${#TEMPLATE_PATHS[@]} template paths are committed"; fi
+else pass references "${#MANIFEST_PATHS[@]} manifest paths, ${#TEMPLATE_PATHS[@]} template paths and ${#CSS_ASSET_PATHS[@]} stylesheet assets are committed"; fi
 
 # 5. leftovers ---------------------------------------------------------------
 section "leftovers"
