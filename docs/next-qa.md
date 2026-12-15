@@ -77,6 +77,14 @@ Queued for the milestone PR that carries this batch:
 | Anthropic cache, 33.3 | An Anthropic model on OpenRouter may cache the standing prompt. A rejection retries once as a plain system message. Other providers are unchanged. |
 | Next run label, 33.4 | With a result on screen, the estimate begins with "Next run." An empty window does not. |
 
+## Local model on the GM's computer (2026-12-15, `t3/revamp-unslop-ui`)
+
+JT runs Foundry on a VPS and plays from a desktop browser, and asked whether the desktop can do the AI work. It already could (the module calls the provider from the browser, and `localhost` over http is allowed from an HTTPS page); the Provider Setup hint said the opposite and is fixed.
+
+| Workflow | Checks to run in Foundry |
+| --- | --- |
+| Hosted Foundry, local Ollama, 12j.4 | The hint's wording; one browser prompt, then Save & test passes and a monster comes from the local model; blocked prompt or missing `OLLAMA_ORIGINS` gives the error that names both. |
+
 ## Cyberdeck look (2026-12-14, `t3/revamp-unslop-ui`)
 
 Queued for the milestone PR that carries the UI revamp:

@@ -220,6 +220,19 @@ assert.equal(
   null,
   "an HTTP local Foundry page can call an HTTP local provider when CORS permits it"
 );
+// The setup hint says the same as the check above (JT, 2026-12-15: Foundry on
+// a VPS, the model on the GM's own computer). The module runs in the browser,
+// so localhost is the GM's computer wherever Foundry is hosted.
+{
+  const { readFileSync } = await import("node:fs");
+  const lang = JSON.parse(readFileSync(new URL("../lang/en.json", import.meta.url), "utf8")).SIMPLYSF2E;
+  const hint = lang.ProviderSetup.LocalServerHint;
+  assert.doesNotMatch(hint, /cannot call an HTTP provider/, "the hint must not say an HTTPS page can never call a local http server");
+  assert.match(hint, /\{origin\} to OLLAMA_ORIGINS/, "the hint names this Foundry address for OLLAMA_ORIGINS");
+  assert.match(hint, /even when Foundry is hosted elsewhere/, "the hint says the server can run on the GM's computer");
+  assert.match(hint, /plain http works only for localhost, and not in Safari/, "the hint keeps the mixed-content rule exact");
+  assert.match(lang.Errors.NetworkError, /local network prompt/, "a failed call points at the browser's local network permission");
+}
 // (Keyless-local addresses only: an internet http URL is caught earlier by the
 // missing-key or insecure-key warnings and never reaches the mixed check.)
 for (const remoteUrl of ["http://192.168.1.50:1234/v1", "http://gateway.local:4000/v1", "http://10.0.0.5:4000/v1"]) {

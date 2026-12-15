@@ -72,6 +72,16 @@ For named connections, custom endpoints, manual model IDs or saving without a te
 - The local server must already be running before you test or generate.
 - A Foundry page served over **HTTPS** cannot call a provider on plain **HTTP** at a network address: browsers block that request. The exception is your own computer: `localhost`, `127.x` and `[::1]` providers (Ollama, LM Studio) work from an HTTPS page in Chrome, Firefox and the Foundry desktop app. Safari still blocks them; there, serve the provider over HTTPS or open Foundry over HTTP on the same trusted network.
 
+**Foundry on a server, the model on your computer.** The module runs in your browser, so `localhost` is the computer you are sitting at, not the machine that hosts Foundry. Your own computer can do the AI work while Foundry runs on a VPS or a hosting service:
+
+1. Install Ollama (or LM Studio) on your computer and download a model.
+2. Allow your Foundry address and nothing else. For Ollama, set `OLLAMA_ORIGINS` to the address AI Provider Setup shows (for example `https://foundry.example.com`), then restart Ollama. Do not use `*`: it lets every website you visit use your model.
+3. Give the model room. Ollama's default context window is 4,096 tokens, which can cut off the module's longer requests. Set `OLLAMA_CONTEXT_LENGTH` to 8192 or more if your graphics card has the memory.
+4. In Foundry, on that computer, open AI Provider Setup, choose **Ollama** (`http://localhost:11434/v1`), pick a model and press **Save & test**.
+5. If the browser asks whether the site may reach apps or devices on your computer or local network (Chrome and Edge 142 and later ask once), allow it. If you blocked it, turn local network access back on in the site's settings.
+
+Only the browser on that computer reaches the model. The API Base URL is shared with the world, so a co-GM who generates from another computer reaches their own `localhost`. Keep the computer and the model server running while you generate. A local server builds an encounter's creatures one at a time.
+
 **Saved connections (the connection bank).** You can keep several named connections, for example a hosted model and a local one, and switch between them.
 
 - **Save & test** saves the connection, authorizes the key for the shown endpoint and sends one test request. **Save without testing** does the same without the request, for a server that is offline right now. Pressing Enter in a field runs Save & test.
@@ -326,7 +336,7 @@ When a run fails, the red error box in the Generator, Item Forge, Shop or Treasu
 | "Stored API key is not authorized for the current API Base URL and will not be sent." | The URL changed after the key was saved. Check the endpoint shown, then click **Authorize for this endpoint**, or re-enter the key and click **Save & test**. |
 | "No model is set." | Enter a model in AI Provider Setup, or use **Load models**. |
 | An error from the provider with a status code (for example 401, 404, 429, 5xx) | 401/403: check the key and authorize it for this endpoint. 404: check the API Base URL and the exact model ID. 429: wait, or check your account's quota and billing. 5xx: the provider is having trouble, so retry shortly. SimplySF2e may retry a 429 or 5xx response once automatically. When the provider asks for a wait longer than 30 seconds, it stops at once instead of retrying. |
-| "Could not reach the AI provider: …" | Wrong URL, the server is not running, or (for local servers) CORS is not enabled. See the Ollama and LM Studio notes above. |
+| "Could not reach the AI provider: …" | Wrong URL, the server is not running, or (for local servers) CORS is not enabled or the browser was not allowed to reach the server. See the Ollama and LM Studio notes and "Foundry on a server, the model on your computer" above. |
 | "Foundry is open over https://, but the AI provider address starts with http://…" | Browsers block this. Serve the provider over HTTPS, or open Foundry over HTTP on a trusted local network. |
 | "This run used its …-token budget and stopped." | Raise **Run token budget**, or set it to 0 to disable the limit. Then start a new run. |
 | "This run passed its time limit and stopped." | Raise **Run deadline (minutes)**, or set it to 0 to disable the limit. Then start a new run. |

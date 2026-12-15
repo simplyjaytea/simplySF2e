@@ -83,8 +83,8 @@ const SHIPPED_IDS = [
   "2026-10-11-treasure", "2026-10-11-relevel"
 ];
 for (const id of SHIPPED_IDS) assert.ok(ids.includes(id), `shipped note id ${id} was removed or renamed`);
-assert.deepEqual(ids.slice(0, 4), [
-  "2026-12-14-revamp", "2026-12-14-run-estimates",
+assert.deepEqual(ids.slice(0, 5), [
+  "2026-12-15-local-ai", "2026-12-14-revamp", "2026-12-14-run-estimates",
   "2026-12-14-cost-profiles", "2026-12-13-fix-everything"
 ]);
 assert.ok(RELEASE_NOTES[0].bullets.length <= 5);
