@@ -703,6 +703,14 @@ assert.doesNotMatch(plainCss, /text-shadow:(?!\s*none\b)/, "no text glows");
     "a model that is still thinking throws no light yet");
   assert.match(css, /\.simplysf2e \.spf-progress-cancelling \.spf-progress-fill\s*\{[^}]*box-shadow:\s*none;/s,
     "a run that is stopping throws no light");
+  // Hot tip (JT, 2026-12-15): the lit fill's leading edge runs white-hot,
+  // still, and only while the fill throws light.
+  const tip = css.match(/\.simplysf2e \.spf-progress-fill::before\s*\{([^}]*)\}/s)?.[1] ?? "";
+  assert.match(tip, /right:\s*0;[^}]*width:\s*2px;[^}]*background:\s*color-mix\(in srgb, var\(--spf-on-fill\) 70%, var\(--spf-magenta\)\);/s,
+    "the tip is a 2px white-hot edge at the fill's leading end");
+  assert.doesNotMatch(tip, /animation|transition/, "the tip moves only with the fill");
+  assert.match(css, /\.simplysf2e :is\(\.spf-progress-thinking, \.spf-progress-cancelling\) \.spf-progress-fill::before\s*\{\s*display:\s*none;/s,
+    "a dim or stopping fill has no tip");
 }
 // Two neons, one job each.
 assert.match(css, /--spf-cyan:\s*#2fe3f0;/, "the interface neon is cyan");
@@ -719,6 +727,7 @@ assert.deepEqual(selectorsWhere(/var\(--spf-magenta(?:-hover)?\)/), [
   ".simplysf2e .spf-progress:not([data-phase]) > i",
   ".simplysf2e .spf-progress-fill",
   ".simplysf2e .spf-progress-thinking .spf-progress-fill",
+  ".simplysf2e .spf-progress-fill::before",
   ".simplysf2e .spf-step-active i",
   ".simplysf2e .spf-welcome-progress progress",
   ".simplysf2e .spf-welcome-step-active > i"

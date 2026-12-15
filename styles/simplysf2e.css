@@ -35,7 +35,8 @@
      column. What the GM presses and the names of things stay in sentence
      case, and only capitals are tracked (spacing turns off ligatures).
    - Light sources glow, surfaces never do: the primary under the pointer
-     and the running bar. A selected tile's lower edge is lit, flat; under
+     and the running bar, whose leading edge runs white-hot. A selected
+     tile's lower edge is lit, flat; under
      the pointer another tile's edge shows the same line dimly, and the
      mode marker's edge flares once where it lands.
    - Red / green / amber: danger / done / needs a look, always with a word
@@ -1243,6 +1244,23 @@
 
 .simplysf2e .spf-progress-cancelling .spf-progress-fill::after {
   animation: none;
+  display: none;
+}
+
+/* Hot tip (JT, 2026-12-15): the leading edge of a lit fill runs white-hot,
+   so the bar reads as a beam that is still travelling. A dim or stopping
+   fill throws no light, so it has no tip. Static: it moves only with the
+   fill's width. */
+.simplysf2e .spf-progress-fill::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  right: 0;
+  width: 2px;
+  background: color-mix(in srgb, var(--spf-on-fill) 70%, var(--spf-magenta));
+}
+
+.simplysf2e :is(.spf-progress-thinking, .spf-progress-cancelling) .spf-progress-fill::before {
   display: none;
 }
 
