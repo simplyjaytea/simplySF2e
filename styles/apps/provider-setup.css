@@ -54,6 +54,12 @@
   gap: var(--spf-space-sm);
 }
 
+/* Custom, the way to any other server, is a full row under the six named
+   presets, so no tile sits alone in the last row at either width. */
+.simplysf2e .spf-provider-presets button[data-provider="custom"] {
+  grid-column: 1 / -1;
+}
+
 .simplysf2e .window-content .spf-provider-presets button {
   justify-content: flex-start;
   min-width: 0;
@@ -255,7 +261,7 @@
   }
 }
 
-/* The local-server hint is only for Ollama, LM Studio and custom endpoints. */
+/* The local-server hint is only for Ollama, LM Studio, Basalt and custom endpoints. */
 .simplysf2e .spf-provider-local-hint[hidden],
 .simplysf2e .spf-endpoint-key-hint[hidden],
 .simplysf2e .spf-provider-clear-key[hidden],

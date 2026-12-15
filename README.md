@@ -10,7 +10,7 @@ AI generator for Starfinder 2e in Foundry VTT. Describe a creature, NPC, encount
 
 - Foundry VTT v14 (minimum 14.361, verified 14.369).
 - The **Starfinder Second Edition** game system (`sf2e`) 1.6.0 or later. Checked against 1.6.1.
-- An AI provider that speaks the OpenAI-compatible Chat Completions API. This can be a hosted service (DeepSeek, OpenAI, OpenRouter, or another compatible gateway) or a model running on your own machine (Ollama, LM Studio).
+- An AI provider that speaks the OpenAI-compatible Chat Completions API. This can be a hosted service (DeepSeek, OpenAI, OpenRouter, or another compatible gateway) or a model running on your own machine (Ollama, LM Studio, Basalt).
 - A GM account. Players cannot open the generator, the Item Forge or provider setup.
 
 ## Quick start
@@ -53,6 +53,7 @@ Use the **Welcome** window for first-run setup:
    | **Ollama** | `http://localhost:11434/v1` | Choose an installed model |
    | **Anthropic via OpenRouter** (Advanced) | `https://openrouter.ai/api/v1` | Choose an `anthropic/*` model |
    | **LM Studio** (Advanced) | `http://localhost:1234/v1` | Choose from the list |
+   | **Basalt** (Advanced) | `http://localhost:8080/v1` | Choose from the list |
 
    **Advanced** mentions Jev and TypeSafe. Their setup is in the full **AI Provider Setup** window, opened with **Set up AI connection**.
 2. Paste the provider's API key. Ollama and other local keyless servers show their **API Base URL** instead.
@@ -69,15 +70,16 @@ For named connections, custom endpoints, manual model IDs or saving without a te
 
 - **Ollama:** add your Foundry address to `OLLAMA_ORIGINS`.
 - **LM Studio:** enable CORS (Developer → Server Settings, or `lms server start --cors`) and authentication.
+- **Basalt:** start it with `--cors-origin` and your Foundry address, or put that address under `cors-origin` in its server config.
 - The local server must already be running before you test or generate.
-- A Foundry page served over **HTTPS** cannot call a provider on plain **HTTP** at a network address: browsers block that request. The exception is your own computer: `localhost`, `127.x` and `[::1]` providers (Ollama, LM Studio) work from an HTTPS page in Chrome, Firefox and the Foundry desktop app. Safari still blocks them; there, serve the provider over HTTPS or open Foundry over HTTP on the same trusted network.
+- A Foundry page served over **HTTPS** cannot call a provider on plain **HTTP** at a network address: browsers block that request. The exception is your own computer: `localhost`, `127.x` and `[::1]` providers (Ollama, LM Studio, Basalt) work from an HTTPS page in Chrome, Firefox and the Foundry desktop app. Safari still blocks them; there, serve the provider over HTTPS or open Foundry over HTTP on the same trusted network.
 
 **Foundry on a server, the model on your computer.** The module runs in your browser, so `localhost` is the computer you are sitting at, not the machine that hosts Foundry. Your own computer can do the AI work while Foundry runs on a VPS or a hosting service:
 
-1. Install Ollama (or LM Studio) on your computer and download a model.
-2. Allow your Foundry address and nothing else. For Ollama, set `OLLAMA_ORIGINS` to the address AI Provider Setup shows (for example `https://foundry.example.com`), then restart Ollama. Do not use `*`: it lets every website you visit use your model.
-3. Give the model room. Ollama's default context window is 4,096 tokens, which can cut off the module's longer requests. Set `OLLAMA_CONTEXT_LENGTH` to 8192 or more if your graphics card has the memory.
-4. In Foundry, on that computer, open AI Provider Setup, choose **Ollama** (`http://localhost:11434/v1`), pick a model and press **Save & test**.
+1. Install Ollama, LM Studio or Basalt on your computer and download a model. Basalt runs on NVIDIA Blackwell cards, such as the RTX 50 series.
+2. Allow your Foundry address and nothing else. For Ollama, set `OLLAMA_ORIGINS` to the address AI Provider Setup shows (for example `https://foundry.example.com`), then restart Ollama. For Basalt, start it with `--cors-origin` and that address, and leave its host at the default, `127.0.0.1`. Do not use `*`: it lets every website you visit use your model.
+3. Give the model room. Ollama's default context window is 4,096 tokens, which can cut off the module's longer requests. Set `OLLAMA_CONTEXT_LENGTH` to 8192 or more if your graphics card has the memory. Basalt's `--max-context` already defaults to 8,192.
+4. In Foundry, on that computer, open AI Provider Setup and choose your server: **Ollama** (`http://localhost:11434/v1`), **LM Studio** (`http://localhost:1234/v1`) or **Basalt** (`http://localhost:8080/v1`). Press **Load models**, pick a model and press **Save & test**.
 5. If the browser asks whether the site may reach apps or devices on your computer or local network (Chrome and Edge 142 and later ask once), allow it. If you blocked it, turn local network access back on in the site's settings.
 
 Only the browser on that computer reaches the model. The API Base URL is shared with the world, so a co-GM who generates from another computer reaches their own `localhost`. Keep the computer and the model server running while you generate. A local server builds an encounter's creatures one at a time.
@@ -336,7 +338,7 @@ When a run fails, the red error box in the Generator, Item Forge, Shop or Treasu
 | "Stored API key is not authorized for the current API Base URL and will not be sent." | The URL changed after the key was saved. Check the endpoint shown, then click **Authorize for this endpoint**, or re-enter the key and click **Save & test**. |
 | "No model is set." | Enter a model in AI Provider Setup, or use **Load models**. |
 | An error from the provider with a status code (for example 401, 404, 429, 5xx) | 401/403: check the key and authorize it for this endpoint. 404: check the API Base URL and the exact model ID. 429: wait, or check your account's quota and billing. 5xx: the provider is having trouble, so retry shortly. SimplySF2e may retry a 429 or 5xx response once automatically. When the provider asks for a wait longer than 30 seconds, it stops at once instead of retrying. |
-| "Could not reach the AI provider: …" | Wrong URL, the server is not running, or (for local servers) CORS is not enabled or the browser was not allowed to reach the server. See the Ollama and LM Studio notes and "Foundry on a server, the model on your computer" above. |
+| "Could not reach the AI provider: …" | Wrong URL, the server is not running, or (for local servers) CORS is not enabled or the browser was not allowed to reach the server. See the Ollama, LM Studio and Basalt notes and "Foundry on a server, the model on your computer" above. |
 | "Foundry is open over https://, but the AI provider address starts with http://…" | Browsers block this. Serve the provider over HTTPS, or open Foundry over HTTP on a trusted local network. |
 | "This run used its …-token budget and stopped." | Raise **Run token budget**, or set it to 0 to disable the limit. Then start a new run. |
 | "This run passed its time limit and stopped." | Raise **Run deadline (minutes)**, or set it to 0 to disable the limit. Then start a new run. |
@@ -355,7 +357,7 @@ Before you roll back, back up your world.
 
 ## Privacy
 
-- **What is sent.** Each generation sends your description, the generator's own instructions, and lists of candidate compendium entries (spells, feats, equipment, abilities and so on, mostly by name with the details the AI needs to choose between them) to the provider of the active connection. [Fast picks (Jev)](#fast-picks-jev) go to openrouter.ai or TypeSafe instead, using Jev's chosen source. A Reskin also sends the dropped creature's name, level, rarity, traits, blurb and the names of its strikes and abilities. Nothing else in the world is sent. A hosted provider's own data policy applies to what it receives. A local Ollama or LM Studio server keeps everything on your machine.
+- **What is sent.** Each generation sends your description, the generator's own instructions, and lists of candidate compendium entries (spells, feats, equipment, abilities and so on, mostly by name with the details the AI needs to choose between them) to the provider of the active connection. [Fast picks (Jev)](#fast-picks-jev) go to openrouter.ai or TypeSafe instead, using Jev's chosen source. A Reskin also sends the dropped creature's name, level, rarity, traits, blurb and the names of its strikes and abilities. Nothing else in the world is sent. A hosted provider's own data policy applies to what it receives. A local server such as Ollama, LM Studio or Basalt keeps everything on your machine.
 - **Where keys live.** API keys, the saved-connections list and manual prices are stored in **client** scope, meaning in your own browser only. They are not synced to the world or to other users, and the normal settings screen never displays them. Each key is sent, as a bearer token, only to the exact endpoint it was authorized for. Because keys are per browser, a second GM, or you on another computer, must enter the key again.
 - **What is shared with the world.** The active **API Base URL** and **Model** are **world** settings, so every client in the world can read them. Switching connections, or switching a cost profile, updates the model (and, for a profile, the run token budget) for the world. Because of that, a URL that carries a user name, password or key-like query parameter is refused when you save. Temperature, max tokens, request timeout, run token budget, run deadline, Free Archetype, compendium sources, custom presets and the campaign lore sheet are also world settings.
 - **Bug reports.** Copying a report does not send it anywhere. **Open GitHub issue** opens the issue form without the report. GitHub receives the report only if you paste it and submit the issue.

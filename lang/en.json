@@ -100,7 +100,11 @@
       "BusySwitch": "A run is in progress. Wait for it to finish before switching connections.",
       "StaleConnection": "The active connection changed in another window. This form was reloaded; check it and save again.",
       "ChooseProvider": "Choose provider",
-      "LocalServerHint": "Your browser talks to this server directly, so it can run on this computer even when Foundry is hosted elsewhere. Ollama: add {origin} to OLLAMA_ORIGINS. LM Studio: enable CORS (Developer → Server Settings, or lms server start --cors) and authentication. If the browser asks to let this site reach apps or devices on your computer or network, allow it. From an HTTPS Foundry page, plain http works only for localhost, and not in Safari.",
+      "LocalServerHint": "Your browser talks to this server directly, so it can run on this computer even when Foundry is hosted elsewhere. {server} If the browser asks to let this site reach apps or devices on your computer or network, allow it. From an HTTPS Foundry page, plain http works only for localhost, and not in Safari.",
+      "LocalServerOllama": "Ollama: add {origin} to OLLAMA_ORIGINS.",
+      "LocalServerLmStudio": "LM Studio: enable CORS (Developer → Server Settings, or lms server start --cors) and authentication.",
+      "LocalServerBasalt": "Basalt: start it with --cors-origin {origin}.",
+      "LocalServerCustom": "The server's CORS settings must allow {origin}.",
       "BaseUrlHint": "The OpenAI-compatible API root (normally ending in /v1) or a full /chat/completions endpoint.",
       "ModelPlaceholder": "Exact provider model ID",
       "PricesLabel": "Manual prices (optional, USD per 1M tokens)",
@@ -248,8 +252,9 @@
         "LocalAi": {
           "Title": "AI on your own computer",
           "B1": "A model on the computer you play on works even when Foundry runs on a server.",
-          "B2": "Provider Setup says so, and names the Foundry address Ollama must allow.",
-          "B3": "If your browser asks to let Foundry reach apps on this computer, allow it."
+          "B2": "Provider Setup says so, and names the Foundry address your server must allow.",
+          "B3": "If your browser asks to let Foundry reach apps on this computer, allow it.",
+          "B4": "A Basalt preset joins Ollama and LM Studio in Provider Setup."
         },
         "Revamp": {
           "Title": "A new cyberpunk look",

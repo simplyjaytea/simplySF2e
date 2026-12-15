@@ -11,8 +11,24 @@ const PROVIDER_PRESETS = [
   { id: "openrouter", label: "OpenRouter", icon: "fa-cloud" },
   { id: "ollama", label: "Ollama", icon: "fa-server" },
   { id: "lmstudio", label: "LM Studio", icon: "fa-server" },
+  { id: "basalt", label: "Basalt", icon: "fa-server" },
   { id: "custom", label: "Custom", icon: "fa-sliders" }
 ];
+
+// Presets on the GM's own computer: keyless, so they build one at a time.
+const LOCAL_PRESETS = ["ollama", "lmstudio", "basalt"];
+
+// As LOCAL_SERVER_STEPS and localServerHintText() in provider-setup-app.mjs:
+// the hint shows for these presets and names the chosen server's own step.
+const LOCAL_SERVER_STEPS = {
+  ollama: "SIMPLYSF2E.ProviderSetup.LocalServerOllama",
+  lmstudio: "SIMPLYSF2E.ProviderSetup.LocalServerLmStudio",
+  basalt: "SIMPLYSF2E.ProviderSetup.LocalServerBasalt",
+  custom: "SIMPLYSF2E.ProviderSetup.LocalServerCustom"
+};
+const localServerHint = (selected) => localize("SIMPLYSF2E.ProviderSetup.LocalServerHint", {
+  server: localize(LOCAL_SERVER_STEPS[selected] ?? LOCAL_SERVER_STEPS.custom, { origin: "http://localhost:30000" })
+});
 
 const CATEGORY_LABELS = {
   abilities: "SIMPLYSF2E.Sources.Abilities",
@@ -63,10 +79,10 @@ function providerSetup(selected, patch = {}) {
     jevOpen: false,
     costProfilesOpen: false,
     costProfileError: null,
-    localCostProfile: ["ollama", "lmstudio"].includes(selected),
-    costProfileSummary: `Standard · 60,000 tokens · ${["ollama", "lmstudio"].includes(selected) ? 1 : 3} at a time`,
+    localCostProfile: LOCAL_PRESETS.includes(selected),
+    costProfileSummary: `Standard · 60,000 tokens · ${LOCAL_PRESETS.includes(selected) ? 1 : 3} at a time`,
     costProfileRows: ["cheap", "standard", "quality"].map((id) => {
-      const width = id === "cheap" || ["ollama", "lmstudio"].includes(selected) ? 1 : 3;
+      const width = id === "cheap" || LOCAL_PRESETS.includes(selected) ? 1 : 3;
       return {
         id,
         label: id === "cheap" ? "Cheap" : id === "standard" ? "Standard" : "Quality",
@@ -77,8 +93,8 @@ function providerSetup(selected, patch = {}) {
         widths: [1, 2, 3].map((n) => ({ n, selected: n === width }))
       };
     }),
-    showLocalHint: ["ollama", "lmstudio", "custom"].includes(selected),
-    localServerHint: localize("SIMPLYSF2E.ProviderSetup.LocalServerHint", { origin: "http://localhost:30000" }),
+    showLocalHint: selected in LOCAL_SERVER_STEPS,
+    localServerHint: localServerHint(selected),
     ...patch
   };
 }
@@ -139,6 +155,16 @@ export default [
       connectionName: "Home Ollama", connections: [{ id: "c1", name: "Home Ollama", active: true }, { id: "c2", name: "OpenRouter", active: false }],
       apiBaseUrl: "http://localhost:11434/v1", model: "llama3.1:70b-instruct-q4_K_M", hasApiKey: false,
       availableModels: ["llama3.1:70b-instruct-q4_K_M", "qwen2.5:32b", "mistral-nemo:12b"]
+    })
+  },
+  {
+    // Basalt on the GM's computer, models loaded: one model, listed by its alias.
+    id: "provider-setup-basalt",
+    app: "provider-setup",
+    context: providerSetup("basalt", {
+      connectionName: "Basalt", connections: [{ id: "c1", name: "Basalt", active: true }, { id: "c2", name: "OpenRouter", active: false }],
+      apiBaseUrl: "http://localhost:8080/v1", model: "qwen4", hasApiKey: false,
+      availableModels: ["qwen4"]
     })
   },
   {

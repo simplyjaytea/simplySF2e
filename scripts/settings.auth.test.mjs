@@ -228,9 +228,13 @@ assert.equal(
   const lang = JSON.parse(readFileSync(new URL("../lang/en.json", import.meta.url), "utf8")).SIMPLYSF2E;
   const hint = lang.ProviderSetup.LocalServerHint;
   assert.doesNotMatch(hint, /cannot call an HTTP provider/, "the hint must not say an HTTPS page can never call a local http server");
-  assert.match(hint, /\{origin\} to OLLAMA_ORIGINS/, "the hint names this Foundry address for OLLAMA_ORIGINS");
   assert.match(hint, /even when Foundry is hosted elsewhere/, "the hint says the server can run on the GM's computer");
   assert.match(hint, /plain http works only for localhost, and not in Safari/, "the hint keeps the mixed-content rule exact");
+  // The middle of the hint is the chosen server's own step (provider-setup-app.mjs, LOCAL_SERVER_STEPS).
+  assert.match(hint, /\{server\}/, "the hint has a slot for the chosen server's step");
+  assert.match(lang.ProviderSetup.LocalServerOllama, /\{origin\} to OLLAMA_ORIGINS/, "Ollama's step names this Foundry address for OLLAMA_ORIGINS");
+  assert.match(lang.ProviderSetup.LocalServerBasalt, /--cors-origin \{origin\}/, "Basalt's step names this Foundry address for --cors-origin");
+  assert.match(lang.ProviderSetup.LocalServerCustom, /\{origin\}/, "the general step names this Foundry address");
   assert.match(lang.Errors.NetworkError, /local network prompt/, "a failed call points at the browser's local network permission");
 }
 // (Keyless-local addresses only: an internet http URL is caught earlier by the

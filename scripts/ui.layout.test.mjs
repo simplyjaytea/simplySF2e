@@ -176,6 +176,8 @@ assert.match(css, /\.simplysf2e \.spf-wrap-name,\s*\.simplysf2e \.spf-provider-m
 assert.doesNotMatch(css.match(/\.simplysf2e \.spf-provider-model\s*\{([^}]*)\}/s)?.[1] ?? "", /text-overflow:\s*ellipsis/,
   "the status-bar model id must not be ellipsized");
 assert.match(css, /\.simplysf2e \.spf-provider-presets\s*\{[^}]*grid-template-columns:\s*repeat\(3/s);
+// Custom is a full row under the six named presets, so no tile sits alone in the last row.
+assert.match(css, /\.simplysf2e \.spf-provider-presets button\[data-provider="custom"\]\s*\{\s*grid-column: 1 \/ -1;\s*\}/);
 assert.match(css, /\.simplysf2e \.spf-actions\s*\{[^}]*flex-wrap:\s*wrap;/s,
   "action rows must wrap when localized labels do not fit");
 assert.match(css, /\.simplysf2e \.spf-model-picker\s*\{[^}]*flex-wrap:\s*wrap;/s,

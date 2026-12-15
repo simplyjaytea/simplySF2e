@@ -57,11 +57,11 @@ globalThis.ui = { notifications: {
 } };
 
 registerSettings(class SourcesConfigApp {}, class ProviderSetupApp {});
-const { ProviderSetupApp, PROVIDER_PRESETS, jevTestNotice } = await import("./provider-setup-app.mjs");
+const { ProviderSetupApp, PROVIDER_PRESETS, jevTestNotice, presetForEndpoint } = await import("./provider-setup-app.mjs");
 
 assert.deepEqual(
   PROVIDER_PRESETS.filter((provider) => !provider.preserve).map((provider) => provider.id),
-  ["deepseek", "openai", "openrouter", "ollama", "lmstudio"],
+  ["deepseek", "openai", "openrouter", "ollama", "lmstudio", "basalt"],
   "consumer setup must cover the documented cloud and local providers"
 );
 
@@ -87,19 +87,45 @@ assert.equal(openAIButton["aria-pressed"], "false");
 
 {
   const hintEl = { hidden: false };
+  const hintText = { textContent: "" };
+  const hintBase = { value: "" };
   const hintApp = new ProviderSetupApp();
   const hintOpenAI = makeButton("openai");
   hintApp.element = {
-    querySelector: (selector) => selector.includes("local-hint") ? hintEl : (selector.includes("apiBaseUrl") ? { value: "" } : { value: "" }),
+    querySelector: (selector) => selector.includes("local-hint-text") ? hintText
+      : selector.includes("local-hint") ? hintEl
+        : selector.includes("apiBaseUrl") ? hintBase : { value: "" },
     querySelectorAll: () => [hintOpenAI]
   };
+  const choose = (id) => ProviderSetupApp.DEFAULT_OPTIONS.actions.chooseProvider.call(hintApp, null, makeButton(id));
+  await choose("lmstudio");
+  assert.equal(hintEl.hidden, false, "local presets show the local-server hint");
+  assert.match(hintText.textContent, /LocalServerHint.*LocalServerLmStudio/, "the hint names LM Studio's own step");
   await ProviderSetupApp.DEFAULT_OPTIONS.actions.chooseProvider.call(hintApp, null, hintOpenAI);
   assert.equal(hintEl.hidden, true, "hosted presets hide the local-server hint");
-  await ProviderSetupApp.DEFAULT_OPTIONS.actions.chooseProvider.call(hintApp, null, makeButton("lmstudio"));
-  assert.equal(hintEl.hidden, false, "local presets show the local-server hint");
-  await ProviderSetupApp.DEFAULT_OPTIONS.actions.chooseProvider.call(hintApp, null, makeButton("custom"));
+  await choose("basalt");
+  assert.equal(hintEl.hidden, false, "Basalt shows the local-server hint");
+  assert.match(hintText.textContent, /LocalServerHint.*LocalServerBasalt/, "the hint names Basalt's own step");
+  assert.equal(hintBase.value, "http://localhost:8080/v1", "Basalt's server listens on port 8080 by default");
+  await choose("ollama");
+  assert.match(hintText.textContent, /LocalServerOllama/, "the hint follows the chosen tile");
+  await choose("custom");
   assert.equal(hintEl.hidden, false, "custom endpoints keep the local-server hint");
+  assert.match(hintText.textContent, /LocalServerCustom/, "custom endpoints get the general CORS step");
 }
+
+// The tile a saved endpoint lights: the preset with that exact address, else
+// the provider the address names, else Custom. Basalt shares port 8080 with
+// llama.cpp and LocalAI, so only its preset's own address lights it.
+assert.equal(presetForEndpoint("http://localhost:8080/v1", "local"), "basalt");
+assert.equal(presetForEndpoint("http://localhost:8080/v1/", "local"), "basalt", "a trailing slash is the same address");
+assert.equal(presetForEndpoint("http://localhost:8080", "local"), "custom", "another path on port 8080 is not the Basalt preset");
+assert.equal(presetForEndpoint("http://localhost:8081/v1", "local"), "custom");
+assert.equal(presetForEndpoint("http://localhost:11434/v1", "ollama"), "ollama");
+assert.equal(presetForEndpoint("http://192.168.1.20:11434/v1", "ollama"), "ollama", "a named provider at another address keeps its tile");
+assert.equal(presetForEndpoint("https://api.openai.com/v1", "openai"), "openai");
+assert.equal(presetForEndpoint("https://gateway.example.com/v1", "custom"), "custom");
+assert.equal(presetForEndpoint("", "missing"), "custom", "no address is Custom");
 
 const setCurrent = ({ baseUrl, model = "old-model", apiKey = "old-secret", bound = baseUrl }) => {
   values.set(SETTINGS.apiBaseUrl, baseUrl);

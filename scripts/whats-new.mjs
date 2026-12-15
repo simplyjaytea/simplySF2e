@@ -14,7 +14,8 @@ export const RELEASE_NOTES = [
     bullets: [
       "SIMPLYSF2E.WhatsNew.Note.LocalAi.B1",
       "SIMPLYSF2E.WhatsNew.Note.LocalAi.B2",
-      "SIMPLYSF2E.WhatsNew.Note.LocalAi.B3"
+      "SIMPLYSF2E.WhatsNew.Note.LocalAi.B3",
+      "SIMPLYSF2E.WhatsNew.Note.LocalAi.B4"
     ]
   },
   {

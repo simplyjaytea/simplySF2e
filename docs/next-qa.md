@@ -79,11 +79,12 @@ Queued for the milestone PR that carries this batch:
 
 ## Local model on the GM's computer (2026-12-15, `t3/revamp-unslop-ui`)
 
-JT runs Foundry on a VPS and plays from a desktop browser, and asked whether the desktop can do the AI work. It already could (the module calls the provider from the browser, and `localhost` over http is allowed from an HTTPS page); the Provider Setup hint said the opposite and is fixed.
+JT runs Foundry on a VPS and plays from a desktop browser, and asked whether the desktop can do the AI work. It already could (the module calls the provider from the browser, and `localhost` over http is allowed from an HTTPS page); the Provider Setup hint said the opposite and is fixed. JT also runs Qwen 4 on an RTX 5090 with Basalt, so Provider Setup gains a Basalt tile.
 
 | Workflow | Checks to run in Foundry |
 | --- | --- |
 | Hosted Foundry, local Ollama, 12j.4 | The hint's wording; one browser prompt, then Save & test passes and a monster comes from the local model; blocked prompt or missing `OLLAMA_ORIGINS` gives the error that names both. |
+| Basalt preset, 12j.2 and 12j.5 | The tile grid at both widths, with Custom a full row; each local tile's own hint sentence; Basalt from Load models to a generated monster; the Basalt tile still lit after reopening; the error without `--cors-origin`. |
 
 ## Cyberdeck look (2026-12-14, `t3/revamp-unslop-ui`)
 
