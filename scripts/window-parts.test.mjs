@@ -423,7 +423,7 @@ assert.match(fnBody(source, "async _setStep(key) {"), /await this\.render\(this\
   assert.match(css, /\.spf-window-body\.simplysf2e-generator \{\s*max-height: none;/);
   assert.match(css, /\.spf-inputs > \.spf-generate-row,\s*\.simplysf2e \.spf-window-body\.simplysf2e-generator \.spf-preview > \.spf-actions \{\s*position: sticky;/);
   assert.match(css, /@container spf-frame \(min-width: 900px\) \{\s*\.simplysf2e \.spf-window-body\.simplysf2e-generator \{\s*display: grid;/);
-  assert.match(generatorCss, /@container spf-frame \(min-width: 900px\) \{\s*\.simplysf2e \.spf-brief-collapsed > \.spf-brief-body \{\s*display: block;/, "two panes never hide the form");
+  assert.match(generatorCss, /@container spf-frame \(min-width: 900px\) \{\s*\.simplysf2e \.spf-brief-collapsed > \.spf-brief-body \{\s*display: (?:block|flex);/, "two panes never hide the form");
   const reduced = (text) => text.slice(text.lastIndexOf("@media (prefers-reduced-motion: reduce)"));
   assert.match(reduced(css), /\.simplysf2e \.spf-arrive,\s*\.simplysf2e \.spf-open \{\s*animation: none;/);
   assert.match(reduced(generatorCss), /\.simplysf2e \.spf-unfold \{\s*animation: none;/);
@@ -441,11 +441,17 @@ assert.match(fnBody(source, "async _setStep(key) {"), /await this\.render\(this\
       seen.push(name);
     }
   }
-  for (const name of ["spf-arrive", "spf-unfold", "spf-flash", "spf-turn", "spf-slide", "spf-step-slide", "spf-await-pulse", "spf-telemetry-blink",
-    "spf-reveal", "spf-scan", "spf-streak", "spf-fade", "spf-pop", "spf-shake", "spf-ring"]) {
+  for (const name of ["spf-arrive", "spf-unfold", "spf-flash", "spf-turn", "spf-slide", "spf-step-slide", "spf-await-pulse",
+    "spf-reveal", "spf-scan", "spf-fade", "spf-pop", "spf-shake", "spf-ring",
+    // Flare round (JT, 2026-12-15, "add some flare and animations").
+    "spf-boot", "spf-charge", "spf-power-on", "spf-ready", "spf-alert", "spf-land"]) {
     assert.ok(seen.includes(name), `${name} is checked`);
   }
   assert.equal(new Set(seen).size, seen.length, "no keyframe is defined twice");
+  // Calmed in the 2026-12-14 revamp: no streak under a name, no blinking step;
+  // the flare round kept it so: nothing flickers or glitches.
+  for (const name of ["spf-streak", "spf-telemetry-blink"]) assert.ok(!seen.includes(name), `${name} is gone`);
+  assert.ok(!seen.some((name) => /flicker|glitch|blink|strobe/.test(name)), "no keyframe flickers, glitches or blinks");
 }
 
 // 9. Slice 5: the mode marker slides only on a real mode change, and every
@@ -520,8 +526,8 @@ assert.match(fnBody(source, "async _setStep(key) {"), /await this\.render\(this\
   soundLevelNow = "off";
 }
 
-// 11. Pop round (JT, 2026-11-14): flashier, still event-driven, still off
-// under reduced motion, and never in the way of a click.
+// 11. Motion (pop round, JT 2026-11-14; calmed in the 2026-12-14 revamp):
+// event-driven, off under reduced motion, and never in the way of a click.
 {
   const css = readFileSync(new URL("styles/simplysf2e.css", root), "utf8");
   const generatorCss = readFileSync(new URL("styles/apps/generator.css", root), "utf8");
@@ -537,15 +543,31 @@ assert.match(fnBody(source, "async _setStep(key) {"), /await this\.render\(this\
   assert.ok(ms("--spf-motion-sweep") <= 600 && ms("--spf-motion-slow") <= 350);
 
   // Decoration takes no clicks.
-  for (const selector of ["\\.spf-scan", "button\\.spf-primary:not\\(:disabled\\)::after", "\\.spf-preview\\.spf-arrive \\.spf-statblock-header::after"]) {
-    assert.match(plain(css), new RegExp(`\\.simplysf2e ${selector} \\{[^}]*pointer-events: none;`), `${selector} takes no pointer events`);
-  }
+  assert.match(plain(css), /\.simplysf2e \.spf-scan \{[^}]*pointer-events: none;/, ".spf-scan takes no pointer events");
   assert.match(plain(generatorCss), /\.spf-preview\.spf-arrive \.spf-status-title i::after \{[^}]*pointer-events: none;/);
+  for (const overlay of [/\.spf-actions button\.spf-primary:not\(:disabled\)::after \{/, /\.spf-error-notice\.spf-shake::after \{/]) {
+    assert.match(plain(css), new RegExp(`${overlay.source}[^}]*pointer-events: none;`), `${overlay.source} takes no pointer events`);
+  }
+  assert.match(plain(generatorCss), /\.spf-mode-toggle\.spf-slide::after \{[^}]*pointer-events: none;/);
 
-  // No new idle loop: the only endless animations are the run's sheen and
-  // blink and the "waiting for you" pulse.
+  // Flare round (JT, 2026-12-15). The window header boots with no class: the
+  // frame is drawn once per opening, so it plays once and never on a click.
+  assert.match(plain(css), /\.application\.simplysf2e \.window-header > :is\(\.window-icon, \.window-title\) \{\s*animation: spf-boot /);
+  assert.match(plain(css), /\.application\.simplysf2e \.window-header::after \{\s*transform-origin: left;\s*animation: spf-charge /);
+  // The light that crosses a card's main action is an overlay on a button
+  // that is never animated itself, and it skips a button the GM cannot press.
+  assert.doesNotMatch(plain(css), /button\.spf-primary(?::not\(:disabled\))? \{[^}]*animation:/, "the primary itself never moves");
+  assert.match(plain(css), /\.spf-preview > \.spf-actions button\.spf-primary \{\s*position: relative;\s*overflow: clip;/,
+    "clip, not hidden, so the label keeps its flex minimum and the focus ring and glow are never cut");
+  // The readout's last number is lit within 0.6 s of the card arriving.
+  const readoutDelays = [...css.matchAll(/\.spf-stat-strip (?:> :nth-child\([^)]*\) )?dd \{[^}]*?animation(?:-delay)?: [^;]*?(\d+)ms/g)].map((m) => Number(m[1]));
+  assert.equal(readoutDelays.length, 6, "six numbers, six steps");
+  assert.ok(Math.max(...readoutDelays) + ms("--spf-motion") <= 600, "the readout settles within 0.6 s");
+
+  // No idle loop: the only endless animations are the run's sheen and the
+  // "waiting for you" pulse.
   const endless = [...plain(css + generatorCss).matchAll(/animation:\s*(spf-[a-z-]+)[^;]*infinite/g)].map((m) => m[1]).sort();
-  assert.deepEqual([...new Set(endless)], ["spf-await-pulse", "spf-step-slide", "spf-telemetry-blink"]);
+  assert.deepEqual([...new Set(endless)], ["spf-await-pulse", "spf-step-slide"]);
 
   // Transitions move transform, or a row's background, or the bar's width.
   const transitions = [...plain(css + generatorCss).matchAll(/transition:\s*([a-z-]+)/g)].map((m) => m[1]);
@@ -563,17 +585,15 @@ assert.match(fnBody(source, "async _setStep(key) {"), /await this\.render\(this\
   }
   assert.doesNotMatch(plain(css + generatorCss), /\.spf-open [.>:]/, "nothing is styled by being inside an open window");
   assert.match(off, /\.simplysf2e \.spf-scan \{\s*display: none;/);
-  assert.match(off, /\.simplysf2e \.spf-icon-btn > i,\s*\.simplysf2e button\.spf-primary:not\(:disabled\):hover::after \{\s*transition: none;/);
-  assert.match(off, /\.window-content button:not\(:disabled\):active,\s*\.simplysf2e \.spf-icon-btn:not\(:disabled\):is\(:hover, :focus-visible\) > i \{\s*transform: none;/);
-  assert.match(off, /button\.spf-primary:not\(:disabled\)::after \{\s*display: none;/);
+  assert.match(off, /\.window-content button:not\(:disabled\):active \{\s*transform: none;/);
   const offGenerator = reduced(generatorCss);
   assert.match(offGenerator, /\.spf-review-actions::before,\s*\.simplysf2e \.spf-stat-check-attention::before \{\s*animation: none;/);
-  assert.match(offGenerator, /\.spf-preview\.spf-arrive \.spf-stat-strip > div,\s*\.simplysf2e \.spf-preview\.spf-arrive \.spf-status-title i,\s*\.simplysf2e \.spf-mode-toggle\.spf-slide label\.spf-mode-active > i \{\s*animation: none;/);
+  assert.match(offGenerator, /\.spf-preview\.spf-arrive \.spf-status-title i \{\s*animation: none;/);
   assert.match(offGenerator, /\.spf-preview\.spf-arrive \.spf-status-title i::after \{\s*display: none;/);
   // Every selector that starts an animation outside the reduced block is named inside it.
   for (const [text, block] of [[css, off], [generatorCss, offGenerator]]) {
     const body = plain(text).slice(0, plain(text).lastIndexOf("@media (prefers-reduced-motion: reduce)"));
-    for (const [, selectors] of body.matchAll(/([^{}]+)\{[^{}]*\banimation:\s*spf-(?!step-slide|telemetry-blink)[a-z-]+/g)) {
+    for (const [, selectors] of body.matchAll(/([^{}]+)\{[^{}]*\banimation:\s*spf-(?!step-slide)[a-z-]+/g)) {
       for (const selector of selectors.split(",").map((part) => part.trim())) {
         assert.ok(block.includes(selector), `reduced motion must switch off ${selector}`);
       }

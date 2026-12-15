@@ -100,7 +100,11 @@
       "BusySwitch": "A run is in progress. Wait for it to finish before switching connections.",
       "StaleConnection": "The active connection changed in another window. This form was reloaded; check it and save again.",
       "ChooseProvider": "Choose provider",
-      "LocalServerHint": "Ollama: add {origin} to OLLAMA_ORIGINS. LM Studio: enable CORS (Developer → Server Settings, or lms server start --cors) and authentication. An HTTPS Foundry page cannot call an HTTP provider.",
+      "LocalServerHint": "Your browser talks to this server directly, so it can run on this computer even when Foundry is hosted elsewhere. {server} If the browser asks to let this site reach apps or devices on your computer or network, allow it. From an HTTPS Foundry page, plain http works only for localhost, and not in Safari.",
+      "LocalServerOllama": "Ollama: add {origin} to OLLAMA_ORIGINS.",
+      "LocalServerLmStudio": "LM Studio: enable CORS (Developer → Server Settings, or lms server start --cors) and authentication.",
+      "LocalServerBasalt": "Basalt: start it with --cors-origin {origin}.",
+      "LocalServerCustom": "The server's CORS settings must allow {origin}.",
       "BaseUrlHint": "The OpenAI-compatible API root (normally ending in /v1) or a full /chat/completions endpoint.",
       "ModelPlaceholder": "Exact provider model ID",
       "PricesLabel": "Manual prices (optional, USD per 1M tokens)",
@@ -245,6 +249,21 @@
       "Disable": "Don't show for updates",
       "Earlier": "Earlier changes ({count})",
       "Note": {
+        "LocalAi": {
+          "Title": "AI on your own computer",
+          "B1": "A model on the computer you play on works even when Foundry runs on a server.",
+          "B2": "Provider Setup says so, and names the Foundry address your server must allow.",
+          "B3": "If your browser asks to let Foundry reach apps on this computer, allow it.",
+          "B4": "A Basalt preset joins Ollama and LM Studio in Provider Setup."
+        },
+        "Revamp": {
+          "Title": "A new cyberpunk look",
+          "B1": "Cyan marks the interface; magenta marks the main action and a running job.",
+          "B2": "Panels are flat navy with one cut corner; amber stripes mark anything that needs a look.",
+          "B3": "Titles and labels use a squared display font; numbers and model names use a terminal font.",
+          "B4": "The progress card says what is running first, then shows the bar and the steps.",
+          "B5": "Windows boot up as they open, and new results scan in and switch on."
+        },
         "MarketplaceFixes": {
           "Title": "More reliable Shop and Treasure previews",
           "B1": "Shop skips stock without a usable compendium price.",
@@ -643,10 +662,10 @@
     "Generator": {
       "Title": "SimplySF2e Generator",
       "OpenButton": "SimplySF2e",
-      "ConceptLegend": "Creature Concept",
-      "NpcLegend": "NPC Concept",
-      "EncounterLegend": "Encounter Concept",
-      "CharacterLegend": "Player Character Concept",
+      "ConceptLegend": "Creature concept",
+      "NpcLegend": "NPC concept",
+      "EncounterLegend": "Encounter concept",
+      "CharacterLegend": "Player character concept",
       "Preset": "Preset",
       "Prompt": "Describe the creature",
       "NpcPrompt": "Describe the NPC",
@@ -1323,7 +1342,7 @@
       "ApiRateLimitHint": "Wait and retry, or check the provider account's quota and billing status.",
       "ApiServerHint": "The provider is unavailable or had an internal error. Wait a few minutes and try again, or check its status page.",
       "ApiRequestHint": "Check the API Base URL and the model name, then try again.",
-      "NetworkError": "Could not reach the AI provider: {message}. Check the API Base URL and your internet connection. For a local or self-hosted provider, make sure it is running and allows requests from Foundry (CORS).",
+      "NetworkError": "Could not reach the AI provider: {message}. Check the API Base URL and your internet connection. For a local or self-hosted provider, make sure it is running and allows requests from Foundry (CORS), and that the browser may reach it: allow its local network prompt, or turn local network access on in this site's settings.",
       "InvalidResponse": "The AI provider sent back a reply the module could not read. Check that the API Base URL points to the provider's chat API, which usually ends in /v1.",
       "EmptyResponse": "The AI provider sent back an empty answer. Check the provider's status page and the model name, then try again.",
       "ReasoningWithoutJson": "The AI sent back reasoning text but no answer. Try again. If it keeps happening, choose a different model.",

@@ -1,6 +1,6 @@
 /* ==========================================================================
-   simplySF2e — generator window (templates/generator.hbs only).
-   Loaded after styles/simplysf2e.css; tokens and shared kit live there.
+   simplySF2e — Generator window (templates/generator-*.hbs only).
+   Loaded after styles/simplysf2e.css; tokens and the shared kit live there.
    ========================================================================== */
 
 /* Busy: the controls inside are disabled and dim themselves; dimming the whole
@@ -11,78 +11,46 @@
 }
 
 /* --------------------------------------------------------------------------
-   Mode accents (D2): the generator root carries exactly one spf-mode-*
-   class. Its tint reaches only the active mode tile and the statblock rule;
-   the status bar, level chip, recent rows and Reskin panels stay cyan.
+   Mode switch: five equal tiles in one track at every width (icon over label
+   when narrow). The selection is one raised marker behind the tiles, placed
+   by the mode class on the window body, so a mode switch moves it instead of
+   redrawing a tile. Every mode looks the same; the label says which it is.
+   The marker's lower edge is lit cyan: the selection is never colour on
+   the label alone, the marker itself shows it.
    -------------------------------------------------------------------------- */
-.simplysf2e .simplysf2e-generator.spf-mode-monster {
-  --spf-mode-accent: var(--spf-mode-monster);
-}
-
-.simplysf2e .simplysf2e-generator.spf-mode-npc {
-  --spf-mode-accent: var(--spf-mode-npc);
-}
-
-.simplysf2e .simplysf2e-generator.spf-mode-encounter {
-  --spf-mode-accent: var(--spf-mode-encounter);
-}
-
-.simplysf2e .simplysf2e-generator.spf-mode-character {
-  --spf-mode-accent: var(--spf-mode-character);
-}
-
-.simplysf2e .simplysf2e-generator.spf-mode-reskin {
-  --spf-mode-accent: var(--spf-mode-reskin);
-}
-
-/* --------------------------------------------------------------------------
-   Segmented mode switch
-   -------------------------------------------------------------------------- */
-/* Five equal tiles on one row at every width (icon over label when narrow).
-   The selection is one marker behind the tiles, placed by the mode class on
-   the window body, so a mode switch moves it instead of redrawing a tile. */
 .simplysf2e .spf-mode-toggle {
   --spf-mode-index: 0;
-  --spf-tile-accent: var(--spf-brand-accent);
   position: relative;
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: var(--spf-space-2xs);
-  margin-bottom: var(--spf-space-md);
   padding: var(--spf-space-2xs);
   border: 1px solid var(--spf-border);
   border-radius: var(--spf-radius);
-  background: var(--spf-surface);
-  box-shadow: var(--spf-inset-glow);
+  background: var(--spf-console);
 }
 
 .simplysf2e .simplysf2e-generator.spf-mode-monster .spf-mode-toggle {
   --spf-mode-index: 0;
-  --spf-tile-accent: var(--spf-mode-monster);
 }
 
 .simplysf2e .simplysf2e-generator.spf-mode-npc .spf-mode-toggle {
   --spf-mode-index: 1;
-  --spf-tile-accent: var(--spf-mode-npc);
 }
 
 .simplysf2e .simplysf2e-generator.spf-mode-encounter .spf-mode-toggle {
   --spf-mode-index: 2;
-  --spf-tile-accent: var(--spf-mode-encounter);
 }
 
 .simplysf2e .simplysf2e-generator.spf-mode-character .spf-mode-toggle {
   --spf-mode-index: 3;
-  --spf-tile-accent: var(--spf-mode-character);
 }
 
 .simplysf2e .simplysf2e-generator.spf-mode-reskin .spf-mode-toggle {
   --spf-mode-index: 4;
-  --spf-tile-accent: var(--spf-mode-reskin);
 }
 
-/* The marker: one fifth of the track, moved a whole tile and gap per step.
-   It glows in the active mode's accent with a violet undercurrent. */
+/* The marker: one fifth of the track, moved a whole tile and gap per step. */
 .simplysf2e .spf-mode-toggle::before {
   content: "";
   position: absolute;
@@ -90,10 +58,10 @@
   left: var(--spf-space-2xs);
   width: calc((100% - 6 * var(--spf-space-2xs)) / 5);
   transform: translateX(calc(var(--spf-mode-index) * (100% + var(--spf-space-2xs))));
-  border: 1px solid var(--spf-tile-accent);
+  border: 1px solid var(--spf-border-strong);
   border-radius: var(--spf-radius-sm);
-  background: color-mix(in srgb, var(--spf-tile-accent) 26%, var(--spf-window-bg));
-  box-shadow: inset 0 0 0 1px var(--spf-tile-accent), 0 0 12px color-mix(in srgb, var(--spf-tile-accent) 45%, transparent);
+  background: var(--spf-surface-raised);
+  box-shadow: inset 0 -2px 0 var(--spf-cyan);
   pointer-events: none;
 }
 
@@ -103,23 +71,41 @@
   animation: spf-slide var(--spf-motion-slow) var(--spf-ease-out);
 }
 
-/* The icon of the tile the marker lands on pops, and a tile's icon lifts
-   under the pointer. */
-.simplysf2e .spf-mode-toggle label > i {
-  transition: transform var(--spf-motion-fast) var(--spf-ease-out);
-}
-
-.simplysf2e .spf-mode-toggle label:not(.spf-mode-active):hover > i {
-  transform: translateY(-2px) scale(1.12);
-}
-
-.simplysf2e .spf-mode-toggle.spf-slide label.spf-mode-active > i {
-  animation: spf-pop var(--spf-motion-slow) var(--spf-ease-pop) 60ms backwards;
-}
-
 @keyframes spf-slide {
   from {
     transform: translateX(calc(var(--spf-mode-from) * (100% + var(--spf-space-2xs))));
+  }
+}
+
+/* Land: where the marker stops, its lit edge flares once, white-hot with a
+   cyan bloom below, then cools to the plain lit edge. The flare is a twin
+   of the marker (same box, placed on the new tile) that only shows light;
+   it waits out the slide, then fades. */
+.simplysf2e .spf-mode-toggle.spf-slide::after {
+  content: "";
+  position: absolute;
+  inset-block: var(--spf-space-2xs);
+  left: var(--spf-space-2xs);
+  width: calc((100% - 6 * var(--spf-space-2xs)) / 5);
+  transform: translateX(calc(var(--spf-mode-index) * (100% + var(--spf-space-2xs))));
+  border: 1px solid transparent;
+  border-radius: var(--spf-radius-sm);
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--spf-on-fill) 70%, var(--spf-cyan)), 0 0.5rem 0.75rem -0.5rem var(--spf-cyan);
+  opacity: 0;
+  pointer-events: none;
+  animation: spf-land var(--spf-motion-sweep) ease-out;
+}
+
+@keyframes spf-land {
+  from,
+  35% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
   }
 }
 
@@ -128,32 +114,36 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: var(--spf-space-md);
+  gap: var(--spf-space-sm);
   min-width: 0;
-  padding: var(--spf-space-sm);
-  border: 1px solid transparent;
+  min-height: var(--spf-control-h);
+  padding: var(--spf-space-xs) var(--spf-space-sm);
   border-radius: var(--spf-radius-sm);
   cursor: pointer;
   color: var(--spf-text-muted);
+  font-family: var(--spf-font-display);
   font-size: var(--spf-text-sm);
-  font-weight: 600;
+  font-weight: 500;
+  line-height: 1.2;
   text-align: center;
+}
+
+.simplysf2e .spf-mode-toggle label > i {
+  color: var(--spf-text-faint);
 }
 
 .simplysf2e .spf-mode-toggle label:hover {
   color: var(--spf-text);
-  border-color: var(--spf-border);
 }
 
-/* The active tile sits on the marker: bright text, accent icon, no box of its own. */
+/* The active tile sits on the marker: full text colour, cyan icon. */
 .simplysf2e .spf-mode-toggle label.spf-mode-active {
   color: var(--spf-text);
-  border-color: transparent;
-  text-shadow: 0 0 8px color-mix(in srgb, var(--spf-tile-accent) 65%, transparent);
+  font-weight: 600;
 }
 
 .simplysf2e .spf-mode-toggle label.spf-mode-active > i {
-  color: var(--spf-tile-accent);
+  color: var(--spf-accent);
 }
 
 .simplysf2e .spf-mode-toggle input[type="radio"] {
@@ -170,30 +160,30 @@
 
 /* --------------------------------------------------------------------------
    Reskin drop zone: one target that accepts an NPC from the Actors sidebar
-   or a bestiary compendium.
+   or a bestiary compendium. Dashed while it waits, solid once it holds one.
    -------------------------------------------------------------------------- */
 .simplysf2e .spf-reskin-drop {
   display: flex;
   align-items: center;
-  gap: var(--spf-space-md);
+  gap: var(--spf-space-lg);
   min-height: 4.5rem;
-  margin-bottom: var(--spf-space-md);
-  padding: var(--spf-space-md);
-  border: 1px dashed var(--spf-border);
+  padding: var(--spf-space-md) var(--spf-space-lg);
+  border: 1px dashed var(--spf-control-border);
   border-radius: var(--spf-radius);
-  background: var(--spf-surface);
+  background: var(--spf-console);
   color: var(--spf-text-muted);
+  font-size: var(--spf-text-sm);
 }
 
-.simplysf2e .spf-reskin-drop.spf-drag-over,
 .simplysf2e .spf-reskin-drop.spf-reskin-has-source {
   border-style: solid;
-  border-color: var(--spf-brand-accent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--spf-brand-accent) 40%, transparent);
+  border-color: var(--spf-border-strong);
 }
 
 .simplysf2e .spf-reskin-drop.spf-drag-over {
-  background: color-mix(in srgb, var(--spf-brand-accent) 12%, var(--spf-surface));
+  border-style: solid;
+  border-color: var(--spf-accent);
+  background: var(--spf-brand-soft);
 }
 
 .simplysf2e .spf-reskin-drop img {
@@ -207,8 +197,8 @@
 
 .simplysf2e .spf-reskin-drop > i {
   flex: none;
-  font-size: 1.6rem;
-  color: var(--spf-brand-accent);
+  font-size: 1.5rem;
+  color: var(--spf-text-faint);
 }
 
 .simplysf2e .spf-reskin-source {
@@ -219,9 +209,15 @@
 
 .simplysf2e .spf-reskin-source strong {
   color: var(--spf-text);
+  font-size: var(--spf-text-base);
+  font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.simplysf2e .spf-reskin-source .spf-hint {
+  margin: var(--spf-space-2xs) 0 0;
 }
 
 .simplysf2e .spf-rename-list li {
@@ -229,62 +225,10 @@
 }
 
 /* --------------------------------------------------------------------------
-   Presets, level, advanced options
+   Level, advanced options, presets
    -------------------------------------------------------------------------- */
-.simplysf2e .spf-preset {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--spf-space-sm);
-  margin: 0 0 var(--spf-space-md);
-}
-
-.simplysf2e .spf-preset > label {
-  font-size: var(--spf-text-sm);
-  font-weight: 600;
-  opacity: 0.9;
-}
-
-.simplysf2e .spf-preset-controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--spf-space-sm);
-  align-items: stretch;
-  min-width: 0;
-}
-
-.simplysf2e .spf-preset-controls select {
-  flex: 1 1 12rem;
-  min-width: 0;
-}
-
-.simplysf2e .spf-preset-controls select optgroup {
-  font-style: normal;
-  font-weight: 600;
-}
-
-.simplysf2e .spf-preset-controls [data-action="managePresets"] {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--spf-space-xs);
-  white-space: nowrap;
-}
-
-.simplysf2e .spf-preset-trust {
-  margin: 0;
-  max-width: 42rem;
-  font-size: var(--spf-text-sm);
-  line-height: 1.4;
-  color: var(--spf-text-muted);
-  padding-left: var(--spf-space-md);
-  border-left: 2px solid var(--spf-brand-accent);
-}
-
 .simplysf2e .spf-level-primary {
   display: flex;
-  margin-top: var(--spf-space-sm);
 }
 
 .simplysf2e .spf-level-primary .form-group {
@@ -307,7 +251,7 @@
 .simplysf2e .spf-party-note {
   flex: 0 0 100%;
   color: var(--spf-text-muted);
-  font-size: var(--spf-text-sm);
+  font-size: var(--spf-text-xs);
   overflow-wrap: anywhere;
   min-width: 0;
 }
@@ -320,25 +264,29 @@
   flex-direction: row;
   align-items: center;
   flex-wrap: wrap;
-  row-gap: var(--spf-space-xs);
+  gap: var(--spf-space-sm) var(--spf-space-md);
   min-width: 0;
 }
 
+.simplysf2e .spf-level-primary .form-group:has(.spf-party-fill) > label {
+  flex: 0 0 100%;
+}
+
+/* Advanced options: a hairline, then one quiet disclosure line. */
 .simplysf2e .spf-advanced {
-  margin-top: var(--spf-space-md);
   border-top: 1px solid var(--spf-border);
 }
 
 .simplysf2e .spf-advanced summary {
-  list-style: none;
-  cursor: pointer;
   display: flex;
   align-items: center;
   gap: var(--spf-space-sm);
-  padding: var(--spf-space-sm) 0;
+  padding: var(--spf-space-md) 0 0;
+  list-style: none;
+  cursor: pointer;
+  color: var(--spf-text);
   font-size: var(--spf-text-sm);
-  font-weight: 700;
-  color: var(--spf-brand-accent);
+  font-weight: 500;
 }
 
 .simplysf2e .spf-advanced summary::-webkit-details-marker {
@@ -347,12 +295,13 @@
 
 .simplysf2e .spf-advanced summary::before {
   content: "";
-  width: 0.42em;
-  height: 0.42em;
-  border-right: 2px solid var(--spf-brand-accent);
-  border-bottom: 2px solid var(--spf-brand-accent);
+  width: 0.4em;
+  height: 0.4em;
+  margin: 0 0.15em 0.1em;
+  border-right: 1.5px solid var(--spf-text-muted);
+  border-bottom: 1.5px solid var(--spf-text-muted);
   transform: rotate(-45deg);
-  transition: transform 120ms ease;
+  transition: transform var(--spf-motion-fast) ease;
 }
 
 .simplysf2e .spf-advanced[open] summary::before {
@@ -360,28 +309,79 @@
 }
 
 .simplysf2e .spf-advanced summary:hover {
-  color: var(--spf-text);
+  color: var(--spf-accent);
 }
 
 .simplysf2e .spf-advanced-content {
-  padding-bottom: var(--spf-space-sm);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spf-space-lg);
+  padding-top: var(--spf-space-lg);
 }
 
 .simplysf2e .spf-checkbox label {
   display: flex;
   align-items: center;
   gap: var(--spf-space-sm);
+  min-height: var(--spf-control-h);
+}
+
+.simplysf2e .spf-checkbox input[type="checkbox"] {
+  margin: 0;
+}
+
+/* Presets: a select with its manager button beside it, and the trust line
+   under both. No motion here (ui.layout.test.mjs). */
+.simplysf2e .spf-preset {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--spf-space-sm);
+  margin: 0;
+}
+
+.simplysf2e .spf-preset-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spf-space-sm);
+  align-items: stretch;
+  min-width: 0;
+}
+
+.simplysf2e .spf-preset-controls select {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.simplysf2e .spf-preset-controls select optgroup {
+  font-style: normal;
+  font-weight: 600;
+}
+
+.simplysf2e .spf-preset-controls [data-action="managePresets"] {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.simplysf2e .spf-preset-trust {
+  margin: 0;
+  max-width: 42rem;
+  font-size: var(--spf-text-xs);
+  line-height: 1.45;
+  color: var(--spf-text-muted);
 }
 
 /* --------------------------------------------------------------------------
-   Creature / character preview details
+   Creature and character preview details
    -------------------------------------------------------------------------- */
 .simplysf2e .spf-blurb {
-  margin: var(--spf-space-xs) 0;
+  color: var(--spf-text-muted);
+  font-size: var(--spf-text-sm);
 }
 
 .simplysf2e .spf-strikes {
-  margin: var(--spf-space-sm) 0;
+  margin: var(--spf-space-xs) 0;
+  font-size: var(--spf-text-sm);
 }
 
 .simplysf2e .spf-strike {
@@ -389,14 +389,17 @@
 }
 
 .simplysf2e .spf-strike-traits {
-  opacity: 0.8;
-  font-size: var(--spf-text-sm);
+  color: var(--spf-text-muted);
+  font-size: var(--spf-text-xs);
 }
 
 .simplysf2e .spf-spell-dc {
-  font-weight: normal;
-  font-size: var(--spf-text-sm);
-  opacity: 0.85;
+  color: var(--spf-text-muted);
+  font-family: var(--spf-font-body);
+  font-size: var(--spf-text-xs);
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
 }
 
 .simplysf2e .spf-list.spf-inline {
@@ -405,22 +408,34 @@
   gap: var(--spf-space-2xs) var(--spf-space-xl);
   list-style: none;
   padding-left: 0;
+  font-size: var(--spf-text-sm);
+}
+
+.simplysf2e .spf-preview .spf-list:not(.spf-inline) {
+  font-size: var(--spf-text-sm);
+}
+
+.simplysf2e .spf-preview .spf-list:not(.spf-inline) > li + li {
+  margin-top: var(--spf-space-xs);
 }
 
 .simplysf2e .spf-rank {
-  opacity: 0.75;
-  font-size: var(--spf-text-sm);
+  color: var(--spf-text-muted);
+  font-size: var(--spf-text-xs);
 }
 
+/* Where a pick came from: the compendium entry (book), or a small tag. */
 .simplysf2e .spf-found {
-  font-size: var(--spf-text-sm);
-  color: var(--spf-brand-accent);
+  color: var(--spf-text-muted);
+  font-size: var(--spf-text-xs);
 }
 
-/* Positive per-item compendium-match indicator (issue #52) — the counterpart
-   to the "Not matched" line's warning icon and .spf-custom's pill, shown when an
-   entry DID resolve to a real compendium document instead of only ever
-   flagging the negative case. */
+.simplysf2e .spf-found > i {
+  color: var(--spf-success-fg);
+}
+
+/* Positive per-item compendium-match indicator (issue #52): the counterpart
+   to the "Not matched" line's warning icon. */
 .simplysf2e .spf-match {
   color: var(--spf-success-fg);
 }
@@ -431,23 +446,21 @@
   margin-left: 0.3em;
 }
 
-.simplysf2e .spf-match-summary {
-  opacity: 0.85;
-}
-
 .simplysf2e .spf-match-summary i {
   color: var(--spf-success-fg);
 }
 
+/* Where an ability came from: a machine note, so the data face. */
 .simplysf2e .spf-custom {
-  font-size: var(--spf-text-xs);
-  font-weight: bold;
-  text-transform: uppercase;
-  background: none;
-  color: var(--spf-text);
-  border: 1px solid var(--spf-control-border);
-  border-radius: var(--spf-radius-sm);
   padding: 0 var(--spf-space-xs);
+  border: 1px solid var(--spf-border-strong);
+  border-radius: var(--spf-radius-sm);
+  background: none;
+  color: var(--spf-text-muted);
+  font-family: var(--spf-font-mono);
+  font-size: var(--spf-text-xs);
+  font-weight: 400;
+  white-space: nowrap;
 }
 
 /* Spells, feats and gear that failed to resolve are left off the actor.
@@ -458,14 +471,14 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: var(--spf-space-2xs) var(--spf-space-md);
-  margin: var(--spf-space-2xs) 0 0;
+  margin: var(--spf-space-xs) 0 0;
   color: var(--spf-text-muted);
   font-size: var(--spf-text-sm);
 }
 
 .simplysf2e .spf-unmatched-line strong {
   color: var(--spf-danger-fg);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .simplysf2e .spf-unmatched-pick {
@@ -482,88 +495,86 @@
 }
 
 .simplysf2e .spf-ability-desc {
+  margin: var(--spf-space-2xs) 0 0 var(--spf-space-md);
+  color: var(--spf-text-muted);
   font-size: var(--spf-text-sm);
-  opacity: 0.9;
-  margin-left: var(--spf-space-md);
 }
 
-/* The single creature's stat strip: six readout tiles, one row in a window
-   with room and 3 + 3 in a narrow one. Each tile is a HUD readout: a small
-   label over a large number, lit along its top edge. */
+/* The single creature's stat strip: one sunken bar of six cells split by
+   hairlines (the 1px gap shows the bar's edge colour), a small label over a
+   large number. One row where there is room, 3 + 3 in a narrow window. */
 .simplysf2e .spf-member-stats.spf-stat-strip {
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: var(--spf-space-sm);
+  gap: 1px;
   max-width: none;
   margin: var(--spf-space-md) 0;
-  padding-top: 0;
-  border-top: 0;
-  font-size: var(--spf-text-md);
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--spf-border);
+  border-radius: var(--spf-radius);
+  background: var(--spf-border);
 }
 
 .simplysf2e .spf-member-stats.spf-stat-strip > div {
   flex-direction: column;
   align-items: center;
-  gap: 0;
-  padding: var(--spf-space-xs) var(--spf-space-sm) var(--spf-space-sm);
-  border: 1px solid var(--spf-border);
-  border-top: 2px solid var(--spf-brand-accent);
-  border-radius: var(--spf-radius-sm);
+  gap: var(--spf-space-2xs);
+  padding: var(--spf-space-sm) var(--spf-space-xs);
   background: var(--spf-console);
-  box-shadow: var(--spf-inset-glow);
 }
 
 .simplysf2e .spf-member-stats.spf-stat-strip dt {
   min-width: 0;
-  font-size: var(--spf-text-xs);
+  font-size: var(--spf-text-2xs);
 }
 
 .simplysf2e .spf-member-stats.spf-stat-strip dd {
   font-size: var(--spf-text-lg);
-  line-height: 1.2;
-  text-shadow: 0 0 10px color-mix(in srgb, var(--spf-brand-accent) 55%, transparent);
-}
-
-/* The tiles land one after another when their card arrives. */
-.simplysf2e .spf-preview.spf-arrive .spf-stat-strip > div {
-  animation: spf-pop var(--spf-motion-slow) var(--spf-ease-pop) backwards;
-}
-
-.simplysf2e .spf-preview.spf-arrive .spf-stat-strip > div:nth-child(1) { animation-delay: 120ms; }
-.simplysf2e .spf-preview.spf-arrive .spf-stat-strip > div:nth-child(2) { animation-delay: 160ms; }
-.simplysf2e .spf-preview.spf-arrive .spf-stat-strip > div:nth-child(3) { animation-delay: 200ms; }
-.simplysf2e .spf-preview.spf-arrive .spf-stat-strip > div:nth-child(4) { animation-delay: 240ms; }
-.simplysf2e .spf-preview.spf-arrive .spf-stat-strip > div:nth-child(5) { animation-delay: 280ms; }
-.simplysf2e .spf-preview.spf-arrive .spf-stat-strip > div:nth-child(6) { animation-delay: 320ms; }
-
-/* The name of what was made carries a soft glow. */
-.simplysf2e .spf-preview .spf-statblock-header h2:not(.spf-status-title) {
-  text-shadow: 0 0 14px color-mix(in srgb, var(--spf-brand-accent) 45%, transparent);
+  line-height: 1.15;
 }
 
 /* --------------------------------------------------------------------------
    Encounter preview
    -------------------------------------------------------------------------- */
-.simplysf2e .spf-encounter-members {
-  list-style: none;
-  margin: var(--spf-space-sm) 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--spf-space-md);
+/* Budget readouts beside the name: plain values split by hairlines. */
+.simplysf2e .spf-budget-chip + .spf-budget-chip {
+  padding-left: var(--spf-space-lg);
+  border-left: 1px solid var(--spf-border-strong);
 }
 
-/* Members are plain rows separated by a rule, not cards inside the preview card. */
+.simplysf2e .spf-budget-label {
+  color: var(--spf-text-faint);
+  font-family: var(--spf-font-display);
+  font-size: var(--spf-text-2xs);
+  font-weight: 600;
+  letter-spacing: var(--spf-label-tracking);
+  text-transform: uppercase;
+}
+
+.simplysf2e .spf-over-budget,
+.simplysf2e .spf-over-budget .spf-budget-label {
+  color: var(--spf-danger-fg);
+}
+
+.simplysf2e .spf-encounter-members {
+  display: flex;
+  flex-direction: column;
+  margin: var(--spf-space-xs) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Members are plain rows separated by a hairline, not cards inside the card. */
 .simplysf2e .spf-encounter-member {
-  padding: var(--spf-space-xs) 0;
+  padding: var(--spf-space-md) 0;
 }
 
 .simplysf2e .spf-encounter-member + .spf-encounter-member {
   border-top: 1px solid var(--spf-border);
-  padding-top: var(--spf-space-sm);
 }
 
-/* Member head: name + tag on the left, the count stepper pinned top-right
-   on every card (the same place whatever the name length). */
+/* Member head: name and tag on the left, the count stepper pinned top-right
+   on every row (the same place whatever the name length). */
 .simplysf2e .spf-member-head {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -576,38 +587,35 @@
 .simplysf2e .spf-member-name {
   grid-area: name;
   min-width: 0;
+  font-size: var(--spf-text-base);
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 
 .simplysf2e .spf-member-tag {
   grid-area: tag;
-  font-size: var(--spf-text-sm);
-  text-transform: uppercase;
-  font-weight: bold;
-  letter-spacing: 0.04em;
   color: var(--spf-text-muted);
+  font-family: var(--spf-font-mono);
+  font-size: var(--spf-text-xs);
 }
 
 .simplysf2e .spf-member-blurb {
   display: block;
   margin-top: var(--spf-space-xs);
-  font-size: var(--spf-text-sm);
   color: var(--spf-text-muted);
-}
-
-.simplysf2e .spf-gear-pin[aria-pressed="true"] {
-  font-weight: bold;
-  box-shadow: inset 0 0 0 1px currentColor;
+  font-size: var(--spf-text-sm);
 }
 
 .simplysf2e .spf-reroll-gear {
-  margin-top: var(--spf-space-xs);
+  margin-top: var(--spf-space-sm);
 }
 
 .simplysf2e .spf-member-adjustment {
-  margin-top: var(--spf-space-xs);
+  margin-top: var(--spf-space-sm);
   max-inline-size: 100%;
   inline-size: auto;
+  min-height: 1.75rem;
+  font-size: var(--spf-text-sm);
 }
 
 /* Stats: label/value pairs in a fixed three-column grid (AC HP Per / saves),
@@ -617,10 +625,8 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   max-width: 30rem;
-  gap: var(--spf-space-2xs) var(--spf-space-md);
+  gap: var(--spf-space-2xs) var(--spf-space-lg);
   margin: var(--spf-space-sm) 0 0;
-  padding-top: var(--spf-space-xs);
-  border-top: 1px solid color-mix(in srgb, var(--spf-border) 60%, transparent);
   font-size: var(--spf-text-sm);
 }
 
@@ -631,22 +637,25 @@
   min-width: 0;
 }
 
+/* A stat is a label and a readout, both in the interface face. */
 .simplysf2e .spf-member-stats dt {
   flex: none;
   min-width: 2.2rem;
-  font-weight: 700;
-  font-size: 0.9em;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--spf-text-muted);
+  font-size: var(--spf-text-2xs);
+  font-family: var(--spf-font-display);
+  font-weight: 600;
+  letter-spacing: var(--spf-label-tracking);
+  text-transform: uppercase;
 }
 
 .simplysf2e .spf-member-stats dd {
   margin: 0;
   min-width: 0;
-  font-family: var(--spf-font-mono);
-  font-weight: 700;
   color: var(--spf-text);
+  font-family: var(--spf-font-display);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
 
@@ -654,32 +663,25 @@
   grid-column: 1 / -1;
 }
 
+/* A wide row starts with a Strike's name, so its term is text, not a label. */
 .simplysf2e .spf-member-stats .spf-member-stat-wide dt {
+  font-family: var(--spf-font-body);
+  font-size: inherit;
+  font-weight: 500;
+  letter-spacing: normal;
   text-transform: none;
-  letter-spacing: 0;
-  font-size: 1em;
 }
 
 .simplysf2e .spf-member-damage {
-  font-weight: 400;
-}
-
-.simplysf2e .spf-budget-label {
-  font-family: var(--spf-font-display);
-  font-weight: 700;
   color: var(--spf-text-muted);
-  letter-spacing: 0.06em;
-}
-
-.simplysf2e .spf-over-budget .spf-budget-label {
-  color: inherit;
+  font-weight: 400;
 }
 
 .simplysf2e .spf-member-count {
   grid-area: count;
   display: inline-flex;
   align-items: center;
-  gap: var(--spf-space-xs);
+  gap: var(--spf-space-2xs);
 }
 
 .simplysf2e .spf-member-count .spf-icon-btn {
@@ -687,15 +689,16 @@
 }
 
 .simplysf2e .spf-member-count-value {
-  min-width: 1.6rem;
+  min-width: 1.75rem;
+  font-family: var(--spf-font-display);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
   text-align: center;
-  font-weight: bold;
 }
 
 /* Skipped (x0) members stay readable: muted text plus a text tag, not a
-   whole-card fade that put the text under 4.5:1. The only edge change is the
-   row's own 1px rule turning dashed, so the box model (and every member's
-   left edge) is the same whether the count is 0 or not. */
+   whole-row fade that put the text under 4.5:1. The only edge change is the
+   row's own hairline turning dashed, so every member's left edge stays put. */
 .simplysf2e .spf-member-skipped {
   color: var(--spf-text-muted);
 }
@@ -711,62 +714,138 @@
 }
 
 .simplysf2e .spf-member-skipped-tag {
-  font-size: var(--spf-text-sm);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-
-.simplysf2e .spf-over-budget {
-  color: var(--spf-danger-fg);
-  border-color: var(--spf-danger-fg);
+  color: var(--spf-amber);
+  font-weight: 600;
 }
 
 /* --------------------------------------------------------------------------
-   Narrow windows (down to 360px)
+   Prep drafts and recent previews: one compact row each.
    -------------------------------------------------------------------------- */
-@container spf-window (max-width: 520px) {
-  /* Mode tiles keep one row: the icon moves above a smaller label. */
-  .simplysf2e .spf-mode-toggle label {
-    flex-direction: column;
-    gap: var(--spf-space-2xs);
-    padding: var(--spf-space-xs) 0;
-    font-size: var(--spf-text-xs);
-  }
-
-  .simplysf2e .spf-member-stats.spf-stat-strip {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
+/* Panel titles here read like a legend: small tracked cyan capitals. */
+.simplysf2e .spf-recent h3,
+.simplysf2e .spf-run-history > details > summary > .spf-disclosure-label {
+  color: var(--spf-cyan);
+  font-size: var(--spf-text-xs);
+  font-family: var(--spf-font-display);
+  font-weight: 600;
+  letter-spacing: var(--spf-label-tracking);
+  text-transform: uppercase;
 }
 
-/* The narrowest window (360 px): the longest labels still fit their tile. */
-@container spf-window (max-width: 400px) {
-  .simplysf2e .spf-mode-toggle label {
-    font-size: var(--spf-text-2xs);
-  }
+.simplysf2e .spf-recent h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--spf-space-sm);
+  margin: 0 0 var(--spf-space-sm);
 }
 
-/* Recent previews: earlier paid previews from this session, one compact row
-   each, on the cyan rail (the row icon names its mode). */
-.simplysf2e .spf-recent {
-  padding: var(--spf-space-sm) var(--spf-space-md);
+.simplysf2e .spf-recent h3 > i,
+.simplysf2e details.spf-card > summary i {
+  color: var(--spf-text-faint);
+}
+
+.simplysf2e details.spf-card > summary {
+  color: var(--spf-text);
+  font-size: var(--spf-text-sm);
+  font-weight: 600;
+}
+
+.simplysf2e details.spf-card > summary + .spf-recent-list {
+  margin-top: var(--spf-space-sm);
+}
+
+.simplysf2e .spf-recent-list {
+  display: grid;
+  /* minmax(0, 1fr): a grid track otherwise grows to the longest unwrapped
+     name, pushing Open and Remove off a narrow window. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spf-space-2xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.simplysf2e .spf-recent-row {
+  display: flex;
+  align-items: center;
+  gap: var(--spf-space-md);
+  min-width: 0;
+  padding: var(--spf-space-xs) var(--spf-space-xs) var(--spf-space-xs) var(--spf-space-sm);
+  border-radius: var(--spf-radius);
+  transition: background-color var(--spf-motion-fast) var(--spf-ease-out);
+}
+
+.simplysf2e .spf-recent-row:hover {
+  background-color: var(--spf-surface-raised);
+}
+
+.simplysf2e .spf-recent-icon {
+  flex: 0 0 1.2rem;
+  color: var(--spf-text-faint);
+  text-align: center;
+}
+
+.simplysf2e .spf-recent-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.simplysf2e .spf-recent-name {
+  font-size: var(--spf-text-sm);
+  font-weight: 600;
+}
+
+.simplysf2e .spf-recent-name,
+.simplysf2e .spf-recent-detail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.simplysf2e .spf-recent-detail {
+  font-family: var(--spf-font-mono);
+  font-size: var(--spf-text-xs);
+}
+
+.simplysf2e .window-content .spf-recent-row button.spf-recent-open {
+  flex: 0 0 auto;
+  min-height: 1.75rem;
+  padding-inline: var(--spf-space-md);
+  white-space: nowrap;
+}
+
+/* Run history and the side-by-side comparison. */
+.simplysf2e .spf-run-history > details > summary {
+  color: var(--spf-text);
+  font-size: var(--spf-text-sm);
+  font-weight: 600;
 }
 
 .simplysf2e .spf-run-list {
-  list-style: none;
-  padding: 0;
   margin: var(--spf-space-sm) 0;
+  padding: 0;
+  list-style: none;
 }
 
 .simplysf2e .spf-run-list > li {
-  border-block-start: 1px solid var(--spf-border);
   padding-block: var(--spf-space-sm);
+  border-block-start: 1px solid var(--spf-border);
+  font-size: var(--spf-text-sm);
   overflow-wrap: anywhere;
 }
 
 .simplysf2e .spf-run-metrics,
 .simplysf2e .spf-run-comparison p {
   margin-block: var(--spf-space-2xs);
+}
+
+.simplysf2e .spf-run-metrics {
+  color: var(--spf-text-muted);
+  font-family: var(--spf-font-mono);
+  font-size: var(--spf-text-xs);
+  font-variant-numeric: tabular-nums;
 }
 
 .simplysf2e .spf-run-prompt {
@@ -780,88 +859,44 @@
   margin-top: var(--spf-space-xs);
 }
 
-.simplysf2e .spf-run-buttons [aria-pressed="true"] {
-  box-shadow: inset 0 0 0 1px currentColor;
-}
-
 .simplysf2e .spf-run-columns {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--spf-space-sm);
+  gap: var(--spf-space-md);
+  font-size: var(--spf-text-sm);
   overflow-wrap: anywhere;
 }
 
+.simplysf2e .spf-run-comparison h3,
+.simplysf2e .spf-run-comparison h4 {
+  margin: var(--spf-space-md) 0 var(--spf-space-xs);
+  color: var(--spf-text-muted);
+  font-size: var(--spf-text-sm);
+  font-weight: 600;
+}
+
+/* The comparison's own heading is a section label, like a result card's. */
+.simplysf2e .spf-run-comparison h3 {
+  font-family: var(--spf-font-display);
+  font-size: var(--spf-text-2xs);
+  letter-spacing: var(--spf-label-tracking);
+  text-transform: uppercase;
+}
+
+/* A pick that differs between the two runs: a rail and the hidden word. */
 .simplysf2e .spf-run-change {
-  border-inline-start: 2px solid var(--spf-brand-accent);
+  border-inline-start: 2px solid var(--spf-amber);
   padding-inline-start: var(--spf-space-xs);
 }
 
-.simplysf2e .spf-recent h3 {
-  margin: 0 0 var(--spf-space-xs);
-  font-size: var(--spf-text-md);
-  font-weight: 700;
-  color: var(--spf-text);
-}
-
-.simplysf2e .spf-recent-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  /* minmax(0, 1fr): a grid track otherwise grows to the longest unwrapped
-     name, pushing Open and Remove off a narrow window. */
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--spf-space-xs);
-}
-
-.simplysf2e .spf-recent-row {
-  --spf-recent-accent: var(--spf-brand-accent);
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: var(--spf-space-sm);
-  padding: var(--spf-space-xs) 0 var(--spf-space-xs) var(--spf-space-sm);
-  border-left: 2px solid var(--spf-recent-accent);
-  transition: background-color var(--spf-motion-fast) var(--spf-ease-out);
-}
-
-.simplysf2e .spf-recent-row:hover {
-  background-color: color-mix(in srgb, var(--spf-recent-accent) 10%, transparent);
-}
-
-.simplysf2e .spf-recent-icon {
-  flex: 0 0 1.2rem;
-  text-align: center;
-  color: var(--spf-recent-accent);
-}
-
-.simplysf2e .spf-recent-text {
-  flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.simplysf2e .spf-recent-name,
-.simplysf2e .spf-recent-detail {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.simplysf2e .spf-recent-row button.spf-recent-open {
-  flex: 0 0 auto;
-  width: auto;
-  white-space: nowrap;
-}
-
 /* Reroll-one-pick dice: a compact inline icon button beside each spell,
-   feat or ability, sized to the text so the list rows keep their height. */
+   feat or ability, sized to the text so the list rows keep their height.
+   It is on every rerollable row, so it stays quiet until reached. */
 .simplysf2e .spf-reroll-pick {
   display: inline-grid;
   vertical-align: middle;
-  margin-inline-start: var(--spf-space-xs);
-  font-size: 0.7em;
+  margin-inline-start: var(--spf-space-2xs);
+  font-size: 0.75em;
   text-decoration: none;
 }
 
@@ -869,27 +904,17 @@
   white-space: nowrap;
 }
 
-/* The die is on every rerollable row, so it stays quiet: no box until the
-   pointer or the keyboard reaches it (JT, 2026-11-14). The icon itself is
-   always visible. */
-.simplysf2e button.spf-reroll-pick:not(:hover, :focus-visible) {
-  border-color: transparent;
-  background: transparent;
-  box-shadow: none;
-}
-
-.simplysf2e button.spf-reroll-pick:not(:hover, :focus-visible) i {
-  color: var(--spf-text-muted);
-}
-
-/* A status card (created, character review) is not a creature: its title
-   is smaller than a name and carries a state icon. */
+/* --------------------------------------------------------------------------
+   Status cards (created, character review): not a creature, so the title is
+   smaller than a name and carries a state icon.
+   -------------------------------------------------------------------------- */
 .simplysf2e .spf-statblock-header h2.spf-status-title {
   display: flex;
   align-items: center;
   gap: var(--spf-space-md);
   font-size: var(--spf-text-md);
-  color: var(--spf-text-muted);
+  font-weight: 600;
+  color: var(--spf-text);
 }
 
 .simplysf2e .spf-status-title i {
@@ -898,31 +923,31 @@
   color: var(--spf-success-fg);
 }
 
-/* Burst: when the created or review card arrives its icon pops and a ring
-   opens out from it once. */
+/* When the created or review card arrives its icon lands and one ring opens
+   out from it. */
 .simplysf2e .spf-preview.spf-arrive .spf-status-title i {
-  animation: spf-pop var(--spf-motion-slow) var(--spf-ease-pop) 100ms backwards;
+  animation: spf-pop var(--spf-motion-slow) var(--spf-ease-pop) 80ms backwards;
 }
 
 .simplysf2e .spf-preview.spf-arrive .spf-status-title i::after {
   content: "";
   position: absolute;
-  inset: -0.25em;
-  border: 2px solid currentColor;
+  inset: -0.2em;
+  border: 1.5px solid currentColor;
   border-radius: 50%;
   opacity: 0;
-  animation: spf-ring var(--spf-motion-sweep) ease-out 200ms;
+  animation: spf-ring var(--spf-motion-sweep) ease-out 160ms;
   pointer-events: none;
 }
 
 @keyframes spf-ring {
   from {
-    opacity: 0.9;
-    transform: scale(0.6);
+    opacity: 0.8;
+    transform: scale(0.7);
   }
   to {
     opacity: 0;
-    transform: scale(2.6);
+    transform: scale(2.2);
   }
 }
 
@@ -963,42 +988,48 @@
 /* Stat check after Create: one collapsible list per new creature; rows that
    differ from the preview or leave the GM Core range are marked. */
 .simplysf2e .spf-stat-check {
+  position: relative;
   margin-top: var(--spf-space-md);
-  padding: var(--spf-space-sm) 0 var(--spf-space-sm) var(--spf-space-md);
-  border: 0;
-  border-top: 1px solid var(--spf-border);
-  border-left: 3px solid var(--spf-success);
-  border-radius: var(--spf-radius);
+  padding: var(--spf-space-sm) var(--spf-space-md);
+  border-left: 2px solid var(--spf-success-fg);
+  border-radius: 0 var(--spf-radius) var(--spf-radius) 0;
+  background: color-mix(in srgb, var(--spf-success-fg) 6%, transparent);
   font-size: var(--spf-text-sm);
 }
 
-/* Pulse: rows the GM should look at after Create (keyframe in
-   simplysf2e.css; reduced motion stops it at the end of this file). */
+/* Rows the GM should look at: the rail becomes caution tape (amber stripes)
+   that fades in and out (pulse, "waiting for you"). The rail is its own
+   layer, so the pulse changes opacity and repaints nothing. */
 .simplysf2e .spf-stat-check-attention {
-  position: relative;
+  padding-left: var(--spf-space-lg);
   border-left-color: var(--spf-border);
+  background: color-mix(in srgb, var(--spf-amber) 6%, transparent);
 }
 
-/* The rail is its own layer, so the pulse changes opacity and repaints nothing. */
 .simplysf2e .spf-stat-check-attention::before,
 .simplysf2e .spf-review-actions::before {
   content: "";
   position: absolute;
-  top: -1px;
+  top: 0;
   bottom: 0;
-  left: -3px;
-  width: 3px;
-  background: var(--spf-warning);
+  left: -2px;
+  width: 0.3125rem;
+  background: var(--spf-hazard);
   animation: spf-await-pulse 2.6s ease-in-out infinite;
 }
 
-.simplysf2e .spf-review-actions::before {
-  background: var(--spf-amber);
+.simplysf2e .spf-stat-check h3 {
+  margin: 0 0 var(--spf-space-xs);
+  color: var(--spf-text);
+  font-size: var(--spf-text-sm);
 }
 
-.simplysf2e .spf-stat-check h3 {
-  font-size: 1em;
-  margin: 0 0 var(--spf-space-xs);
+.simplysf2e .spf-stat-check h3 > i {
+  color: var(--spf-success-fg);
+}
+
+.simplysf2e .spf-stat-check-attention h3 > i {
+  color: var(--spf-amber);
 }
 
 .simplysf2e .spf-stat-check summary {
@@ -1018,39 +1049,85 @@
 
 .simplysf2e .spf-stat-row:not(.spf-stat-ok) {
   color: var(--spf-text);
-  font-weight: bold;
+  font-weight: 600;
 }
 
+/* The row's warning mark is the Font Awesome triangle every other warning
+   uses (--fa-font-solid names the Free face in the harness, Pro in a world). */
 .simplysf2e .spf-stat-row:not(.spf-stat-ok)::before {
-  content: "\26A0\FE0E";
+  content: "\f071";
   display: inline-block;
   width: 1.1rem;
   margin-left: -1.1rem;
-  color: var(--spf-warning-icon);
+  color: var(--spf-amber);
+  font: var(--fa-font-solid, normal 900 1em/1 "Font Awesome 6 Free");
+  font-size: 0.85em;
 }
 
-/* Re-level (Reskin mode): the copy's level and its before/after numbers. */
+/* Each creature's list folds with the shared chevron. */
+.simplysf2e .spf-stat-check details > summary {
+  display: flex;
+  align-items: baseline;
+  gap: var(--spf-space-sm);
+  padding: var(--spf-space-2xs) 0;
+  list-style: none;
+}
+
+.simplysf2e .spf-stat-check details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.simplysf2e .spf-stat-check details > summary::before {
+  content: "";
+  flex: none;
+  width: 0.4em;
+  height: 0.4em;
+  margin: 0 0.15em 0.12em;
+  border-right: 1.5px solid var(--spf-text-muted);
+  border-bottom: 1.5px solid var(--spf-text-muted);
+  transform: rotate(-45deg);
+}
+
+.simplysf2e .spf-stat-check details[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+/* --------------------------------------------------------------------------
+   Re-level (Reskin mode): the copy's level and its before/after numbers.
+   -------------------------------------------------------------------------- */
 .simplysf2e .spf-relevel {
   display: grid;
-  gap: var(--spf-space-sm);
+  gap: var(--spf-space-md);
 }
+
 /* The New level hint takes its own full-width line under the stepper. */
 .simplysf2e .spf-relevel > .form-group {
+  display: flex;
   flex-wrap: wrap;
-  row-gap: var(--spf-space-xs);
+  align-items: center;
+  gap: var(--spf-space-xs) var(--spf-space-md);
+  margin: 0;
 }
+
+.simplysf2e .spf-relevel > .form-group > label {
+  flex: 0 0 100%;
+}
+
 .simplysf2e .spf-relevel > .form-group > .spf-hint {
   flex: 0 0 100%;
   margin: 0;
 }
+
 .simplysf2e .spf-relevel-scroll {
   overflow-x: auto;
 }
+
 .simplysf2e .spf-relevel-table {
   width: 100%;
   border-collapse: collapse;
   font-size: var(--spf-text-sm);
 }
+
 .simplysf2e .spf-relevel-table th,
 .simplysf2e .spf-relevel-table td {
   padding: var(--spf-space-xs) var(--spf-space-md);
@@ -1058,84 +1135,104 @@
   text-align: start;
   vertical-align: baseline;
 }
+
 .simplysf2e .spf-relevel-table thead th {
+  border-bottom-color: var(--spf-border-strong);
   color: var(--spf-text-muted);
+  font-size: var(--spf-text-2xs);
+  font-family: var(--spf-font-display);
   font-weight: 600;
-  font-size: 0.92em;
+  letter-spacing: var(--spf-label-tracking);
   text-transform: uppercase;
-  letter-spacing: 0.04em;
   white-space: nowrap;
 }
+
 .simplysf2e .spf-relevel-table tbody th {
-  font-weight: 600;
   color: var(--spf-text);
+  font-weight: 500;
 }
+
 .simplysf2e .spf-relevel-table td:nth-child(2) {
   color: var(--spf-text-muted);
 }
-/* Old and new values: right-aligned monospace, never wrapped, so formulas
-   such as 3d10+14 stay whole and line up. */
+
+/* Old and new values: right-aligned tabular figures, never wrapped, so
+   formulas such as 3d10+14 stay whole and line up. The new value is the
+   result, so it carries the weight. */
 .simplysf2e .spf-relevel-table .spf-num {
   text-align: end;
-  font-family: var(--spf-font-mono);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.simplysf2e .spf-relevel-new {
-  color: var(--spf-brand-accent);
-  font-weight: 600;
+
+.simplysf2e .spf-relevel-table td.spf-num:not(.spf-relevel-new) {
+  color: var(--spf-text-muted);
 }
+
+/* The new value is the result: full text colour, and the data face has
+   one weight, so it never turns faux bold. */
+.simplysf2e .spf-relevel-new {
+  color: var(--spf-text);
+  font-weight: 400;
+}
+
 /* Strike groups: the Strike's name as a group heading, Attack and Damage
    indented beneath it. */
 .simplysf2e .spf-relevel-group th {
-  padding-top: var(--spf-space-sm);
+  padding-top: var(--spf-space-md);
   border-bottom: 0;
-  color: var(--spf-brand-accent);
+  color: var(--spf-text);
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
+
 .simplysf2e .spf-relevel-group i {
-  margin-inline-end: 0.2em;
+  margin-inline-end: 0.25em;
+  color: var(--spf-text-faint);
   font-size: 0.9em;
 }
+
 .simplysf2e .spf-relevel-table .spf-relevel-sub {
   padding-inline-start: calc(var(--spf-space-md) + 1.1em);
-  font-weight: 400;
   color: var(--spf-text-muted);
+  font-weight: 400;
 }
+
 .simplysf2e .spf-relevel-abilities {
+  display: grid;
+  gap: var(--spf-space-xs);
   margin: 0;
   padding: 0;
   list-style: none;
-  display: grid;
-  gap: var(--spf-space-xs);
   font-size: var(--spf-text-sm);
 }
+
 .simplysf2e .spf-relevel-abilities li {
   display: flex;
   align-items: baseline;
   gap: var(--spf-space-sm);
 }
+
 .simplysf2e .spf-relevel-abilities i {
   flex: none;
-  color: var(--spf-brand-accent);
+  color: var(--spf-text-faint);
 }
+
 /* Kept at the old level: an icon and wording, not only a colour. */
 .simplysf2e .spf-relevel-kept {
   color: var(--spf-text);
 }
+
 .simplysf2e .spf-relevel-kept i {
   color: var(--spf-amber);
 }
+
+.simplysf2e .spf-relevel-unchanged > summary {
+  padding: var(--spf-space-2xs) 0;
+}
+
 .simplysf2e .spf-relevel-unchanged > p {
   margin: 0 0 var(--spf-space-xs) var(--spf-space-xl);
-}
-@container spf-window (max-width: 520px) {
-  .simplysf2e .spf-relevel-table th,
-  .simplysf2e .spf-relevel-table td {
-    padding-inline: var(--spf-space-sm);
-  }
-  .simplysf2e .spf-relevel-table .spf-relevel-sub {
-    padding-inline-start: calc(var(--spf-space-sm) + 0.9em);
-  }
 }
 
 /* --------------------------------------------------------------------------
@@ -1147,19 +1244,23 @@
   align-items: baseline;
   gap: var(--spf-space-sm);
   margin: var(--spf-space-xs) 0 var(--spf-space-md);
-  font-size: var(--spf-text-sm);
   color: var(--spf-text-muted);
+  font-size: var(--spf-text-sm);
 }
 
+.simplysf2e .spf-review-caveat > i {
+  color: var(--spf-text-faint);
+}
+
+/* Pulse: required choices and warnings wait for the GM. The amber rail is
+   the ::before above; this border is what it fades down to. */
 .simplysf2e .spf-review-actions {
-  margin: 0 0 var(--spf-space-md);
-  padding: var(--spf-space-sm) 0 var(--spf-space-sm) var(--spf-space-md);
-  border: 0;
-  border-top: 1px solid var(--spf-border);
-  /* Pulse: required choices and warnings wait for the GM. The amber rail
-     is the ::before above; this border is what it fades down to. */
   position: relative;
-  border-left: 3px solid var(--spf-border);
+  margin: 0 0 var(--spf-space-md);
+  padding: var(--spf-space-sm) var(--spf-space-md) var(--spf-space-sm) var(--spf-space-lg);
+  border-left: 2px solid var(--spf-border);
+  border-radius: 0 var(--spf-radius) var(--spf-radius) 0;
+  background: color-mix(in srgb, var(--spf-amber) 6%, transparent);
 }
 
 .simplysf2e .spf-review-actions h3 {
@@ -1167,51 +1268,52 @@
   align-items: baseline;
   gap: var(--spf-space-sm);
   margin: 0 0 var(--spf-space-xs);
-  font-size: var(--spf-text-md);
-  font-weight: 700;
   color: var(--spf-amber);
+  font-size: var(--spf-text-sm);
+  font-weight: 600;
 }
 
 .simplysf2e .spf-review-list {
-  list-style: none;
   margin: 0;
   padding: 0;
+  list-style: none;
 }
 
 .simplysf2e .spf-review-list > li + li {
-  border-top: 1px solid color-mix(in srgb, var(--spf-border) 60%, transparent);
+  border-top: 1px solid var(--spf-border);
 }
 
 .simplysf2e .spf-review-action > summary {
-  padding: var(--spf-space-xs) 0;
-  font-weight: 700;
   color: var(--spf-text);
+  font-size: var(--spf-text-sm);
+  font-weight: 600;
 }
 
 .simplysf2e .spf-review-action > p {
   margin: 0 0 var(--spf-space-sm) var(--spf-space-xl);
-  font-size: var(--spf-text-sm);
   color: var(--spf-text-muted);
+  font-size: var(--spf-text-sm);
 }
 
 .simplysf2e .spf-review-prompt {
   color: var(--spf-text);
 }
 
-/* Reskin: the read-aloud text is set off like a quotation; the mode's generate row keeps the field's spacing. */
+/* Reskin: the read-aloud text is set off like a quotation. */
 .simplysf2e .spf-read-aloud {
   margin: var(--spf-space-xs) 0;
-  padding-left: var(--spf-space-md);
-  border-left: 3px solid var(--spf-border);
+  padding-left: var(--spf-space-lg);
+  border-left: 2px solid var(--spf-border-strong);
+  color: var(--spf-text);
+  font-size: var(--spf-text-sm);
+  line-height: 1.55;
 }
 
-.simplysf2e .spf-mode-reskin .spf-generate-row {
-  margin-top: var(--spf-space-md);
-}
-
-/* Brief fold: once a result is on screen the form folds to one line (level,
+/* --------------------------------------------------------------------------
+   Brief fold: once a result is on screen the form folds to one line (level,
    then the description, cut with an ellipsis). The button is the fold's
-   handle; the fields stay in the form while they are hidden. */
+   handle; the fields stay in the form while they are hidden.
+   -------------------------------------------------------------------------- */
 .simplysf2e button.spf-brief-summary {
   display: flex;
   align-items: center;
@@ -1219,20 +1321,28 @@
   gap: var(--spf-space-md);
   width: 100%;
   height: auto;
-  min-height: var(--spf-icon-btn);
-  margin-top: var(--spf-space-md);
+  min-height: var(--spf-control-h);
   padding: var(--spf-space-xs) var(--spf-space-md);
-  border: 1px dashed var(--spf-border);
+  border: 1px solid var(--spf-border);
   border-radius: var(--spf-radius);
-  background: transparent;
+  background: var(--spf-console);
   color: var(--spf-text-muted);
   font-size: var(--spf-text-sm);
+  font-weight: 400;
   text-align: start;
   overflow: hidden;
 }
 
+.simplysf2e .window-content button.spf-brief-summary:not(:disabled):hover {
+  border-color: var(--spf-border-strong);
+  background: var(--spf-surface-raised);
+  color: var(--spf-text-muted);
+}
+
 .simplysf2e .spf-brief-chevron {
   flex: 0 0 auto;
+  color: var(--spf-text-faint);
+  font-size: 0.8em;
   transition: transform var(--spf-motion-fast) var(--spf-ease-out);
 }
 
@@ -1243,7 +1353,7 @@
 .simplysf2e .spf-brief-level {
   flex: 0 0 auto;
   color: var(--spf-text);
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
 }
 
@@ -1258,7 +1368,8 @@
 .simplysf2e .spf-brief-edit,
 .simplysf2e .spf-brief-hide {
   flex: 0 0 auto;
-  color: var(--spf-brand-accent);
+  color: var(--spf-accent);
+  font-weight: 500;
   white-space: nowrap;
 }
 
@@ -1266,6 +1377,12 @@
 .simplysf2e .spf-brief-summary[aria-expanded="true"] :is(.spf-brief-level, .spf-brief-prompt, .spf-brief-edit),
 .simplysf2e .spf-brief-summary[aria-expanded="false"] .spf-brief-hide {
   display: none;
+}
+
+.simplysf2e .spf-brief-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spf-space-lg);
 }
 
 .simplysf2e .spf-brief-collapsed > .spf-brief-body {
@@ -1289,6 +1406,12 @@
   color: var(--spf-text-muted);
 }
 
+/* The sentence wraps beside its icon instead of dropping under it. */
+.simplysf2e .spf-encounter-quote .spf-quote-text {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
 .simplysf2e .spf-encounter-quote-over {
   color: var(--spf-danger-fg);
   font-weight: 600;
@@ -1309,11 +1432,48 @@
 /* Two panes: there is room for the whole form, so it never folds. */
 @container spf-frame (min-width: 900px) {
   .simplysf2e .spf-brief-collapsed > .spf-brief-body {
-    display: block;
+    display: flex;
   }
 
   .simplysf2e button.spf-brief-summary {
     display: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Narrow windows (down to 360px)
+   -------------------------------------------------------------------------- */
+@container spf-window (max-width: 520px) {
+  /* Mode tiles keep one row: the icon moves above a smaller label. */
+  .simplysf2e .spf-mode-toggle label {
+    flex-direction: column;
+    gap: var(--spf-space-2xs);
+    padding: var(--spf-space-xs) 0;
+    font-size: var(--spf-text-xs);
+  }
+
+  .simplysf2e .spf-member-stats.spf-stat-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .simplysf2e .spf-budget-chip + .spf-budget-chip {
+    padding-left: var(--spf-space-md);
+  }
+
+  .simplysf2e .spf-relevel-table th,
+  .simplysf2e .spf-relevel-table td {
+    padding-inline: var(--spf-space-sm);
+  }
+
+  .simplysf2e .spf-relevel-table .spf-relevel-sub {
+    padding-inline-start: calc(var(--spf-space-sm) + 0.9em);
+  }
+}
+
+/* The narrowest window (360 px): the longest labels still fit their tile. */
+@container spf-window (max-width: 400px) {
+  .simplysf2e .spf-mode-toggle label {
+    font-size: var(--spf-text-2xs);
   }
 }
 
@@ -1323,20 +1483,15 @@
   .simplysf2e .spf-stat-check-attention::before {
     animation: none;
   }
-  .simplysf2e .spf-preview.spf-arrive .spf-stat-strip > div,
-  .simplysf2e .spf-preview.spf-arrive .spf-status-title i,
-  .simplysf2e .spf-mode-toggle.spf-slide label.spf-mode-active > i {
+  .simplysf2e .spf-preview.spf-arrive .spf-status-title i {
     animation: none;
   }
   .simplysf2e .spf-preview.spf-arrive .spf-status-title i::after {
     display: none;
   }
-  .simplysf2e .spf-mode-toggle label > i,
-  .simplysf2e .spf-recent-row {
+  .simplysf2e .spf-recent-row,
+  .simplysf2e .spf-advanced summary::before {
     transition: none;
-  }
-  .simplysf2e .spf-mode-toggle label:not(.spf-mode-active):hover > i {
-    transform: none;
   }
   .simplysf2e .spf-unfold {
     animation: none;
@@ -1347,6 +1502,9 @@
   }
   .simplysf2e .spf-mode-toggle.spf-slide::before {
     animation: none;
+  }
+  .simplysf2e .spf-mode-toggle.spf-slide::after {
+    display: none;
   }
   .simplysf2e .spf-brief-chevron {
     transition: none;

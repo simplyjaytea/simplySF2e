@@ -3,13 +3,13 @@
    Loaded after styles/simplysf2e.css, like welcome.css.
    ========================================================================== */
 
+/* Notes: a title over its bullets, one note per block, split by hairlines. */
 .simplysf2e .spf-whats-new-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--spf-space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .simplysf2e .spf-whats-new-note {
@@ -17,21 +17,36 @@
   flex-direction: column;
   gap: var(--spf-space-xs);
   margin: 0;
-  padding: var(--spf-space-sm) var(--spf-space-md);
-  border-left: 3px solid var(--spf-brand-accent);
-  background: var(--spf-note-bg);
+  padding: var(--spf-space-md) 0;
   overflow-wrap: anywhere;
 }
 
-/* Bullets: real list markers in the accent colour, muted text so the title leads. */
+.simplysf2e .spf-whats-new-note + .spf-whats-new-note {
+  border-top: 1px solid var(--spf-border);
+}
+
+.simplysf2e .spf-whats-new-list > .spf-whats-new-note:first-child {
+  padding-top: 0;
+}
+
+.simplysf2e .spf-whats-new-title {
+  color: var(--spf-text);
+  font-family: var(--spf-font-display);
+  font-size: var(--spf-text-base);
+  font-weight: 600;
+}
+
+/* Bullets: real list markers, muted text so the title leads. */
 .simplysf2e .spf-whats-new-bullets {
   display: flex;
   flex-direction: column;
   gap: var(--spf-space-xs);
   margin: 0;
-  padding: 0 0 0 var(--spf-space-lg);
+  padding: 0 0 0 var(--spf-space-xl);
   list-style: disc;
   color: var(--spf-text-muted);
+  font-size: var(--spf-text-sm);
+  line-height: 1.5;
   overflow-wrap: break-word;
   word-break: normal;
 }
@@ -42,45 +57,51 @@
 }
 
 .simplysf2e .spf-whats-new-bullets > li::marker {
-  color: var(--spf-brand-accent);
+  color: var(--spf-text-faint);
 }
 
 @container spf-window (max-width: 520px) {
-  .simplysf2e .spf-whats-new-note {
-    padding: var(--spf-space-sm);
-  }
-
   .simplysf2e .spf-whats-new-bullets {
-    padding-left: var(--spf-space-md);
+    padding-left: var(--spf-space-lg);
   }
 }
 
+/* "Something broke?": a quiet closing note. */
 .simplysf2e .spf-whats-new-broke {
   display: flex;
   flex-direction: column;
-  gap: var(--spf-space-xs);
-  font-size: var(--spf-text-sm);
+  gap: var(--spf-space-2xs);
+  padding: var(--spf-space-md) var(--spf-space-lg);
+  border-radius: var(--spf-radius);
+  background: var(--spf-console);
   color: var(--spf-text-muted);
+  font-size: var(--spf-text-sm);
   overflow-wrap: anywhere;
 }
 
-/* Manual view: older notes under one collapsed group, quieter than the newest. */
+.simplysf2e .spf-whats-new-broke > strong {
+  color: var(--spf-text);
+  font-weight: 600;
+}
+
+.simplysf2e .spf-whats-new-broke > strong > i {
+  margin-inline-end: var(--spf-space-xs);
+  color: var(--spf-text-faint);
+}
+
+/* Manual view: older notes under one collapsed group. */
 .simplysf2e .spf-whats-new-earlier {
-  border-top: 1px solid var(--spf-border);
   padding-top: var(--spf-space-xs);
+  border-top: 1px solid var(--spf-border);
 }
 
 .simplysf2e .spf-whats-new-earlier > summary {
+  color: var(--spf-text);
+  font-family: var(--spf-font-display);
   font-size: var(--spf-text-sm);
-  font-weight: 700;
-  color: var(--spf-brand-accent);
+  font-weight: 600;
 }
 
 .simplysf2e .spf-whats-new-earlier[open] > summary {
   margin-bottom: var(--spf-space-sm);
-}
-
-.simplysf2e .spf-whats-new-earlier .spf-whats-new-note {
-  border-left-color: var(--spf-border);
-  background: var(--spf-note-bg-quiet);
 }

@@ -40,7 +40,7 @@ async function loadPlaywright() {
   return createRequire(join(root, "noop.js"))("playwright");
 }
 
-const MIME = { ".css": "text/css", ".html": "text/html", ".png": "image/png", ".json": "application/json", ".mjs": "text/javascript", ".js": "text/javascript" };
+const MIME = { ".css": "text/css", ".html": "text/html", ".png": "image/png", ".json": "application/json", ".mjs": "text/javascript", ".js": "text/javascript", ".woff2": "font/woff2" };
 
 function serve() {
   const server = http.createServer((req, res) => {
@@ -110,6 +110,9 @@ try {
         page.on("requestfailed", (r) => problems.push(`${name}: request failed ${r.url()}`));
         page.on("response", (r) => { if (r.status() >= 400) problems.push(`${name}: HTTP ${r.status()} ${r.url()}`); });
         await page.goto(`${origin}/out/${name}.html`, { waitUntil: "networkidle" });
+        // Signika and Font Awesome must be in before the first screenshot, or a
+        // PNG shows the fallback face.
+        await page.evaluate(() => document.fonts.ready);
         // `open`: CSS selectors of <details> to expand, standing in for a click,
         // so a fixture can show a collapsed section's expanded look.
         if (fixture.open?.length) {

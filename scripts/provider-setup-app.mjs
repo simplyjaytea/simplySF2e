@@ -23,6 +23,7 @@ export const PROVIDER_PRESETS = Object.freeze([
   { id: "openrouter", label: "OpenRouter", icon: "fa-cloud", baseUrl: "https://openrouter.ai/api/v1", model: "deepseek/deepseek-v4.1-flash" },
   { id: "ollama", label: "Ollama", icon: "fa-server", baseUrl: "http://localhost:11434/v1", model: "" },
   { id: "lmstudio", label: "LM Studio", icon: "fa-server", baseUrl: "http://localhost:1234/v1", model: "" },
+  { id: "basalt", label: "Basalt", icon: "fa-server", baseUrl: "http://localhost:8080/v1", model: "" },
   { id: "custom", label: "Custom", icon: "fa-sliders", baseUrl: "", model: "", preserve: true }
 ]);
 
@@ -49,8 +50,40 @@ function pricesSummaryText(prices) {
   return game.i18n.format("SIMPLYSF2E.ProviderSetup.CostSummary", { input: shown(prices.inputPerM), output: shown(prices.outputPerM) });
 }
 
-/** Presets that talk to a server the GM runs, so the CORS / OLLAMA_ORIGINS hint applies. */
-const LOCAL_PRESET_IDS = new Set(["ollama", "lmstudio", "custom"]);
+/**
+ * Presets that talk to a server the GM runs, so the local-server hint applies,
+ * each with its own step for letting this Foundry page call it (CORS). Custom
+ * gets the general rule.
+ */
+const LOCAL_SERVER_STEPS = Object.freeze({
+  ollama: "SIMPLYSF2E.ProviderSetup.LocalServerOllama",
+  lmstudio: "SIMPLYSF2E.ProviderSetup.LocalServerLmStudio",
+  basalt: "SIMPLYSF2E.ProviderSetup.LocalServerBasalt",
+  custom: "SIMPLYSF2E.ProviderSetup.LocalServerCustom"
+});
+const LOCAL_PRESET_IDS = new Set(Object.keys(LOCAL_SERVER_STEPS));
+
+/** The local-server hint for one preset: the shared advice around that server's own step. */
+function localServerHintText(presetId) {
+  const origin = globalThis.location?.origin ?? "Foundry";
+  const server = game.i18n.format(LOCAL_SERVER_STEPS[presetId] ?? LOCAL_SERVER_STEPS.custom, { origin });
+  return game.i18n.format("SIMPLYSF2E.ProviderSetup.LocalServerHint", { server });
+}
+
+/**
+ * The preset tile for a saved endpoint: the preset whose address it is, else
+ * the preset of the provider the address names, else Custom. Only the exact
+ * address lights Basalt: its port, 8080, is also llama.cpp's and LocalAI's
+ * default, so describeProvider never names a server Basalt from the port.
+ */
+export function presetForEndpoint(baseUrl, providerId) {
+  const url = normalizeApiBaseUrl(baseUrl);
+  const exact = url
+    ? PROVIDER_PRESETS.find((preset) => preset.baseUrl && normalizeApiBaseUrl(preset.baseUrl) === url)
+    : null;
+  if (exact) return exact.id;
+  return PROVIDER_PRESETS.some((preset) => preset.id === providerId) ? providerId : "custom";
+}
 
 /**
  * Toast for a Test Jev result: `{ level, key, data }`. Pure so it is node-testable.
@@ -214,10 +247,7 @@ export class ProviderSetupApp extends HandlebarsApplicationMixin(ApplicationV2) 
       this.#availableModels = [];
       this.#modelsBaseUrl = "";
     }
-    const inferred = PROVIDER_PRESETS.some((provider) => provider.id === state.provider.id)
-      ? state.provider.id
-      : "custom";
-    const selected = this.#selectedPreset ?? inferred;
+    const selected = this.#selectedPreset ?? presetForEndpoint(state.baseUrl, state.provider.id);
     const prices = getActiveProviderPrices();
     this.#renderedConnectionId = state.connectionId;
     const costProfiles = getActiveCostProfiles();
@@ -258,9 +288,7 @@ export class ProviderSetupApp extends HandlebarsApplicationMixin(ApplicationV2) 
       pricesSummary,
       jevOpen: jev.jevOnTypeSafe || jev.hasJevKey || this.#jevOpen,
       showLocalHint: LOCAL_PRESET_IDS.has(selected),
-      localServerHint: game.i18n.format("SIMPLYSF2E.ProviderSetup.LocalServerHint", {
-        origin: globalThis.location?.origin ?? "Foundry"
-      })
+      localServerHint: localServerHintText(selected)
     };
   }
 
@@ -616,9 +644,8 @@ export class ProviderSetupApp extends HandlebarsApplicationMixin(ApplicationV2) 
       return;
     }
     if (!(await this.#confirmDropEdits({ continuing: true })) || this.#busy || anotherRunInProgress(this)) return;
-    const inferred = getProviderRequestConfig().provider.id;
-    const selected = this.#selectedPreset
-      ?? (PROVIDER_PRESETS.some((provider) => provider.id === inferred) ? inferred : "custom");
+    const current = getProviderRequestConfig();
+    const selected = this.#selectedPreset ?? presetForEndpoint(current.baseUrl, current.provider.id);
     const preset = PROVIDER_PRESETS.find((entry) => entry.id === selected) ?? PROVIDER_PRESETS.at(-1);
     await createProviderConnection({
       name: preset.preserve ? game.i18n.localize("SIMPLYSF2E.ProviderSetup.NewConnection") : preset.label,
@@ -665,6 +692,9 @@ export class ProviderSetupApp extends HandlebarsApplicationMixin(ApplicationV2) 
     this.#selectedPreset = preset.id;
     const localHint = this.element.querySelector(".spf-provider-local-hint");
     if (localHint) localHint.hidden = !LOCAL_PRESET_IDS.has(preset.id);
+    // The hint names the chosen server's own step, so it changes with the tile.
+    const localHintText = this.element.querySelector(".spf-provider-local-hint-text");
+    if (localHintText && LOCAL_PRESET_IDS.has(preset.id)) localHintText.textContent = localServerHintText(preset.id);
     for (const button of this.element.querySelectorAll("[data-action='chooseProvider']")) {
       const active = button === target;
       button.classList.toggle("spf-provider-preset-active", active);

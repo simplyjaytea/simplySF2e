@@ -1,6 +1,14 @@
 {{#if progress}}
   <div class="spf-progress spf-card spf-progress-{{progress.phase}}" data-phase="{{progress.phase}}">
     <p class="spf-sr-only spf-progress-announce" role="status" aria-live="polite"></p>
+    {{! What is running and how far it is, then the bar, then the steps. }}
+    <div class="spf-progress-head">
+      <p class="spf-progress-detail">{{#if busyMessage}}{{busyMessage}}{{else}}{{progress.detail}}{{/if}}</p>
+      <p class="spf-progress-percent">{{progress.percent}}%</p>
+    </div>
+    <div class="spf-progress-bar" role="progressbar" aria-label="{{localize 'SIMPLYSF2E.Progress.Label'}}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{progress.percent}}">
+      <div class="spf-progress-fill" style="width: {{progress.percent}}%"></div>
+    </div>
     <ol class="spf-progress-steps">
       {{#each progress.steps}}
         <li class="spf-step-{{this.state}}">
@@ -13,11 +21,6 @@
         </li>
       {{/each}}
     </ol>
-    <div class="spf-progress-bar" role="progressbar" aria-label="{{localize 'SIMPLYSF2E.Progress.Label'}}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{progress.percent}}">
-      <div class="spf-progress-fill" style="width: {{progress.percent}}%"></div>
-    </div>
-    <p class="spf-progress-percent">{{progress.percent}}%</p>
-    <p class="spf-progress-detail">{{#if busyMessage}}{{busyMessage}}{{else}}{{progress.detail}}{{/if}}</p>
     {{#if canCancel}}
       <button type="button" class="spf-secondary spf-cancel" data-action="cancelGeneration">
         <i class="fa-solid fa-xmark" aria-hidden="true"></i>

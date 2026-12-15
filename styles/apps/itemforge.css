@@ -1,55 +1,54 @@
 /* ==========================================================================
-   simplySF2e — item forge window (templates/itemforge.hbs only).
-   Loaded after styles/simplysf2e.css; tokens and shared kit live there.
+   simplySF2e — Item Forge window (templates/itemforge-*.hbs only).
+   Loaded after styles/simplysf2e.css; tokens and the shared kit live there.
    ========================================================================== */
 
-/* Item Forge kind switch: a compact segmented row in the same style as
-   the Generator's mode toggle, so the prompt stays near the top. */
-/* Intrinsic columns: five across in a normal window, three then two as the
-   window narrows (6.5rem keeps "Augment" whole), no breakpoints needed. */
+/* Kind switch: the same track as the Generator's mode switch, so the prompt
+   stays near the top. Intrinsic columns: five across in a normal window,
+   three then two as it narrows (6.5rem keeps "Augment" whole). */
 .simplysf2e .spf-kind-choices {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(6.5rem, 100%), 1fr));
   gap: var(--spf-space-2xs);
-  margin-bottom: var(--spf-space-xs);
   padding: var(--spf-space-2xs);
   border: 1px solid var(--spf-border);
   border-radius: var(--spf-radius);
-  background: var(--spf-surface);
-  box-shadow: var(--spf-inset-glow);
+  background: var(--spf-console);
 }
 
-/* Narrow windows: six tracks, so the first three kinds span two each and the last
-   two span three each. Three then two fills both rows with no empty cell. */
+/* Narrow windows: six tracks, so the first three kinds span two each and the
+   last two span three each. Three then two fills both rows with no gap. */
 @container spf-window (max-width: 520px) {
   .simplysf2e .spf-kind-choices { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .simplysf2e .spf-kind-choice { grid-column: span 2; }
   .simplysf2e .spf-kind-choice:nth-child(n + 4) { grid-column: span 3; }
 }
 
-.simplysf2e .spf-kind-choice {
-  position: relative;
+/* A tile is a button: .window-content keeps these above the button base. */
+.simplysf2e .window-content .spf-kind-choice {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: var(--spf-space-xs);
-  height: auto;
+  gap: var(--spf-space-sm);
   min-width: 0;
-  margin: 0;
-  padding: var(--spf-space-sm) var(--spf-space-xs);
+  height: auto;
+  min-height: var(--spf-control-h);
+  padding: var(--spf-space-xs) var(--spf-space-sm);
   border: 1px solid transparent;
   border-radius: var(--spf-radius-sm);
   background: transparent;
   color: var(--spf-text-muted);
-  font-size: var(--spf-text-sm);
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
-  cursor: pointer;
 }
 
-.simplysf2e .spf-kind-choice:hover {
+/* Under the pointer an unselected tile's edge glows dimly: a preview of the
+   lit edge it gets when chosen. */
+.simplysf2e .window-content .spf-kind-choice:not(.spf-kind-selected, :disabled):hover {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: inset 0 -2px 0 var(--spf-glow-cyan);
   color: var(--spf-text);
-  border-color: var(--spf-border);
 }
 
 .simplysf2e .spf-kind-label {
@@ -58,40 +57,37 @@
   text-overflow: ellipsis;
 }
 
-/* Selected: accent frame and fill, full-contrast bold text and a thick
-   underline bar (a shape cue, not only a colour). */
-.simplysf2e .spf-kind-choice.spf-kind-selected {
-  color: var(--spf-text);
-  font-weight: 700;
-  background: color-mix(in srgb, var(--spf-brand-mid) 72%, var(--spf-window-bg));
-  border-color: var(--spf-brand-accent);
-  box-shadow: inset 0 0 0 1px var(--spf-brand-accent), var(--spf-glow);
-}
-
-.simplysf2e .spf-kind-choice.spf-kind-selected::after {
-  content: "";
-  position: absolute;
-  inset: auto var(--spf-space-md) var(--spf-space-2xs);
-  height: 3px;
-  border-radius: 2px;
-  background: var(--spf-brand-accent);
-}
-
 .simplysf2e .spf-kind-choice > i {
   flex: 0 0 auto;
-  color: var(--spf-brand-accent);
+  color: var(--spf-text-faint);
+}
+
+/* Selected: the raised tile with its lower edge lit (a shape, not only a
+   colour), full text colour and the cyan icon, exactly like the Generator's
+   mode marker. It looks the same under the pointer. */
+.simplysf2e .window-content .spf-kind-choice.spf-kind-selected,
+.simplysf2e .window-content .spf-kind-choice.spf-kind-selected:not(:disabled):hover {
+  border-color: var(--spf-border-strong);
+  background: var(--spf-surface-raised);
+  box-shadow: inset 0 -2px 0 var(--spf-cyan);
+  color: var(--spf-text);
+  font-weight: 600;
+}
+
+.simplysf2e .spf-kind-choice.spf-kind-selected > i {
+  color: var(--spf-accent);
 }
 
 .simplysf2e .spf-kind-hint {
-  margin: 0 0 var(--spf-space-md);
-  padding: var(--spf-space-xs) var(--spf-space-sm);
-  border-left: 2px solid var(--spf-brand-accent);
-  font-size: var(--spf-text-sm);
+  margin: calc(-1 * var(--spf-space-sm)) 0 0;
   color: var(--spf-text-muted);
+  font-size: var(--spf-text-xs);
+  line-height: 1.45;
 }
 
 .simplysf2e .spf-kind-hint strong {
   color: var(--spf-text);
+  font-weight: 600;
 }
 
 /* Level / Rarity: top-align so both labels share a baseline and keep the

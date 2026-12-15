@@ -1,6 +1,6 @@
 /* ==========================================================================
-   simplySF2e — compendium sources window (templates/sources.hbs only).
-   Loaded after styles/simplysf2e.css; tokens and shared kit live there.
+   simplySF2e — Compendium Sources window (templates/sources.hbs only).
+   Loaded after styles/simplysf2e.css; tokens and the shared kit live there.
    ========================================================================== */
 
 /* One flat list (JT, 2026-11-10): a category is a plain heading row over
@@ -14,45 +14,70 @@
   background: none;
 }
 
-/* Heading row: the HUD label style (uppercase, cyan, flat) with the
-   "n of m selected" count right-aligned on the same line. */
+/* Heading row: the category name with its "n of m selected" count
+   right-aligned on the same line, over a hairline. */
 .simplysf2e .spf-source-category > legend {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0 var(--spf-space-md);
+  box-sizing: border-box;
   width: 100%;
-  margin: 0 0 var(--spf-space-2xs);
-  padding: 0 var(--spf-space-sm);
+  margin: 0 0 var(--spf-space-xs);
+  padding: 0 var(--spf-space-sm) var(--spf-space-xs);
   border: 0;
+  border-bottom: 1px solid var(--spf-border);
   background: none;
+  color: var(--spf-text);
   font-family: var(--spf-font-display);
-  font-size: var(--spf-text-sm);
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--spf-brand-accent);
+  font-size: var(--spf-text-base);
+  font-weight: 600;
 }
 
+.simplysf2e .spf-source-category-label {
+  color: var(--spf-cyan);
+  font-size: var(--spf-text-xs);
+  letter-spacing: var(--spf-label-tracking);
+  text-transform: uppercase;
+}
+
+/* The same silent comment mark a panel legend opens with. */
+.simplysf2e .spf-source-category-label::before {
+  content: "//" / "";
+  margin-inline-end: 0.5em;
+  color: var(--spf-text-faint);
+}
+
+.simplysf2e .spf-source-count {
+  margin-inline-start: auto;
+  color: var(--spf-text-muted);
+  font-family: var(--spf-font-mono);
+  font-size: var(--spf-text-xs);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* A pack row: the whole row is the checkbox's label. The tick is the
+   selection state; the row lifts under the pointer. */
 .simplysf2e .spf-pack {
   display: flex;
   align-items: center;
   gap: var(--spf-space-md);
   min-height: 1.9rem;
   padding: var(--spf-space-2xs) var(--spf-space-sm);
-  border-left: 2px solid transparent;
-  border-radius: var(--spf-radius-sm);
+  border-radius: var(--spf-radius);
   cursor: pointer;
+  font-size: var(--spf-text-sm);
 }
 
 .simplysf2e .spf-pack:hover {
-  background: var(--spf-brand-soft);
+  background: var(--spf-surface-raised);
 }
 
-/* Checked packs carry an accent rail so the selection scans down a column. */
-.simplysf2e .spf-pack:has(input:checked) {
-  border-left-color: var(--spf-brand-accent);
-  background: color-mix(in srgb, var(--spf-brand-accent) 8%, transparent);
+.simplysf2e .spf-pack input[type="checkbox"] {
+  flex: none;
+  margin: 0;
 }
 
 .simplysf2e .spf-pack:has(input:focus-visible) {
@@ -66,23 +91,27 @@
   overflow-wrap: anywhere;
 }
 
+/* Package ids are identifiers, so they keep the monospace face. */
 .simplysf2e .spf-pack-source {
+  max-width: 45%;
+  color: var(--spf-text-muted);
   font-family: var(--spf-font-mono);
   font-size: var(--spf-text-xs);
-  color: var(--spf-text-muted);
   /* Wrap long package ids so they do not squeeze the title (audit S4). */
   overflow-wrap: anywhere;
   text-align: right;
-  max-width: 45%;
 }
 
-/* Empty category: dashed inset so "no packs" reads as a state, not a row. */
-.simplysf2e .spf-source-category > .spf-hint {
+/* States with nothing to tick: the shared empty well. */
+.simplysf2e .spf-source-category > .spf-hint,
+.simplysf2e .spf-source-no-match,
+.simplysf2e .spf-source-empty {
   margin: 0;
-  padding: var(--spf-space-sm);
-  border: 1px dashed var(--spf-border);
-  border-radius: var(--spf-radius-sm);
+  padding: var(--spf-space-md) var(--spf-space-lg);
+  border-radius: var(--spf-radius);
+  background: var(--spf-console);
   color: var(--spf-text-muted);
+  font-size: var(--spf-text-sm);
 }
 
 /* Filter bar: search field plus "Selected only", above the list. */
@@ -104,19 +133,19 @@
 }
 
 .simplysf2e .spf-source-filter-label > i {
-  color: var(--spf-brand-accent);
+  color: var(--spf-text-faint);
 }
 
 .simplysf2e .spf-source-filter input[type="search"] {
   flex: 1 1 14rem;
   min-width: 0;
-  padding: var(--spf-space-xs) var(--spf-space-md);
 }
 
 .simplysf2e .spf-source-selected-only {
   display: inline-flex;
   align-items: center;
   gap: var(--spf-space-xs);
+  font-size: var(--spf-text-sm);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -127,70 +156,35 @@
   align-items: baseline;
   gap: var(--spf-space-md);
   margin: 0;
-  font-size: var(--spf-text-sm);
   color: var(--spf-text-muted);
+  font-size: var(--spf-text-sm);
 }
 
 /* A text-style button (Clear filter): underlined accent text, full hit area. */
-.simplysf2e .spf-link-btn {
+.simplysf2e .window-content .spf-link-btn {
   width: auto;
   min-height: 0;
   padding: 0 var(--spf-space-2xs);
   border: 0;
   background: transparent;
-  color: var(--spf-brand-accent);
+  color: var(--spf-accent);
   font-size: inherit;
   text-decoration: underline;
-  cursor: pointer;
+  text-underline-offset: 0.15em;
 }
 
-.simplysf2e .spf-link-btn:not(:disabled):hover {
-  color: var(--spf-text);
+.simplysf2e .window-content .spf-link-btn:not(:disabled):hover {
   border: 0;
-}
-
-.simplysf2e .spf-source-count {
-  margin-inline-start: auto;
-  font-family: var(--spf-font-mono);
-  font-size: var(--spf-text-xs);
-  font-weight: 400;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0;
-  text-transform: none;
-  white-space: nowrap;
-  color: var(--spf-text-muted);
-}
-
-.simplysf2e .spf-source-no-match {
-  margin: 0;
-  padding: var(--spf-space-sm);
-  border: 1px dashed var(--spf-border);
-  border-radius: var(--spf-radius-sm);
+  background: transparent;
+  color: var(--spf-accent-hover);
 }
 
 .simplysf2e .simplysf2e-sources [hidden] {
   display: none !important;
 }
 
-/* HUD hooks: must follow the shared .spf-hint / .spf-card rules they refine. */
-.simplysf2e .spf-hud-accent {
-  color: var(--spf-brand-accent);
-}
-
-.simplysf2e .spf-hud-accent > i {
-  color: var(--spf-brand-accent);
-}
-
-/* One state message when nothing was detected; Save is disabled with it. */
-.simplysf2e .spf-source-empty {
-  margin: 0;
-  padding: var(--spf-space-md);
-  border: 1px dashed var(--spf-border);
-  border-radius: var(--spf-radius-sm);
-  color: var(--spf-text-muted);
-}
-
-/* Narrow window: the package id wraps to its own line, left-aligned under the title (audit C21). */
+/* Narrow window: the package id wraps to its own line, left-aligned under
+   the title (audit C21). */
 @container spf-window (max-width: 520px) {
   .simplysf2e .spf-pack {
     flex-wrap: wrap;
@@ -199,7 +193,7 @@
   .simplysf2e .spf-pack-source {
     flex-basis: 100%;
     max-width: none;
+    padding-inline-start: var(--spf-space-xl);
     text-align: left;
-    padding-inline-start: var(--spf-space-lg);
   }
 }
