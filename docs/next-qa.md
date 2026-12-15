@@ -1,6 +1,6 @@
 # QA ids waiting on the next milestone PR
 
-Appended by the coordinator when a batch lands on `next`; copied into the PR body and cleared after the merge to `main` (PLAYBOOK §6 step 6).
+Appended by the coordinator when a batch lands on `next`, and copied into the milestone PR body. It stays as the promotion checklist until JT's live pass logs its checks in `live-log.md` (PLAYBOOK §6 step 8).
 
 ## December 9 beta live QA
 
