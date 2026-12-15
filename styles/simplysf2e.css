@@ -35,12 +35,18 @@
      column. What the GM presses and the names of things stay in sentence
      case, and only capitals are tracked (spacing turns off ligatures).
    - Light sources glow, surfaces never do: the primary under the pointer
-     and the running bar. A selected tile's lower edge is lit, flat.
+     and the running bar. A selected tile's lower edge is lit, flat; under
+     the pointer another tile's edge shows the same line dimly, and the
+     mode marker's edge flares once where it lands.
    - Red / green / amber: danger / done / needs a look, always with a word
      or an icon. Anything that needs a look has a hazard-striped amber edge.
-   - Motion only answers an event: a result arrives, a step runs, a row is
-     rerolled, a choice waits for the GM. Nothing moves while idle, nothing
-     delays a click, and prefers-reduced-motion turns it all off.
+   - Motion only answers an event: a window opens (its header boots), a
+     result arrives (a scan, its name powers on, its numbers come in left
+     to right, one band of light crosses the next step), a step runs, a row
+     is rerolled, an error lands (a shake and one red flash), a choice
+     waits for the GM. Things switch on like a display, never flicker or
+     glitch. Nothing moves while idle, nothing delays a click, and
+     prefers-reduced-motion turns it all off.
    - Colours, spacing (4/8 px), radii and type sizes come from the tokens.
    ========================================================================== */
 
@@ -218,6 +224,9 @@
   --spf-motion-sweep: 480ms;
   /* A flash has to be noticed, so it alone runs longer. */
   --spf-motion-flash: 400ms;
+  /* Switching on (a result's name) has two beats, a bright line and the
+     opening, so it runs a little longer than a fade. */
+  --spf-motion-ignite: 320ms;
   --spf-ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --spf-ease-pop: cubic-bezier(0.34, 1.4, 0.64, 1);
   --spf-stagger: 25ms;
@@ -731,6 +740,7 @@
 
 /* Copy bug report: the button sits inside the error notice it reports. */
 .simplysf2e .spf-error-notice {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -1837,9 +1847,10 @@
 
 /* --------------------------------------------------------------------------
    Motion. Every rule animates transform or opacity only, is started by an
-   event (a card arriving, a window opening, a press) and never by time
-   passing, and is switched off in the reduced-motion block below. Nothing
-   delays a control: a card's action bar is never part of a stagger.
+   event (a card arriving, a window opening, an error, a press) and never by
+   time passing, and is switched off in the reduced-motion block below.
+   Nothing delays a control: a card's action bar is never part of a
+   stagger, and light that crosses a button is an overlay.
    -------------------------------------------------------------------------- */
 
 /* Arrive: a result card rises in once (SpfApp._playResultArrival). Open:
@@ -1855,6 +1866,40 @@
   from {
     opacity: 0;
     transform: translateY(var(--spf-rise));
+  }
+}
+
+/* Boot: a window's header switches on as it opens. The icon and title slide
+   in and the magenta mark charges from the left edge. Foundry draws the
+   frame once per opening and never re-renders it, so these need no class
+   and a click inside the window never replays them. */
+.application.simplysf2e .window-header > :is(.window-icon, .window-title) {
+  animation: spf-boot var(--spf-motion-slow) var(--spf-ease-out) backwards;
+}
+
+.application.simplysf2e .window-header::after {
+  transform-origin: left;
+  animation: spf-charge var(--spf-motion-sweep) var(--spf-ease-out) var(--spf-motion-fast) backwards;
+}
+
+@keyframes spf-boot {
+  from {
+    opacity: 0;
+    transform: translateX(calc(-1 * var(--spf-rise)));
+  }
+}
+
+/* The mark overshoots the length it keeps, like a tube striking, then
+   settles. */
+@keyframes spf-charge {
+  from {
+    transform: scaleX(0);
+  }
+  60% {
+    transform: scaleX(1.6);
+  }
+  to {
+    transform: scaleX(1);
   }
 }
 
@@ -1884,6 +1929,41 @@
     transform: translateY(0.25rem);
   }
 }
+
+/* Power on: the name of an arriving result switches on like a display, a
+   bright line that opens to full height. The created and review titles
+   land their icon instead (generator.css). */
+.simplysf2e .spf-preview.spf-arrive .spf-statblock-header h2:not(.spf-status-title) {
+  animation: spf-power-on var(--spf-motion-ignite) var(--spf-ease-out) 40ms backwards;
+}
+
+@keyframes spf-power-on {
+  from {
+    opacity: 0;
+    transform: scaleY(0.06);
+  }
+  30% {
+    opacity: 1;
+    transform: scaleY(0.06);
+  }
+  to {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+
+/* Readout: a creature's six numbers come in left to right after its name,
+   like a terminal filling in a form. Only the numbers move: the labels and
+   the strip are already there. A rise, never a flicker. */
+.simplysf2e .spf-preview.spf-arrive .spf-stat-strip dd {
+  animation: spf-reveal var(--spf-motion) var(--spf-ease-out) 120ms backwards;
+}
+
+.simplysf2e .spf-preview.spf-arrive .spf-stat-strip > :nth-child(2) dd { animation-delay: 150ms; }
+.simplysf2e .spf-preview.spf-arrive .spf-stat-strip > :nth-child(3) dd { animation-delay: 180ms; }
+.simplysf2e .spf-preview.spf-arrive .spf-stat-strip > :nth-child(4) dd { animation-delay: 210ms; }
+.simplysf2e .spf-preview.spf-arrive .spf-stat-strip > :nth-child(5) dd { animation-delay: 240ms; }
+.simplysf2e .spf-preview.spf-arrive .spf-stat-strip > :nth-child(n + 6) dd { animation-delay: 270ms; }
 
 /* Scan ("this is new"): a cyan line with a faint trail sweeps down the
    arriving card once, top to bottom, then fades. The layer is the card's
@@ -1958,6 +2038,35 @@
   }
 }
 
+/* Ready: once the card has settled, one band of light passes across its
+   main action, the next step. The button works from the first frame; the
+   light is an overlay that takes no clicks. The button clips its content
+   (overflow: clip keeps its own focus ring and glow, and unlike hidden it
+   leaves the flex sizing of the label alone), so the band never leaves it. */
+.simplysf2e .spf-preview > .spf-actions button.spf-primary {
+  position: relative;
+  overflow: clip;
+}
+
+.simplysf2e .spf-preview.spf-arrive > .spf-actions button.spf-primary:not(:disabled)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 30%, color-mix(in srgb, var(--spf-on-fill) 55%, transparent) 50%, transparent 70%);
+  transform: translateX(-100%);
+  pointer-events: none;
+  animation: spf-ready var(--spf-motion-sweep) ease-in-out 420ms;
+}
+
+@keyframes spf-ready {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
 /* Pop: a status icon lands (generator.css). */
 @keyframes spf-pop {
   from {
@@ -1977,6 +2086,25 @@
   40% { transform: translateX(3px); }
   60% { transform: translateX(-2px); }
   80% { transform: translateX(1px); }
+}
+
+/* Alert: with the shake the error box flashes red once, an overlay that
+   fades, so the text and its contrast are untouched once it settles. */
+.simplysf2e .spf-error-notice.spf-shake::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--spf-danger-fg) 24%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  animation: spf-alert var(--spf-motion-flash) ease-out;
+}
+
+@keyframes spf-alert {
+  from {
+    opacity: 1;
+  }
 }
 
 /* Press: a button gives a little under the pointer. */
@@ -2060,9 +2188,15 @@
   .simplysf2e .spf-open {
     animation: none;
   }
+  .application.simplysf2e .window-header > :is(.window-icon, .window-title),
+  .application.simplysf2e .window-header::after {
+    animation: none;
+  }
   .simplysf2e .spf-preview.spf-arrive > :not(.spf-actions, .spf-scan),
   .simplysf2e .spf-preview.spf-arrive .spf-encounter-members > li,
   .simplysf2e .spf-preview.spf-arrive .spf-table tbody tr,
+  .simplysf2e .spf-preview.spf-arrive .spf-statblock-header h2:not(.spf-status-title),
+  .simplysf2e .spf-preview.spf-arrive .spf-stat-strip dd,
   .simplysf2e .spf-shake {
     animation: none;
   }
@@ -2071,6 +2205,10 @@
   }
   .simplysf2e .spf-scan::before {
     animation: none;
+  }
+  .simplysf2e .spf-preview.spf-arrive > .spf-actions button.spf-primary:not(:disabled)::after,
+  .simplysf2e .spf-error-notice.spf-shake::after {
+    display: none;
   }
   .simplysf2e .spf-disclosure > summary::before {
     transition: none;

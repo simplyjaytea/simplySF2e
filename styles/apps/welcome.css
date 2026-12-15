@@ -61,6 +61,12 @@
   text-wrap: balance;
 }
 
+/* Under the pointer another provider's edge glows dimly: a preview of the
+   lit edge it gets when chosen. */
+.simplysf2e .window-content .spf-welcome-provider:not(.spf-welcome-provider-active, :disabled):hover {
+  box-shadow: inset 0 -2px 0 var(--spf-glow-cyan);
+}
+
 .simplysf2e .window-content .spf-welcome-provider.spf-welcome-provider-active,
 .simplysf2e .window-content .spf-welcome-provider.spf-welcome-provider-active:not(:disabled):hover {
   border-color: var(--spf-accent);

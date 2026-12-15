@@ -666,20 +666,33 @@ assert.deepEqual(selectorsWhere(/var\(--spf-hazard\)/), [
 assert.deepEqual(selectorsWhere(/(?<!repeating-)linear-gradient/), [
   ".simplysf2e .spf-card",
   ".simplysf2e .spf-progress-fill::after",
-  ".simplysf2e .spf-scan::before"
-], "the gradients are the cut corner's stroke, the running bar's sheen and the scan line's trail");
+  ".simplysf2e .spf-scan::before",
+  ".simplysf2e .spf-preview.spf-arrive > .spf-actions button.spf-primary:not(:disabled)::after"
+], "the gradients are the cut corner's stroke, the running bar's sheen, the scan line's trail and the ready band");
 assert.doesNotMatch(plainCss, /text-shadow:(?!\s*none\b)/, "no text glows");
 // Light: the primary under the pointer and the running bar glow; a selected
-// tile's lower edge is lit, flat. Nothing else carries a shadow.
+// tile's lower edge is lit, flat, and an unselected one under the pointer
+// shows the same edge dimly; the mode marker's edge flares once where it
+// lands. Nothing else carries a shadow.
 {
   const shadows = [...plainCss.matchAll(/([^{}]+)\{[^}]*?box-shadow:\s*([^;]+);/g)]
     .map(([, selector, value]) => [flat(selector), value.trim()])
     .filter(([, value]) => value !== "none");
   const litEdge = "inset 0 -2px 0 var(--spf-cyan)";
-  assert.deepEqual(shadows.filter(([, value]) => value !== litEdge), [
+  const dimEdge = "inset 0 -2px 0 var(--spf-glow-cyan)";
+  assert.deepEqual(shadows.filter(([, value]) => value !== litEdge && value !== dimEdge), [
     [".simplysf2e .window-content button.spf-primary:not(:disabled):hover", "0 0 1rem var(--spf-glow-magenta)"],
-    [".simplysf2e .spf-progress-fill", "0 0 0.5rem var(--spf-glow-magenta)"]
-  ], "only the primary under the pointer and the running bar glow");
+    [".simplysf2e .spf-progress-fill", "0 0 0.5rem var(--spf-glow-magenta)"],
+    [".simplysf2e .spf-mode-toggle.spf-slide::after",
+      "inset 0 -2px 0 color-mix(in srgb, var(--spf-on-fill) 70%, var(--spf-cyan)), 0 0.5rem 0.75rem -0.5rem var(--spf-cyan)"]
+  ], "only the primary under the pointer, the running bar and the landing mode marker glow");
+  assert.match(css, /\.simplysf2e \.spf-mode-toggle\.spf-slide::after\s*\{[^}]*opacity:\s*0;[^}]*pointer-events:\s*none;[^}]*animation:\s*spf-land /s,
+    "the landing flare is invisible at rest, takes no clicks and only shows while it plays");
+  assert.deepEqual(shadows.filter(([, value]) => value === dimEdge).map(([selector]) => selector), [
+    ".simplysf2e .window-content .spf-kind-choice:not(.spf-kind-selected, :disabled):hover",
+    ".simplysf2e .window-content .spf-provider-presets button:not(.spf-provider-preset-active, :disabled):hover",
+    ".simplysf2e .window-content .spf-welcome-provider:not(.spf-welcome-provider-active, :disabled):hover"
+  ], "under the pointer an unselected tile previews its lit edge, dimly, in every window with lit tiles");
   assert.deepEqual(shadows.filter(([, value]) => value === litEdge).map(([selector]) => selector), [
     ".simplysf2e .spf-mode-toggle::before",
     ".simplysf2e .window-content .spf-kind-choice.spf-kind-selected, .simplysf2e .window-content .spf-kind-choice.spf-kind-selected:not(:disabled):hover",

@@ -73,6 +73,12 @@
   overflow-wrap: anywhere;
 }
 
+/* Under the pointer another preset's edge glows dimly: a preview of the lit
+   edge it gets when chosen. */
+.simplysf2e .window-content .spf-provider-presets button:not(.spf-provider-preset-active, :disabled):hover {
+  box-shadow: inset 0 -2px 0 var(--spf-glow-cyan);
+}
+
 .simplysf2e .window-content .spf-provider-presets button.spf-provider-preset-active {
   border-color: var(--spf-accent);
   background: var(--spf-brand-soft);

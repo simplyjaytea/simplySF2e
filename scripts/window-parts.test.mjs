@@ -442,12 +442,16 @@ assert.match(fnBody(source, "async _setStep(key) {"), /await this\.render\(this\
     }
   }
   for (const name of ["spf-arrive", "spf-unfold", "spf-flash", "spf-turn", "spf-slide", "spf-step-slide", "spf-await-pulse",
-    "spf-reveal", "spf-scan", "spf-fade", "spf-pop", "spf-shake", "spf-ring"]) {
+    "spf-reveal", "spf-scan", "spf-fade", "spf-pop", "spf-shake", "spf-ring",
+    // Flare round (JT, 2026-12-15, "add some flare and animations").
+    "spf-boot", "spf-charge", "spf-power-on", "spf-ready", "spf-alert", "spf-land"]) {
     assert.ok(seen.includes(name), `${name} is checked`);
   }
   assert.equal(new Set(seen).size, seen.length, "no keyframe is defined twice");
-  // Calmed in the 2026-12-14 revamp: no streak under a name, no blinking step.
+  // Calmed in the 2026-12-14 revamp: no streak under a name, no blinking step;
+  // the flare round kept it so: nothing flickers or glitches.
   for (const name of ["spf-streak", "spf-telemetry-blink"]) assert.ok(!seen.includes(name), `${name} is gone`);
+  assert.ok(!seen.some((name) => /flicker|glitch|blink|strobe/.test(name)), "no keyframe flickers, glitches or blinks");
 }
 
 // 9. Slice 5: the mode marker slides only on a real mode change, and every
@@ -541,6 +545,24 @@ assert.match(fnBody(source, "async _setStep(key) {"), /await this\.render\(this\
   // Decoration takes no clicks.
   assert.match(plain(css), /\.simplysf2e \.spf-scan \{[^}]*pointer-events: none;/, ".spf-scan takes no pointer events");
   assert.match(plain(generatorCss), /\.spf-preview\.spf-arrive \.spf-status-title i::after \{[^}]*pointer-events: none;/);
+  for (const overlay of [/\.spf-actions button\.spf-primary:not\(:disabled\)::after \{/, /\.spf-error-notice\.spf-shake::after \{/]) {
+    assert.match(plain(css), new RegExp(`${overlay.source}[^}]*pointer-events: none;`), `${overlay.source} takes no pointer events`);
+  }
+  assert.match(plain(generatorCss), /\.spf-mode-toggle\.spf-slide::after \{[^}]*pointer-events: none;/);
+
+  // Flare round (JT, 2026-12-15). The window header boots with no class: the
+  // frame is drawn once per opening, so it plays once and never on a click.
+  assert.match(plain(css), /\.application\.simplysf2e \.window-header > :is\(\.window-icon, \.window-title\) \{\s*animation: spf-boot /);
+  assert.match(plain(css), /\.application\.simplysf2e \.window-header::after \{\s*transform-origin: left;\s*animation: spf-charge /);
+  // The light that crosses a card's main action is an overlay on a button
+  // that is never animated itself, and it skips a button the GM cannot press.
+  assert.doesNotMatch(plain(css), /button\.spf-primary(?::not\(:disabled\))? \{[^}]*animation:/, "the primary itself never moves");
+  assert.match(plain(css), /\.spf-preview > \.spf-actions button\.spf-primary \{\s*position: relative;\s*overflow: clip;/,
+    "clip, not hidden, so the label keeps its flex minimum and the focus ring and glow are never cut");
+  // The readout's last number is lit within 0.6 s of the card arriving.
+  const readoutDelays = [...css.matchAll(/\.spf-stat-strip (?:> :nth-child\([^)]*\) )?dd \{[^}]*?animation(?:-delay)?: [^;]*?(\d+)ms/g)].map((m) => Number(m[1]));
+  assert.equal(readoutDelays.length, 6, "six numbers, six steps");
+  assert.ok(Math.max(...readoutDelays) + ms("--spf-motion") <= 600, "the readout settles within 0.6 s");
 
   // No idle loop: the only endless animations are the run's sheen and the
   // "waiting for you" pulse.

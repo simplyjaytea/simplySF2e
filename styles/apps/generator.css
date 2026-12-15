@@ -77,6 +77,38 @@
   }
 }
 
+/* Land: where the marker stops, its lit edge flares once, white-hot with a
+   cyan bloom below, then cools to the plain lit edge. The flare is a twin
+   of the marker (same box, placed on the new tile) that only shows light;
+   it waits out the slide, then fades. */
+.simplysf2e .spf-mode-toggle.spf-slide::after {
+  content: "";
+  position: absolute;
+  inset-block: var(--spf-space-2xs);
+  left: var(--spf-space-2xs);
+  width: calc((100% - 6 * var(--spf-space-2xs)) / 5);
+  transform: translateX(calc(var(--spf-mode-index) * (100% + var(--spf-space-2xs))));
+  border: 1px solid transparent;
+  border-radius: var(--spf-radius-sm);
+  box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--spf-on-fill) 70%, var(--spf-cyan)), 0 0.5rem 0.75rem -0.5rem var(--spf-cyan);
+  opacity: 0;
+  pointer-events: none;
+  animation: spf-land var(--spf-motion-sweep) ease-out;
+}
+
+@keyframes spf-land {
+  from,
+  35% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
 .simplysf2e .spf-mode-toggle label {
   position: relative;
   display: flex;
@@ -1470,6 +1502,9 @@
   }
   .simplysf2e .spf-mode-toggle.spf-slide::before {
     animation: none;
+  }
+  .simplysf2e .spf-mode-toggle.spf-slide::after {
+    display: none;
   }
   .simplysf2e .spf-brief-chevron {
     transition: none;

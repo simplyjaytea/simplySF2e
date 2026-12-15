@@ -248,10 +248,10 @@
         "Revamp": {
           "Title": "A new cyberpunk look",
           "B1": "Cyan marks the interface; magenta marks the main action and a running job.",
-          "B2": "Panels are flat navy with one cut corner, in place of the old glows and textures.",
+          "B2": "Panels are flat navy with one cut corner; amber stripes mark anything that needs a look.",
           "B3": "Titles and labels use a squared display font; numbers and model names use a terminal font.",
           "B4": "The progress card says what is running first, then shows the bar and the steps.",
-          "B5": "Anything that needs a look wears amber caution stripes, and new results scan in once."
+          "B5": "Windows boot up as they open, and new results scan in and switch on."
         },
         "MarketplaceFixes": {
           "Title": "More reliable Shop and Treasure previews",
