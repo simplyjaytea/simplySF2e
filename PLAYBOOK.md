@@ -15,7 +15,7 @@ The one file every agent (Claude, Codex, anything else) reads first. It holds wh
 
 ## 1. Where we are (rewrite each session)
 
-*Updated 2026-12-27.* Status **Beta**. Stable (`releases/latest`) is still **v0.1.24**; promotion waits on JT's live pass. `next` has #105 (local checklist, per-browser URL, Welcome groups). In flight: `cursor/local-inference-hosted-7974` (Welcome reopens on the saved local connection; setup copy says what Copy copies and what each local server must allow). Not merged. The README section **Set up a model on this computer** is the GM guide.
+*Updated 2026-12-27.* Status **Beta**. Stable (`releases/latest`) is still **v0.1.24**; promotion waits on JT's live pass. `next` has #105 (local checklist, per-browser URL, Welcome groups) and #106 (Welcome reopens on the saved local connection; setup copy says what Copy copies and what each local server must allow). The README section **Set up a model on this computer** is the GM guide. Nothing from this batch is on `main` yet. Live checks 12j.4, 12j.5 and 12t.6 are still open.
 
 **JT decisions (2026-12-27).** The connection URL and model move to this browser so each GM keeps their own localhost. Later the same day JT asked to revamp Welcome with the earlier recommendation: Hosted and This computer as two groups, Ollama, LM Studio and Basalt on the first screen, and the local checklist on Welcome as well as Provider Setup.
 
