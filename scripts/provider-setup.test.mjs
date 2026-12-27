@@ -88,29 +88,36 @@ assert.equal(openAIButton["aria-pressed"], "false");
 {
   const hintEl = { hidden: false };
   const hintText = { textContent: "" };
+  const startText = { textContent: "" };
+  const contextText = { textContent: "" };
+  const originText = { textContent: "" };
   const hintBase = { value: "" };
   const hintApp = new ProviderSetupApp();
   const hintOpenAI = makeButton("openai");
   hintApp.element = {
     querySelector: (selector) => selector.includes("local-hint-text") ? hintText
-      : selector.includes("local-hint") ? hintEl
-        : selector.includes("apiBaseUrl") ? hintBase : { value: "" },
+      : selector.includes("local-start") ? startText
+        : selector.includes("local-context") ? contextText
+          : selector.includes("local-origin") ? originText
+            : selector.includes("local-hint") ? hintEl
+              : selector.includes("apiBaseUrl") ? hintBase : { value: "" },
     querySelectorAll: () => [hintOpenAI]
   };
   const choose = (id) => ProviderSetupApp.DEFAULT_OPTIONS.actions.chooseProvider.call(hintApp, null, makeButton(id));
   await choose("lmstudio");
-  assert.equal(hintEl.hidden, false, "local presets show the local-server hint");
-  assert.match(hintText.textContent, /LocalServerHint.*LocalServerLmStudio/, "the hint names LM Studio's own step");
+  assert.equal(hintEl.hidden, false, "local presets show the local-server checklist");
+  assert.match(hintText.textContent, /LocalServerLmStudio/, "the checklist names LM Studio's own step");
+  assert.match(startText.textContent, /LocalStartLmStudio/, "the checklist names LM Studio's start step");
   await ProviderSetupApp.DEFAULT_OPTIONS.actions.chooseProvider.call(hintApp, null, hintOpenAI);
-  assert.equal(hintEl.hidden, true, "hosted presets hide the local-server hint");
+  assert.equal(hintEl.hidden, true, "hosted presets hide the local-server checklist");
   await choose("basalt");
-  assert.equal(hintEl.hidden, false, "Basalt shows the local-server hint");
-  assert.match(hintText.textContent, /LocalServerHint.*LocalServerBasalt/, "the hint names Basalt's own step");
+  assert.equal(hintEl.hidden, false, "Basalt shows the local-server checklist");
+  assert.match(hintText.textContent, /LocalServerBasalt/, "the checklist names Basalt's own step");
   assert.equal(hintBase.value, "http://localhost:8080/v1", "Basalt's server listens on port 8080 by default");
   await choose("ollama");
-  assert.match(hintText.textContent, /LocalServerOllama/, "the hint follows the chosen tile");
+  assert.match(hintText.textContent, /LocalServerOllama/, "the checklist follows the chosen tile");
   await choose("custom");
-  assert.equal(hintEl.hidden, false, "custom endpoints keep the local-server hint");
+  assert.equal(hintEl.hidden, false, "custom endpoints keep the local-server checklist");
   assert.match(hintText.textContent, /LocalServerCustom/, "custom endpoints get the general CORS step");
 }
 
@@ -132,6 +139,14 @@ const setCurrent = ({ baseUrl, model = "old-model", apiKey = "old-secret", bound
   values.set(SETTINGS.model, model);
   values.set(SETTINGS.apiKey, apiKey);
   values.set(SETTINGS.apiKeyBaseUrl, bound);
+  const bank = values.get(SETTINGS.providerBank);
+  if (Array.isArray(bank?.connections) && bank.connections.length) {
+    const active = bank.connections.find((connection) => connection.id === bank.activeId) ?? bank.connections[0];
+    active.apiBaseUrl = baseUrl;
+    active.model = model;
+    active.apiKey = apiKey;
+    active.apiKeyBaseUrl = bound;
+  }
 };
 
 const submit = async ({ baseUrl, model, apiKey = "", clearApiKey = false, connectionName = "", jevApiKey = "", clearJevApiKey = false, expectFail = false }) => {

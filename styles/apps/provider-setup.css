@@ -261,7 +261,7 @@
   }
 }
 
-/* The local-server hint is only for Ollama, LM Studio, Basalt and custom endpoints. */
+/* The local-server checklist is only for Ollama, LM Studio, Basalt and custom endpoints. */
 .simplysf2e .spf-provider-local-hint[hidden],
 .simplysf2e .spf-endpoint-key-hint[hidden],
 .simplysf2e .spf-provider-clear-key[hidden],

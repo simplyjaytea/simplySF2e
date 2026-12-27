@@ -889,7 +889,8 @@ const newApp = (form) => {
   const lit = (context) => context.providers.filter((provider) => provider.selected).map((provider) => provider.id).join();
   assert.equal(lit(ctx), "basalt", "the Basalt tile is lit");
   assert.equal(ctx.showLocalHint, true);
-  assert.match(ctx.localServerHint, /^SIMPLYSF2E\.ProviderSetup\.LocalServerHint\|SIMPLYSF2E\.ProviderSetup\.LocalServerBasalt\|/, "the hint carries Basalt's step");
+  assert.equal(ctx.localStartStep, "SIMPLYSF2E.ProviderSetup.LocalStartBasalt", "the checklist names Basalt's start step");
+  assert.match(String(ctx.localServerStep), /SIMPLYSF2E\.ProviderSetup\.LocalServerBasalt/, "the checklist carries Basalt's CORS step");
   const app = newApp(standardForm());
   await actions.createConnection.call(app, null, {});
   assert.equal(JSON.stringify(lastCreated), JSON.stringify({ name: "Basalt", apiBaseUrl: "http://localhost:8080/v1", model: "" }), "+ starts from the Basalt preset");
@@ -897,7 +898,7 @@ const newApp = (form) => {
   providerState.baseUrl = "http://localhost:8080";
   ctx = await new App()._prepareContext();
   assert.equal(lit(ctx), "custom", "another local server on 8080 is Custom");
-  assert.match(ctx.localServerHint, /\|SIMPLYSF2E\.ProviderSetup\.LocalServerCustom\|/, "with the general CORS step");
+  assert.match(String(ctx.localServerStep), /SIMPLYSF2E\.ProviderSetup\.LocalServerCustom/, "with the general CORS step");
 }
 
 console.log("provider-setup-app.test.mjs: ok");

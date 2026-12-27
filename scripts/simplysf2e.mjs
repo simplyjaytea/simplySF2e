@@ -1,4 +1,4 @@
-import { MODULE_ID, SETTINGS, getSetting, getProviderAuthWarningKey, migrateSettings, registerSettings } from "./settings.mjs";
+import { MODULE_ID, SETTINGS, ensureProviderBank, getSetting, getProviderAuthWarningKey, migrateSettings, registerSettings } from "./settings.mjs";
 import { GeneratorApp } from "./generator-app.mjs";
 import { ItemForgeApp } from "./itemforge-app.mjs";
 import { ShopApp } from "./shop-app.mjs";
@@ -124,7 +124,7 @@ Hooks.once("init", () => {
   });
 });
 
-Hooks.once("ready", () => {
+Hooks.once("ready", async () => {
   if (game.system.id !== "sf2e") {
     if (game.user.isGM) {
       ui.notifications.error(game.i18n.localize("SIMPLYSF2E.Errors.WrongSystem"), { permanent: true });
@@ -143,6 +143,8 @@ Hooks.once("ready", () => {
   migrateSettings().catch((err) => console.warn(`${MODULE_ID} | could not migrate the settings`, err));
   let welcomeOpening = false;
   try {
+    // Seed this browser's bank before Welcome reads the live route.
+    await ensureProviderBank();
     welcomeOpening = shouldAutoOpenWelcome({
       isGM: true,
       systemId: game.system.id,

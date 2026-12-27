@@ -1,6 +1,6 @@
 import {
   SETTINGS, chatCompletionsUrl, getSetting, getProviderRequestConfig, isOfficialDeepSeekEndpoint,
-  isOfficialOpenAIEndpoint, modelsUrl, resolveProviderModel
+  isOfficialOpenAIEndpoint, isLikelyKeylessLocalEndpoint, modelsUrl, resolveProviderModel
 } from "./settings.mjs";
 import { AI_TASK, completionOptionsFor } from "./ai-task-profiles.mjs";
 import { fetchWithBackoff } from "./ai-transport.mjs";
@@ -68,6 +68,18 @@ const NO_TOKENS = Object.freeze({ prompt: 0, completion: 0, total: 0, estimated:
 
 let warnedLegacyDeepSeekModel = false;
 
+/** Local endpoints get the this-computer checklist error; hosted ones keep the internet error. */
+function providerNetworkError(err, baseUrl) {
+  const message = err?.message ?? String(err);
+  if (isLikelyKeylessLocalEndpoint(baseUrl)) {
+    return game.i18n.format("SIMPLYSF2E.Errors.LocalNetworkError", {
+      message,
+      origin: globalThis.location?.origin ?? "this Foundry address"
+    });
+  }
+  return game.i18n.format("SIMPLYSF2E.Errors.NetworkError", { message });
+}
+
 // Parameters (and the developer role) that an endpoint + model rejected with a
 // 400/422, kept for the page's lifetime so later requests skip the wasted
 // negotiation round trips. Keyed by the normalized base URL and the model
@@ -110,7 +122,7 @@ export async function listProviderModels() {
       if (err.name === "AbortError" || controller.signal.aborted) {
         throw new AIRequestError(game.i18n.format("SIMPLYSF2E.Errors.Timeout", { seconds: timeoutSeconds }));
       }
-      throw new AIRequestError(game.i18n.format("SIMPLYSF2E.Errors.NetworkError", { message: err.message }));
+      throw new AIRequestError(providerNetworkError(err, baseUrl));
     }
     if (!response.ok) {
       throw await providerApiError(response);
@@ -2199,7 +2211,7 @@ async function readEventStream(response, { onProgress, resetIdle, received = {},
         // the same localized, non-retryable error as a connect-time failure,
         // since the POST may already have been billed.
         if (err?.name === "AbortError" || signal?.aborted) throw err;
-        throw new AIRequestError(game.i18n.format("SIMPLYSF2E.Errors.NetworkError", { message: err?.message ?? String(err) }));
+        throw new AIRequestError(providerNetworkError(err, getProviderRequestConfig().baseUrl));
       }
       const { done, value } = chunk;
       if (done) break;
@@ -2241,7 +2253,7 @@ async function postChatCompletion(baseUrl, apiKey, body, signal, retryBudget = n
   } catch (err) {
     if (err.name === "AbortError") throw err;
     // fetch throws on network/CORS failures before we get a Response
-    throw new AIRequestError(game.i18n.format("SIMPLYSF2E.Errors.NetworkError", { message: err.message }));
+    throw new AIRequestError(providerNetworkError(err, baseUrl));
   }
 }
 

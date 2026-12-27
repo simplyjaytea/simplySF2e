@@ -1,6 +1,6 @@
 import {
   MODULE_ID, SETTINGS, assertApiBaseUrlHasNoCredential, bindApiKeyToCurrentBaseUrlUnlocked, describeProvider,
-  getProviderRequestConfig, normalizeApiBaseUrl, runProviderBankExclusive, setActiveCostProfilesUnlocked,
+  getProviderRequestConfig, getSetting, normalizeApiBaseUrl, runProviderBankExclusive, setActiveCostProfilesUnlocked,
   setActiveProviderPricesUnlocked, upsertActiveProviderConnectionUnlocked, withProviderConnectionGuard
 } from "./settings.mjs";
 import { parsePrice } from "./cost.mjs";
@@ -32,7 +32,7 @@ const CONNECTION_SNAPSHOT_KEYS = Object.freeze([
 ]);
 
 /** Clone every setting a temporary Welcome connection probe can touch. */
-export function snapshotProviderConnection(read = (key) => game.settings.get(MODULE_ID, key)) {
+export function snapshotProviderConnection(read = (key) => getSetting(key)) {
   return Object.fromEntries(CONNECTION_SNAPSHOT_KEYS.map((key) => [key, structuredClone(read(key))]));
 }
 
@@ -47,7 +47,12 @@ export function restoreProviderConnection(
 ) {
   return runProviderBankExclusive(async () => {
     await withProviderConnectionGuard(async () => {
-      for (const key of CONNECTION_SNAPSHOT_KEYS) await write(key, structuredClone(snapshot[key]));
+      for (const key of CONNECTION_SNAPSHOT_KEYS) {
+        // The live URL and model live on the restored bank. Writing them back
+        // to the world seed would push this browser's route onto other GMs.
+        if (key === SETTINGS.apiBaseUrl || key === SETTINGS.model) continue;
+        await write(key, structuredClone(snapshot[key]));
+      }
     });
     const restoredBinding = await read(SETTINGS.apiKeyBaseUrl);
     if (restoredBinding !== snapshot[SETTINGS.apiKeyBaseUrl]) {
@@ -152,10 +157,8 @@ export async function saveProviderConnection({
   // One queued step: no switch, create, delete or other save can run between
   // writing the live settings and storing them on the active connection.
   const authorized = await runProviderBankExclusive(async () => {
-    const currentBaseUrl = normalizeApiBaseUrl(game.settings.get(MODULE_ID, SETTINGS.apiBaseUrl));
+    const currentBaseUrl = normalizeApiBaseUrl(getSetting(SETTINGS.apiBaseUrl));
     const baseChanged = currentBaseUrl !== baseUrl;
-    await game.settings.set(MODULE_ID, SETTINGS.apiBaseUrl, baseUrl);
-    await game.settings.set(MODULE_ID, SETTINGS.model, model);
 
     // A stored key belongs to its old endpoint. Switching providers without
     // entering a replacement clears it instead of silently offering that
@@ -164,14 +167,14 @@ export async function saveProviderConnection({
       await game.settings.set(MODULE_ID, SETTINGS.apiKey, clearApiKey ? "" : enteredApiKey);
     }
 
-    const configuredKey = String(game.settings.get(MODULE_ID, SETTINGS.apiKey) ?? "").trim();
+    // Store the form URL first: key binding reads the live route from this
+    // browser's bank, so the new endpoint has to be on the profile already.
+    await upsertActiveProviderConnectionUnlocked({ name: connectionName }, { apiBaseUrl: baseUrl, model });
+    const configuredKey = String(getSetting(SETTINGS.apiKey) ?? "").trim();
     const bound = configuredKey
       ? (await bindApiKeyToCurrentBaseUrlUnlocked(baseUrl)) === true
       : false;
-    // The GM's own edit: store it on the active connection as long as the live
-    // endpoint/model are still the ones just written (another GM client may
-    // have changed the world settings meanwhile; then nothing is copied).
-    await upsertActiveProviderConnectionUnlocked({ name: connectionName }, { apiBaseUrl: baseUrl, model });
+    if (bound) await upsertActiveProviderConnectionUnlocked({}, { apiBaseUrl: baseUrl, model });
     // Profiles are written in this same queued step. The saved model is the
     // active profile's model; the other two keep the values from the form.
     if (costProfiles) {

@@ -51,22 +51,22 @@ Use the **Welcome** window for first-run setup:
    | **DeepSeek** | `https://api.deepseek.com/v1` | `deepseek-v4-flash` |
    | **Google** | `https://generativelanguage.googleapis.com/v1beta/openai` | Choose from the list; **Not yet tested** |
    | **Ollama** | `http://localhost:11434/v1` | Choose an installed model |
+   | **LM Studio** | `http://localhost:1234/v1` | Choose from the list |
+   | **Basalt** | `http://localhost:8080/v1` | Choose from the list |
    | **Anthropic via OpenRouter** (Advanced) | `https://openrouter.ai/api/v1` | Choose an `anthropic/*` model |
-   | **LM Studio** (Advanced) | `http://localhost:1234/v1` | Choose from the list |
-   | **Basalt** (Advanced) | `http://localhost:8080/v1` | Choose from the list |
 
-   **Advanced** mentions Jev and TypeSafe. Their setup is in the full **AI Provider Setup** window, opened with **Set up AI connection**.
+   Hosted providers sit in one row. Ollama, LM Studio and Basalt sit under **This computer**. **Advanced** holds Anthropic, Jev and TypeSafe. Their setup is in the full **AI Provider Setup** window, opened with **Set up AI connection**.
 2. Paste the provider's API key. Ollama and other local keyless servers show their **API Base URL** instead.
 3. Click **Connect** (or press Enter in the key/URL field). Connect loads the provider's models through `/models`. It uses the preset's default only when that exact ID is listed. Otherwise, pick a returned model and click **Test & connect**. The chosen model gets a small connection test. If Connect fails, it restores your previous connection when possible.
 4. Click **Generate a sample monster** to open a level-1 Monster preview with a fixed sample prompt. Nothing is created until you click **Create actor**.
 
 The recommendations are **DeepSeek V4.1 Flash** (`deepseek/deepseek-v4.1-flash` on OpenRouter) and **GPT-6 Luna** (`gpt-6-luna` on OpenAI). An OpenRouter key reaches both and can report request costs. Local models work too, but small ones often fail the structured steps.
 
-For named connections, custom endpoints, manual model IDs or saving without a test, open **Advanced → Set up AI connection**. The API Base URL can be the API root (normally ending in `/v1`) or a full `/chat/completions` address. The URL is shared with the whole world, so put secrets in the API key field: a URL with a user name, password or key-like query parameter (such as `api-key` or `token`) is refused.
+For named connections, custom endpoints, manual model IDs or saving without a test, open **Advanced → Set up AI connection**. The API Base URL can be the API root (normally ending in `/v1`) or a full `/chat/completions` address. The URL and model stay in this browser, with the key, so a co-GM on another computer keeps their own route. A URL with a user name, password or key-like query parameter (such as `api-key` or `token`) is refused.
 
 **Keys are tied to one exact endpoint.** When you save, the key is authorized only for the API Base URL shown in the window. If you later change the URL without entering a new key, the old key is cleared, so it is never sent to a different service. If the generator ever says "Stored API key is not authorized for the current API Base URL and will not be sent", it shows the endpoint and an **Authorize for this endpoint** button. Click it only if that endpoint is the one you meant.
 
-**Local and keyless providers.** Addresses on `localhost`, `*.local`, or private network ranges (for example `127.x`, `10.x`, `192.168.x`) are treated as local, and no key is required for them. The setup window reminds you of what the local server needs:
+**Local and keyless providers.** Addresses on `localhost`, `*.local`, or private network ranges (for example `127.x`, `10.x`, `192.168.x`) are treated as local, and no key is required for them. Choosing Ollama, LM Studio, Basalt or Custom in AI Provider Setup shows a four-step checklist, with **Copy** for this Foundry address:
 
 - **Ollama:** add your Foundry address to `OLLAMA_ORIGINS`.
 - **LM Studio:** enable CORS (Developer → Server Settings, or `lms server start --cors`) and authentication.
@@ -79,10 +79,10 @@ For named connections, custom endpoints, manual model IDs or saving without a te
 1. Install Ollama, LM Studio or Basalt on your computer and download a model. Basalt runs on NVIDIA Blackwell cards, such as the RTX 50 series.
 2. Allow your Foundry address and nothing else. For Ollama, set `OLLAMA_ORIGINS` to the address AI Provider Setup shows (for example `https://foundry.example.com`), then restart Ollama. For Basalt, start it with `--cors-origin` and that address, and leave its host at the default, `127.0.0.1`. Do not use `*`: it lets every website you visit use your model.
 3. Give the model room. Ollama's default context window is 4,096 tokens, which can cut off the module's longer requests. Set `OLLAMA_CONTEXT_LENGTH` to 8192 or more if your graphics card has the memory. Basalt's `--max-context` already defaults to 8,192.
-4. In Foundry, on that computer, open AI Provider Setup and choose your server: **Ollama** (`http://localhost:11434/v1`), **LM Studio** (`http://localhost:1234/v1`) or **Basalt** (`http://localhost:8080/v1`). Press **Load models**, pick a model and press **Save & test**.
+4. In Foundry, on that computer, open AI Provider Setup and choose your server: **Ollama** (`http://localhost:11434/v1`), **LM Studio** (`http://localhost:1234/v1`) or **Basalt** (`http://localhost:8080/v1`). Copy the Foundry address the checklist shows, finish that server's CORS step, press **Load models**, pick a model and press **Save & test**.
 5. If the browser asks whether the site may reach apps or devices on your computer or local network (Chrome and Edge 142 and later ask once), allow it. If you blocked it, turn local network access back on in the site's settings.
 
-Only the browser on that computer reaches the model. The API Base URL is shared with the world, so a co-GM who generates from another computer reaches their own `localhost`. Keep the computer and the model server running while you generate. A local server builds an encounter's creatures one at a time.
+Only the browser on that computer reaches the model. The connection URL stays in that browser, so a co-GM on another computer keeps their own route and their own `localhost`. Keep the computer and the model server running while you generate. A local server builds an encounter's creatures one at a time. If the local server does not answer, the error names the three checks on this computer. The browser hides which one failed.
 
 **Saved connections (the connection bank).** You can keep several named connections, for example a hosted model and a local one, and switch between them.
 

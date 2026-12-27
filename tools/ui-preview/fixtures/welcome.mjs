@@ -2,19 +2,32 @@
 // (welcome-app.mjs); no connection behavior runs in the preview harness.
 import { localize } from "./_shared.mjs";
 
-const providers = [
+const hosted = [
   { id: "openrouter", label: "OpenRouter", icon: "fa-cloud", selected: true, recommended: true, note: "" },
   { id: "openai", label: "OpenAI", icon: "fa-cloud", selected: false, recommended: false, note: "" },
   { id: "deepseek", label: "DeepSeek", icon: "fa-cloud", selected: false, recommended: false, note: "" },
-  { id: "google", label: "Google", icon: "fa-cloud", selected: false, recommended: false, note: localize("SIMPLYSF2E.Welcome.LiveCheckPending") },
-  { id: "ollama", label: "Ollama", icon: "fa-server", selected: false, recommended: false, note: "" }
+  { id: "google", label: "Google", icon: "fa-cloud", selected: false, recommended: false, note: localize("SIMPLYSF2E.Welcome.LiveCheckPending") }
 ];
+const local = [
+  { id: "ollama", label: "Ollama", icon: "fa-server", selected: false, recommended: false, note: "" },
+  { id: "lmstudio", label: "LM Studio", icon: "fa-server", selected: false, recommended: false, note: "" },
+  { id: "basalt", label: "Basalt", icon: "fa-server", selected: false, recommended: false, note: "" }
+];
+
+const LOCAL_ORIGIN = "http://localhost:30000";
+const localSteps = (id) => ({
+  localFoundryOrigin: LOCAL_ORIGIN,
+  localStartStep: localize(`SIMPLYSF2E.ProviderSetup.LocalStart${id === "lmstudio" ? "LmStudio" : id === "basalt" ? "Basalt" : "Ollama"}`),
+  localServerStep: localize(`SIMPLYSF2E.ProviderSetup.LocalServer${id === "lmstudio" ? "LmStudio" : id === "basalt" ? "Basalt" : "Ollama"}`, { origin: LOCAL_ORIGIN }),
+  localContextStep: localize(`SIMPLYSF2E.ProviderSetup.LocalContext${id === "lmstudio" ? "LmStudio" : id === "basalt" ? "Basalt" : "Ollama"}`)
+});
 
 function welcome(patch = {}) {
   return {
     sourcesMissing: false,
     readinessWarning: "",
-    providers: providers.map((provider) => ({ ...provider })),
+    hostedProviders: hosted.map((provider) => ({ ...provider })),
+    localProviders: local.map((provider) => ({ ...provider })),
     selectedProvider: "OpenRouter",
     apiKey: "",
     keyless: false,
@@ -30,8 +43,25 @@ function welcome(patch = {}) {
     errorMessage: "",
     advancedOpen: false,
     dismissed: false,
+    localFoundryOrigin: "",
+    localStartStep: "",
+    localServerStep: "",
+    localContextStep: "",
     ...patch
   };
+}
+
+function localWelcome(id, patch = {}) {
+  return welcome({
+    hostedProviders: hosted.map((provider) => ({ ...provider, selected: false })),
+    localProviders: local.map((provider) => ({ ...provider, selected: provider.id === id })),
+    selectedProvider: id === "lmstudio" ? "LM Studio" : id === "basalt" ? "Basalt" : "Ollama",
+    keyless: true,
+    showBaseUrl: true,
+    connectDisabled: false,
+    ...localSteps(id),
+    ...patch
+  });
 }
 
 export default [
@@ -90,13 +120,22 @@ export default [
   {
     id: "welcome-ollama",
     app: "welcome",
-    context: welcome({
-      providers: providers.map((provider) => ({ ...provider, selected: provider.id === "ollama" })),
-      selectedProvider: "Ollama",
-      keyless: true,
-      showBaseUrl: true,
-      baseUrl: "http://localhost:11434/v1",
-      connectDisabled: false
+    context: localWelcome("ollama", { baseUrl: "http://localhost:11434/v1" })
+  },
+  {
+    id: "welcome-basalt",
+    app: "welcome",
+    context: localWelcome("basalt", { baseUrl: "http://localhost:8080/v1" })
+  },
+  {
+    id: "welcome-local-error",
+    app: "welcome",
+    context: localWelcome("basalt", {
+      baseUrl: "http://localhost:8080/v1",
+      errorMessage: localize("SIMPLYSF2E.Errors.LocalNetworkError", {
+        message: "Failed to fetch",
+        origin: LOCAL_ORIGIN
+      })
     })
   },
   {
