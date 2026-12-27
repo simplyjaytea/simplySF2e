@@ -306,4 +306,12 @@ Provider Setup fold `details[data-section='cost-profiles']`, from `ProviderSetup
 | `localServerStep` | string | Step 2 CORS sentence for the chosen server. | Basalt: `--cors-origin` |
 | `localContextStep` | string | Step 4 context-window sentence. | Ollama names the 4,096 default |
 
+Welcome (`templates/welcome.hbs`), from `WelcomeApp._prepareContext()`.
+
+| Field | Type | Meaning | Fixture values |
+| --- | --- | --- | --- |
+| `hostedProviders` | tile[] | OpenRouter, OpenAI, DeepSeek, Google. | `welcome()` in `fixtures/welcome.mjs` |
+| `localProviders` | tile[] | Ollama, LM Studio, Basalt. | same |
+| `localFoundryOrigin` / `localStartStep` / `localServerStep` / `localContextStep` | string | Local checklist, empty when the chosen provider is hosted. | filled in `welcome-ollama` and `welcome-basalt` |
+
 Behaviour: the status select calls `setActiveCostProfile` and is refused while a run is in progress. Saving Provider Setup writes all three rows in the same queued step as the connection; the Model field is the active profile's model. An encounter of more than four creatures confirms before the run, with the estimate from `encounterTokenEstimate`.

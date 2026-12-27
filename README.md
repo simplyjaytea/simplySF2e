@@ -51,11 +51,11 @@ Use the **Welcome** window for first-run setup:
    | **DeepSeek** | `https://api.deepseek.com/v1` | `deepseek-v4-flash` |
    | **Google** | `https://generativelanguage.googleapis.com/v1beta/openai` | Choose from the list; **Not yet tested** |
    | **Ollama** | `http://localhost:11434/v1` | Choose an installed model |
+   | **LM Studio** | `http://localhost:1234/v1` | Choose from the list |
+   | **Basalt** | `http://localhost:8080/v1` | Choose from the list |
    | **Anthropic via OpenRouter** (Advanced) | `https://openrouter.ai/api/v1` | Choose an `anthropic/*` model |
-   | **LM Studio** (Advanced) | `http://localhost:1234/v1` | Choose from the list |
-   | **Basalt** (Advanced) | `http://localhost:8080/v1` | Choose from the list |
 
-   **Advanced** mentions Jev and TypeSafe. Their setup is in the full **AI Provider Setup** window, opened with **Set up AI connection**.
+   Hosted providers sit in one row. Ollama, LM Studio and Basalt sit under **This computer**. **Advanced** holds Anthropic, Jev and TypeSafe. Their setup is in the full **AI Provider Setup** window, opened with **Set up AI connection**.
 2. Paste the provider's API key. Ollama and other local keyless servers show their **API Base URL** instead.
 3. Click **Connect** (or press Enter in the key/URL field). Connect loads the provider's models through `/models`. It uses the preset's default only when that exact ID is listed. Otherwise, pick a returned model and click **Test & connect**. The chosen model gets a small connection test. If Connect fails, it restores your previous connection when possible.
 4. Click **Generate a sample monster** to open a level-1 Monster preview with a fixed sample prompt. Nothing is created until you click **Create actor**.

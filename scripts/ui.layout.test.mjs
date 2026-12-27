@@ -823,6 +823,7 @@ assert.deepEqual(selectorsWhere(/text-transform:\s*uppercase/), [
   ".simplysf2e .spf-fold-title",
   ".simplysf2e .spf-treasure-budget > strong",
   ".simplysf2e .spf-source-category-label",
+  ".simplysf2e .spf-welcome-group-label",
   ".simplysf2e .spf-welcome-advanced-body h3"
 ], "capitals are for labels: panel and section titles, column heads, stat keys and traits");
 for (const [, selector, body] of plainCss.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {

@@ -17,7 +17,7 @@ The one file every agent (Claude, Codex, anything else) reads first. It holds wh
 
 *Updated 2026-12-27.* Status **Beta**. Stable (`releases/latest`) is still **v0.1.24**; promotion waits on JT's live pass. `main` and `next` hold the same tree after v0.1.30. In flight: branch `cursor/local-ai-client-setup-7974` (local checklist in Provider Setup; connection URL and model read from this browser's bank). Not merged.
 
-**JT decisions (2026-12-27).** Welcome stays as it is. The local checklist lives only in Provider Setup. The connection URL and model move to this browser so each GM keeps their own localhost.
+**JT decisions (2026-12-27).** The connection URL and model move to this browser so each GM keeps their own localhost. Later the same day JT asked to revamp Welcome with the earlier recommendation: Hosted and This computer as two groups, Ollama, LM Studio and Basalt on the first screen, and the local checklist on Welcome as well as Provider Setup.
 
 **New in v0.1.30 (over v0.1.29).**
 - **Cost profiles and run estimates** (2026-12-14, branch `t3/review-project-roadmap`). Cheap, Standard and Quality live on each connection: a model, a run token budget and an encounter build width, switched from the status bar and edited in Provider Setup. Every tool window shows a token estimate before Create. QA 32.x and 33.x.

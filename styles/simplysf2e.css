@@ -237,6 +237,72 @@
   --spf-track: var(--spf-window-bg-deep);
 }
 
+/* Local-server checklist, shared by Welcome and Provider Setup. */
+.simplysf2e .spf-local-setup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spf-space-sm);
+}
+
+.simplysf2e .spf-local-lead {
+  margin: 0;
+  color: var(--spf-text);
+  font-size: var(--spf-text-sm);
+}
+
+.simplysf2e .spf-local-lead > i {
+  margin-inline-end: var(--spf-space-xs);
+  color: var(--spf-text-faint);
+}
+
+.simplysf2e .spf-local-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spf-space-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.simplysf2e .spf-local-steps li {
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr);
+  gap: var(--spf-space-sm);
+  align-items: start;
+  color: var(--spf-text);
+  font-size: var(--spf-text-sm);
+}
+
+.simplysf2e .spf-local-n {
+  color: var(--spf-text-muted);
+  font-family: var(--spf-font-mono);
+  font-size: var(--spf-text-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+
+.simplysf2e .spf-origin-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spf-space-sm);
+  align-items: center;
+  margin-block: var(--spf-space-xs);
+}
+
+.simplysf2e .spf-origin-row code {
+  flex: 1 1 12rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--spf-text);
+  font-family: var(--spf-font-mono);
+  font-size: var(--spf-text-sm);
+}
+
+.simplysf2e .spf-local-step-text {
+  display: block;
+  margin-top: var(--spf-space-xs);
+}
+
 /* --------------------------------------------------------------------------
    Window frame. Resizable windows stay usable: never smaller than the
    narrow layout checked at 360px. The window content is the size container

@@ -205,6 +205,8 @@
       "MenuHint": "Connect an AI provider and generate a sample monster.",
       "Intro": "Connect an AI provider, then generate your first Starfinder 2e monster.",
       "ChooseProvider": "Choose a provider",
+      "Hosted": "Hosted",
+      "ThisComputer": "This computer",
       "Recommended": "Recommended",
       "LiveCheckPending": "Not yet tested",
       "ConnectLegend": "Connect",
@@ -212,8 +214,6 @@
       "ApiKeyPlaceholder": "Paste your {provider} API key",
       "ApiKeyHint": "Stored in this browser and sent only to {provider}.",
       "BaseUrlLabel": "API base URL",
-      "NoKeyNeeded": "No API key needed.",
-      "OllamaHint": "The server must be running. Connect lists its installed models for you to pick.",
       "Connect": "Connect",
       "Connecting": "Connecting…",
       "ConnectingTitle": "Checking your connection",
@@ -235,11 +235,10 @@
       "ErrorTitle": "Connection failed",
       "RestoreFailed": "Previous connection could not be restored; open AI Provider Setup.",
       "Advanced": "Advanced",
-      "AdvancedSummary": "Anthropic, LM Studio, Jev and TypeSafe",
+      "AdvancedSummary": "Anthropic, Jev and TypeSafe",
       "OtherConnections": "Other connections",
       "Anthropic": "Anthropic via OpenRouter",
       "FastPicks": "Fast picks",
-      "LmStudio": "LM Studio",
       "JevTypeSafe": "Jev · TypeSafe",
       "Sources": "Compendium sources",
       "SystemOld": "Version {version} is older than {minimum}. Update the Starfinder 2e system.",
@@ -262,6 +261,12 @@
       "Disable": "Don't show for updates",
       "Earlier": "Earlier changes ({count})",
       "Note": {
+        "WelcomeLocal": {
+          "Title": "Welcome splits hosted and local AI",
+          "B1": "Hosted providers and this computer sit in two groups.",
+          "B2": "Ollama, LM Studio and Basalt are on the first screen.",
+          "B3": "A local choice shows the same setup steps and Copy."
+        },
         "LocalSetup": {
           "Title": "Local AI setup on this computer",
           "B1": "Provider Setup lists the steps for a model on this computer.",

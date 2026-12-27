@@ -10,7 +10,7 @@ import {
   findProviderPreset, resolveModelChoice, restoreProviderConnection,
   saveProviderConnection, snapshotProviderConnection
 } from "./provider-connect.mjs";
-import { PROVIDER_PRESETS, ProviderSetupApp } from "./provider-setup-app.mjs";
+import { PROVIDER_PRESETS, ProviderSetupApp, localFoundryOrigin, localSetupContext } from "./provider-setup-app.mjs";
 import { SourcesConfigApp } from "./sources-app.mjs";
 import { anotherRunInProgress } from "./app-base.mjs";
 
@@ -19,7 +19,9 @@ const GOOGLE_PRESET = {
   id: "google", label: "Google", icon: "fa-cloud",
   baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai", model: ""
 };
-const WELCOME_PROVIDER_IDS = ["openrouter", "openai", "deepseek", "google", "ollama"];
+const WELCOME_HOSTED_IDS = ["openrouter", "openai", "deepseek", "google"];
+const WELCOME_LOCAL_IDS = ["ollama", "lmstudio", "basalt"];
+const WELCOME_PROVIDER_IDS = [...WELCOME_HOSTED_IDS, ...WELCOME_LOCAL_IDS];
 
 /** First-run provider connection and a preview-only sample generation. */
 export class WelcomeApp extends HandlebarsApplicationMixin(ApplicationV2) {
@@ -58,6 +60,7 @@ export class WelcomeApp extends HandlebarsApplicationMixin(ApplicationV2) {
     position: { width: 520, height: "auto" },
     actions: {
       chooseProvider: WelcomeApp.#onChooseProvider,
+      copyFoundryOrigin: WelcomeApp.#onCopyFoundryOrigin,
       connect: WelcomeApp.#onConnect,
       sample: WelcomeApp.#onSample,
       openProvider: WelcomeApp.#onOpenProvider,
@@ -107,6 +110,15 @@ export class WelcomeApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const issue = welcomeReadinessIssue(state);
     const { preset, baseUrl, model } = this.#draft();
     const keyless = isLikelyKeylessLocalEndpoint(baseUrl);
+    const tile = (id) => {
+      const provider = this.#preset(id);
+      return {
+        ...provider,
+        selected: id === this.#selectedId,
+        recommended: id === "openrouter",
+        note: id === "google" ? game.i18n.localize("SIMPLYSF2E.Welcome.LiveCheckPending") : ""
+      };
+    };
     return {
       sourcesMissing: issue === "sources",
       readinessWarning: issue === "system"
@@ -114,19 +126,12 @@ export class WelcomeApp extends HandlebarsApplicationMixin(ApplicationV2) {
         : issue === "sources"
           ? game.i18n.format("SIMPLYSF2E.Welcome.SourcesMissing", { categories: describeMissingSources(state.sources.missing) })
           : "",
-      providers: WELCOME_PROVIDER_IDS.map((id) => {
-        const provider = this.#preset(id);
-        return {
-          ...provider,
-          selected: id === this.#selectedId,
-          recommended: id === "openrouter",
-          note: id === "google" ? game.i18n.localize("SIMPLYSF2E.Welcome.LiveCheckPending") : ""
-        };
-      }),
+      hostedProviders: WELCOME_HOSTED_IDS.map(tile),
+      localProviders: WELCOME_LOCAL_IDS.map(tile),
       selectedProvider: preset.label,
       apiKey: this.#apiKey,
       keyless,
-      showBaseUrl: keyless || ["ollama", "lmstudio"].includes(this.#selectedId),
+      showBaseUrl: keyless || WELCOME_LOCAL_IDS.includes(this.#selectedId),
       baseUrl,
       model,
       availableModels: this.#availableModels,
@@ -137,7 +142,13 @@ export class WelcomeApp extends HandlebarsApplicationMixin(ApplicationV2) {
       connectionProvider: this.#connectedProvider || preset.label,
       errorMessage: this.#errorMessage,
       advancedOpen: this.#advancedOpen,
-      dismissed: Boolean(getSetting(SETTINGS.welcomeDismissed))
+      dismissed: Boolean(getSetting(SETTINGS.welcomeDismissed)),
+      ...(keyless ? localSetupContext(this.#selectedId) : {
+        localFoundryOrigin: "",
+        localStartStep: "",
+        localServerStep: "",
+        localContextStep: ""
+      })
     };
   }
 
@@ -189,7 +200,7 @@ export class WelcomeApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   #providerSaved() {
     const current = getProviderRequestConfig();
-    const match = [...WELCOME_PROVIDER_IDS, "lmstudio"].find((id) =>
+    const match = WELCOME_PROVIDER_IDS.find((id) =>
       normalizeApiBaseUrl(this.#preset(id).baseUrl) === normalizeApiBaseUrl(current.baseUrl)
     );
     if (match) this.#selectedId = match;
@@ -204,6 +215,16 @@ export class WelcomeApp extends HandlebarsApplicationMixin(ApplicationV2) {
     this.#connectedProvider = "";
     this.#errorMessage = "";
     return this.render();
+  }
+
+  static async #onCopyFoundryOrigin() {
+    const origin = localFoundryOrigin();
+    try {
+      await navigator.clipboard.writeText(origin);
+      ui.notifications.info("SIMPLYSF2E.ProviderSetup.OriginCopied", { localize: true });
+    } catch {
+      ui.notifications.warn(game.i18n.format("SIMPLYSF2E.ProviderSetup.OriginCopyFailed", { origin }));
+    }
   }
 
   static async #onChooseProvider(_event, target) {

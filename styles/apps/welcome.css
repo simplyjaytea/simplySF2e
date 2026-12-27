@@ -20,6 +20,22 @@
   min-width: 0;
 }
 
+.simplysf2e .spf-welcome-provider-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spf-space-sm);
+}
+
+.simplysf2e .spf-welcome-group-label {
+  margin: 0;
+  color: var(--spf-text-muted);
+  font-family: var(--spf-font-display);
+  font-size: var(--spf-text-2xs);
+  font-weight: 500;
+  letter-spacing: var(--spf-label-tracking);
+  text-transform: uppercase;
+}
+
 /* Provider tiles: option cards in one row where they fit. The chosen one
    takes the cyan edge, tint and lit lower edge; the others stay
    full-contrast, quiet. It looks the same under the pointer. */
@@ -93,7 +109,6 @@
   margin: 0;
 }
 
-.simplysf2e .spf-welcome-local > i,
 .simplysf2e .spf-welcome-connect .spf-hint > i {
   color: var(--spf-text-faint);
 }
@@ -262,7 +277,7 @@
 
 .simplysf2e .spf-welcome-advanced-buttons {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--spf-space-sm);
 }
 
@@ -285,40 +300,24 @@
   margin: 0;
 }
 
-/* Narrow: five tiles cannot fit one row, so they sit 3 + 2 on a six-track
-   grid: each tile spans two tracks, and with exactly five tiles the last two
-   span three each, so both rows fill the width and no orphan gap is left. */
+/* Narrow: hosted tiles sit two by two; the three local tiles stay one row
+   until the window is too tight, then stack two and one. */
 @container spf-window (max-width: 520px) {
   .simplysf2e .spf-welcome-providers {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .simplysf2e .spf-welcome-provider {
-    grid-column: span 2;
-  }
-
-  .simplysf2e .spf-welcome-provider:nth-child(4):nth-last-child(2),
-  .simplysf2e .spf-welcome-provider:nth-child(5):last-child {
-    grid-column: span 3;
+  .simplysf2e .spf-welcome-providers-local {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .simplysf2e .window-content .spf-welcome-provider {
     padding-inline: var(--spf-space-xs);
   }
-
-  .simplysf2e .spf-welcome-advanced-buttons {
-    grid-template-columns: 1fr;
-  }
 }
 
 @container spf-window (max-width: 380px) {
-  .simplysf2e .spf-welcome-providers {
+  .simplysf2e .spf-welcome-providers-local {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .simplysf2e .spf-welcome-provider,
-  .simplysf2e .spf-welcome-provider:nth-child(4):nth-last-child(2),
-  .simplysf2e .spf-welcome-provider:nth-child(5):last-child {
-    grid-column: auto;
   }
 }
