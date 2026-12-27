@@ -7,32 +7,28 @@ import {
 } from "./settings.mjs";
 import { rememberedInput, restoreGeneratorInput } from "./generator-memory.mjs";
 import {
-  generateLoot, selectSpells,
-  generatePCConcept, generatePCLoot, selectAncestryBackgroundClass, selectFeats, selectCharacterChoices,
+  generateLoot, selectCharacterChoices,
   generateReskin, selectRerollPick, selectEquipment, selectLoot
 } from "./ai.mjs";
-import { generateCreature, generateEncounter, refineSpells, refineEquipment, refineLoot } from "./creature-pipeline.mjs";
+import { generateCreature, generateEncounter, refineLoot } from "./creature-pipeline.mjs";
+import { generatePC } from "./pc-pipeline.mjs";
 import {
   getSpellCandidates, getSpellRepairCandidates, matchesSpellRepairSlot, getScrollSpellCandidates, getEquipmentCandidates,
   getLootCandidates, getDocument, getIndexEntry, getCandidateDocument, getPacksFor,
-  getAncestryCandidates, getBackgroundCandidates, getClassCandidates, getHeritageCandidates, getFeatCandidates, getAbilityCandidates, sourceReadiness, describeMissingSources
+  getFeatCandidates, getAbilityCandidates, sourceReadiness, describeMissingSources
 } from "./compendium.mjs";
 import {
-  normalizeLoot, resolveEquipment, resolveLoot, createActor, applyTreasureBudget, equipmentValueGp, lootValueGp,
-  parseCoins, parseScroll, slugify, dedupeLootAgainstEquipment, enforceNamedLootBudget, reskinActorData,
+  normalizeLoot, resolveEquipment, resolveLoot, createActor, applyTreasureBudget, lootValueGp,
+  parseScroll, slugify, reskinActorData,
   rerollAbilityInto, adjustedLevel
 } from "./builder.mjs";
 import { normalizeReskin, reskinRenameTargets } from "./reskin.mjs";
 import { relevelReskin, loadRelevelSources, clampRelevel } from "./relevel.mjs";
 import { REROLL_KINDS, rerollTarget, rerollPool, applyRerollPick, rerollKeywords } from "./reroll.mjs";
 import { gearPinKey, editableGearIndices, differentGear, replaceGear, gearDraft } from "./gear-pins.mjs";
-import {
-  normalizePCConcept, resolvePCConcept, resolveFeatPicks, createCharacterActor, pcStartingWealthGp, archetypeCasterPlan, resolveArchetypeBridges
-} from "./pc-builder.mjs";
-import { pcSpellcastingProfile, pcSpellPlan } from "./pc-tables.mjs";
+import { createCharacterActor } from "./pc-builder.mjs";
 import { reviewUnresolvedChoices } from "./choice-set.mjs";
 import { treasureBudget, TREASURE_AMOUNT_MULTIPLIER } from "./tables.mjs";
-import { gpToCredits } from "./currency.mjs";
 import { getCustomPresets, findPreset, examplePrompt, randomBrief, presetPickerGroups } from "./presets.mjs";
 import { ManagePresetsApp } from "./manage-presets-app.mjs";
 import { SourcesConfigApp } from "./sources-app.mjs";
@@ -40,8 +36,7 @@ import { composeEncounter, creatureXP, rosterXP, THREATS } from "./encounter.mjs
 import { findBestiaryScaffold, scaffoldArt } from "./art.mjs";
 import { assertComplete, completionManifest } from "./completion.mjs";
 import { verifyCreatedActor } from "./post-create.mjs";
-import { classSpellTradition, manualNotesContent, supportedClassCandidates, isCompletePCClass } from "./pc-support.mjs";
-import { validateArchetypeSlotPlacement } from "./pc-prerequisites.mjs";
+import { manualNotesContent } from "./pc-support.mjs";
 import { SpfApp, baseUrlCredentialWarning, bindPromptErrorClear } from "./app-base.mjs";
 import { CONSOLE_HEIGHT, briefFoldContext, modeSlideFrom, windowPartsConfig } from "./window-parts.mjs";
 import { progressView } from "./progress.mjs";
@@ -59,7 +54,7 @@ import { buildCreaturePreviewContext } from "./generator-context/creature-previe
 import { buildEncounterPreviewContext } from "./generator-context/encounter-preview.mjs";
 import { buildReskinPreviewContext, buildRelevelContext } from "./generator-context/reskin-context.mjs";
 import {
-  buildPCPreviewContext, multiclassPickerContext, archetypePlacementContext, skillReportContext
+  buildPCPreviewContext, multiclassPickerContext, skillReportContext
 } from "./generator-context/pc-preview.mjs";
 import { completionContext, buildRecentContext, buildRunHistoryContext } from "./generator-context/result-context.mjs";
 
@@ -1268,269 +1263,22 @@ export class GeneratorApp extends SpfApp {
         ["loot", game.i18n.localize("SIMPLYSF2E.Progress.Loot")],
         ["match", game.i18n.localize("SIMPLYSF2E.Progress.Match")]
       ]);
-      await this._setStep("concept");
       // Multiclass needs Free Archetype. The AI is asked for a second class only
       // when the GM left the picker on "Let the AI decide"; a GM pick never asks it.
       const freeArchetype = this.#freeArchetypeOn();
       const multiclassChoice = freeArchetype ? this.#input.multiclass : "none";
-      const { concept: raw, multiclass: aiMulticlass, usage } = await generatePCConcept({
+      const { concept, resolved, manifest } = await generatePC({
         prompt: run.recipe.input.prompt,
         level: this.#input.level,
         allowSpellcasting: this.#input.allowSpellcasting,
-        allowMulticlass: multiclassChoice === "ai",
-        // Stable preset slot, PC flavor: the guidance steers class/style
-        // choice only (generatePCConcept tells the model to ignore any
-        // numeric scale wording — a PC's numbers come from the system).
+        rarityCap: this.#input.rarityCap,
+        multiclassChoice,
         preset: run.recipe.preset,
-        onProgress: (p) => this._onAIProgress(p), signal
+        treasureAmount: this.#input.treasureAmount,
+        ...this.#pcContext(signal),
+        onStep: (id) => this._setStep(id)
       });
-      this._recordTokens(game.i18n.localize("SIMPLYSF2E.Progress.PCConcept"), usage);
-      const concept = normalizePCConcept(raw, { level: this.#input.level });
-      concept.multiclass = null;
-      if (isCompletePCClass(multiclassChoice)) concept.multiclass = slugify(multiclassChoice);
-      else if (multiclassChoice === "ai") concept.multiclass = aiMulticlass;
-
-      await this._setStep("abc");
-      // Rarity cap: excludes ancestries/backgrounds/heritages rarer than the
-      // GM's chosen max from the candidate lists the AI even sees, so e.g.
-      // capping at Uncommon means a Rare pick like Fetchling can never be
-      // offered — not just discouraged by prompt wording.
-      const { rarityCap } = this.#input;
-      const [ancestryCandidates, backgroundCandidates, allClassCandidates, heritageCandidates] = await Promise.all([
-        getAncestryCandidates(rarityCap), getBackgroundCandidates(rarityCap), getClassCandidates(), getHeritageCandidates(rarityCap)
-      ]);
-      const classCandidates = supportedClassCandidates(allClassCandidates);
-      if (!classCandidates.length) throw new Error(game.i18n.localize("SIMPLYSF2E.Generator.NoSupportedClasses"));
-      const abc = await selectAncestryBackgroundClass({
-        concept, ancestryCandidates, backgroundCandidates, classCandidates, heritageCandidates,
-        onProgress: (p) => this._onAIProgress(p), signal
-      });
-      this._recordTokens(game.i18n.localize("SIMPLYSF2E.Progress.ABC"), abc.usage);
-      concept.ancestry = abc.ancestry;
-      concept.ancestryCandidate = abc.ancestryCandidate;
-      concept.heritage = abc.heritage;
-      concept.heritageCandidate = abc.heritageCandidate;
-      concept.background = abc.background;
-      concept.backgroundCandidate = abc.backgroundCandidate;
-      concept.class = abc.class;
-      concept.classCandidate = abc.classCandidate;
-      concept.keyAbility = abc.keyAbility;
-
-      // Resolve ABC + grants + feat-slot candidates now (index lookups are
-      // cheap/cached) so the reused equipment/spell refine helpers below have
-      // real ancestry/class trait slugs for thematic context.
-      const choiceSelector = async (groups) => {
-        const label = game.i18n.localize("SIMPLYSF2E.Progress.CharacterChoices");
-        const { picks, usage, timing } = await selectCharacterChoices({
-          concept, groups, onProgress: (p) => this._onAIProgress(p), signal
-        });
-        this._recordTokens(label, usage, timing);
-        return picks;
-      };
-      let resolved = await resolvePCConcept(concept, { selectChoices: choiceSelector });
-      concept.traits = [slugify(resolved.ancestryDoc.name), slugify(resolved.classDoc.name)];
-      // A second class equal to the main class is no multiclass: drop it and warn, never substitute.
-      if (concept.multiclass && slugify(resolved.classDoc.name) === concept.multiclass) {
-        console.warn(`${MODULE_ID} | multiclass "${concept.multiclass}" is the main class — no second class`);
-        concept.multiclass = null;
-      }
-
-      // The real class document owns the casting mode and base slot plan.
-      // A Mystic's or Witchwarper's tradition comes from the Connection or
-      // Paradox planned above (resolvePCConcept ran planClassPaths), never
-      // from the AI; with none proven the class gets no spell entry.
-      const castingProfile = pcSpellcastingProfile(resolved.classDoc);
-      if (!this.#input.allowSpellcasting) concept.spellcasting = null;
-      if (this.#input.allowSpellcasting && castingProfile) {
-        const classTradition = classSpellTradition(castingProfile, resolved.pathPlan);
-        if (!classTradition) {
-          console.warn(`${MODULE_ID} | ${resolved.classDoc.name}: spell tradition not proven from the planned class path — no class spell entry`);
-          concept.spellcasting = null;
-        } else if (!concept.spellcasting) {
-          concept.spellcasting = { tradition: classTradition, spells: [] };
-        }
-        concept.spellcastingNoticeKey = !classTradition
-          ? "SIMPLYSF2E.Preview.PCSpellTraditionUnproven"
-          : castingProfile.tradition
-            ? "SIMPLYSF2E.Preview.PCBaseSpellPlan"
-            : "SIMPLYSF2E.Preview.PCVariableSpellPlan";
-        if (concept.spellcasting) {
-          concept.spellcasting.tradition = classTradition;
-          const plan = pcSpellPlan(concept.level, castingProfile);
-          concept.spellcasting.plannedPicks = plan.picks;
-          // A spell database (Technomancer) is selected against its own caps; the
-          // daily slots above stay the completion check for prepared spells.
-          concept.spellcasting.selectionPicks = plan.database ? plan.database.caps : null;
-          concept.spellcasting.database = Boolean(plan.database);
-          concept.spellcasting.signatureRanks = plan.signatureRanks;
-          concept.spellcasting.preparationMode = castingProfile.mode;
-          concept.spellcasting.maxRank = Math.max(...Object.entries(plan.slots)
-            .filter(([, count]) => count > 0).map(([rank]) => Number(rank)));
-        }
-      } else if (concept.spellcasting) {
-        concept.spellcastingNoticeKey = "SIMPLYSF2E.Preview.PCApproximateSpellPlan";
-      }
-
-      await this._setStep("feats");
-      if (resolved.featSlots.length) {
-        const { picks, usage: featUsage, timing: featTiming } = await selectFeats({
-          concept, slots: resolved.featSlots, onProgress: (p) => this._onAIProgress(p), signal
-        });
-        this._recordTokens(game.i18n.localize("SIMPLYSF2E.Progress.Feats"), featUsage, featTiming);
-        resolved.feats = await resolveFeatPicks(resolved.featSlots, picks, { exactContent: true });
-        // Free Archetype slot-fit check without a grant graph: each resolved
-        // archetype fill must sit in its own archetype slot with a readable
-        // archetype trait at or below the slot level. Candidate time already
-        // proved ordinary prerequisites against the staged actor; placement
-        // here runs without skill data, so it checks slot fit only. A
-        // rejected fill keeps its name but loses its entry and is marked
-        // placement "rejected": completion treats it as an unresolved line
-        // that blocks creation, because other legal candidates may have fit
-        // the slot (fail-closed). A slot that never had a fill keeps a plain
-        // null entry, which is an empty, non-blocking slot.
-        const archetypePositions = [];
-        resolved.featSlots.forEach((slot, index) => {
-          if (slot?.archetype === true) archetypePositions.push(index);
-        });
-        if (archetypePositions.length) {
-          const { dropped } = validateArchetypeSlotPlacement(
-            archetypePositions.map((index) => resolved.featSlots[index]),
-            archetypePositions.map((index) => resolved.feats[index]),
-            archetypePlacementContext(resolved, concept)
-          );
-          for (const { index, name } of dropped) {
-            const position = archetypePositions[index];
-            resolved.feats[position] = {
-              ...resolved.feats[position],
-              name: name ?? resolved.feats[position]?.name ?? "archetype feat",
-              entry: null,
-              placement: "rejected"
-            };
-          }
-        }
-      } else {
-        resolved.feats = [];
-      }
-
-      // Same defensive filter as the NPC pipeline: allowSpellcasting is only
-      // enforced in the AI prompt, so a non-compliant model output can still
-      // return a valid tradition.
-      if (!this.#input.allowSpellcasting) concept.spellcasting = null;
-      // A placed caster dedication gets its own spell list (a separate archetype
-      // entry, never merged into the class list). Its tradition is proven in
-      // archetypeCasterPlan or the dedication is skipped.
-      // Pre-answer a Mystic/Witchwarper dedication's Connection/Paradox first:
-      // the chosen option carries the archetype entry's tradition.
-      if (this.#input.allowSpellcasting) {
-        resolved.archetypeBridges = await resolveArchetypeBridges(concept, resolved, { selectChoices: choiceSelector });
-      }
-      const archetype = this.#input.allowSpellcasting ? archetypeCasterPlan(concept, resolved) : null;
-      concept.archetypeSpellcasting = archetype ? {
-        tradition: archetype.tradition, preparationMode: archetype.mode,
-        plannedPicks: archetype.counts, maxRank: archetype.maxRank, spells: []
-      } : null;
-
-      // Both refine helpers reuse the NPC pipeline; the PC spell pass also
-      // receives a class-qualified plan where supported. The
-      // PC concept carries the same fields they read (blurb/description/
-      // traits/strikes/equipment/loot/level/name/rarity).
-      // Gate on the SAME condition the step list above was built from, same
-      // as the NPC pipeline: only call _setStep("spells") when that key exists.
-      if (this.#input.allowSpellcasting && concept.spellcasting) await this._setStep("spells");
-      await this.#refineSpells(concept, signal);
-      await this.#refineArchetypeSpells(concept, signal);
-
-      await this._setStep("equipment");
-      await this.#refineEquipment(concept, signal);
-
-      await this._setStep("loot");
-      await this.#refinePCLoot(concept, signal);
-
-      await this._setStep("match");
-      // #refineSpells/#refineEquipment/#refinePCLoot replaced the concept's
-      // first-draft spell/equipment/loot picks with grounded ones —
-      // re-resolve those parts (the ABC/grants/feat-slot lookups above are
-      // cheap and index-cached, so redoing them here is harmless; keep the
-      // feat picks already made).
-      const final = await resolvePCConcept(concept, { exactContent: true, pathPlan: resolved.pathPlan });
-      resolved = { ...final, feats: resolved.feats, pathPlan: resolved.pathPlan, archetypeBridges: resolved.archetypeBridges };
-      // Cross-bucket dedup BEFORE any budget math sees the loot list: the AI
-      // sometimes lists the same named item as both starting equipment and
-      // loot (issue found in live QA — a "+1 Striking Dwarven War Axe" and a
-      // "Sturdy Shield (Minor)" both shipped twice). buildEquipmentItems's own
-      // dedup only catches repeats WITHIN equipment, so this drops any loot
-      // entry whose name already appears in equipment. Must happen before the
-      // budget below, or the budget counts gp for an item that then gets
-      // dropped and the PC ends up under-provisioned.
-      resolved.loot = dedupeLootAgainstEquipment(resolved.loot, resolved.equipment);
-      // Starting wealth: GM Core Table 10-10 Character Wealth's lump sum for
-      // a character created at this level (pcStartingWealthGp), NOT
-      // treasureBudget() (an NPC per-encounter share of a PARTY total). PC
-      // equipment embeds at its real gp value (unlike NPC gear, which is
-      // free by design), so that value is paid for out of starting wealth
-      // FIRST — only the remainder is left as a loot budget for
-      // applyTreasureBudget to fill with items/coin. Without this, equipment
-      // and loot both drew on the full wealth target and a PC's total assets
-      // exceeded it by the gear's full value (worse at higher level, where
-      // runes scale). applyTreasureBudget itself is reused completely
-      // unchanged — it only ever flexes COIN entries, so the magic items
-      // #refinePCLoot just grounded are left alone and only the coin
-      // remainder is padded/trimmed to hit the (reduced) target.
-      const wealthTarget = pcStartingWealthGp(concept.level, this.#input.treasureAmount);
-      const equipmentGp = await equipmentValueGp(resolved.equipment);
-      if (equipmentGp > wealthTarget) {
-        console.warn(`${MODULE_ID} | PC equipment (${gpToCredits(equipmentGp)} credits) alone exceeds the starting wealth target (${gpToCredits(wealthTarget)} credits) — keeping the gear and flooring the loot budget at 0`);
-      }
-      const lootBudget = Math.max(wealthTarget - equipmentGp, 0);
-      // PC-only: applyTreasureBudget() never trims NAMED items (by design,
-      // for NPC treasure), so AI-named loot (e.g. three separate +1 armors)
-      // could ship far over the starting-wealth budget. Trim named loot to
-      // the budget FIRST — ascending price order naturally keeps cheap
-      // consumables and drops the priciest overflow — then let
-      // applyTreasureBudget do its usual coin-only pad/trim against whatever
-      // value remains.
-      resolved.loot = enforceNamedLootBudget(resolved.loot, lootBudget);
-      // applyTreasureBudget() returns the loot unchanged for a budget of 0
-      // (creature callers rely on that), so a PC whose gear already uses up
-      // the starting wealth would keep every drafted coin line. Drop them here.
-      if (lootBudget <= 0) {
-        const coinLines = resolved.loot.filter((l) => parseCoins(l.name));
-        if (coinLines.length) {
-          resolved.loot = resolved.loot.filter((l) => !parseCoins(l.name));
-          console.warn(`${MODULE_ID} | dropped ${gpToCredits(lootValueGp(coinLines))} credits (credits/UPB) of drafted coin: the PC's gear already uses up the starting wealth`);
-        }
-      }
-      resolved.loot = await applyTreasureBudget(resolved.loot, lootBudget);
-
-      // If most of the (equipment-adjusted) loot budget still sits as coin
-      // after the first purchase pass, make ONE more pass to convert it into
-      // real items (issue #64 item 6: PCs were leaving too much unspent
-      // gold). Bounded to a single retry.
-      const coinGp = lootValueGp(resolved.loot.filter((l) => parseCoins(l.name)));
-      if (lootBudget > 0 && coinGp > lootBudget * 0.25) {
-        try {
-          const { loot: draft, usage: extraUsage } = await generatePCLoot({
-            concept, amount: this.#input.treasureAmount, onProgress: (p) => this._onAIProgress(p), signal
-          });
-          this._recordTokens(game.i18n.localize("SIMPLYSF2E.Progress.Loot"), extraUsage);
-          // Keep the already-grounded items, add the new draft, re-ground and re-budget.
-          concept.loot = [...concept.loot.filter((l) => !parseCoins(l.name)), ...normalizeLoot(draft)];
-          await this.#refineLoot(concept, signal);
-          const topUp = await resolvePCConcept(concept, { exactContent: true, pathPlan: resolved.pathPlan });
-          resolved = { ...topUp, feats: resolved.feats, pathPlan: resolved.pathPlan, archetypeBridges: resolved.archetypeBridges };
-          resolved.loot = dedupeLootAgainstEquipment(resolved.loot, resolved.equipment);
-          resolved.loot = enforceNamedLootBudget(resolved.loot, lootBudget);
-          resolved.loot = await applyTreasureBudget(resolved.loot, lootBudget);
-        } catch (err) {
-          if (err?.cancelled || err?.runLimit) throw err;
-          console.warn(`${MODULE_ID} | extra PC purchase pass failed, leaving remaining wealth as coin`, err);
-        }
-      }
-      const manifest = completionManifest({ mode: "character", concept, resolved });
-      this._throwIfCancelled();
-      assertComplete(manifest);
       this.#manifest = manifest;
-
       this.#pcConcept = concept;
       this.#pcResolved = resolved;
       this.#markPreview(run);
@@ -1551,7 +1299,7 @@ export class GeneratorApp extends SpfApp {
   /**
    * Hooks the shared creature steps (creature-pipeline.mjs) report through:
    * localized token-row and progress labels, live AI progress, and the run's
-   * abort signal. The PC and loot-reroll paths reuse the same grounding steps.
+   * abort signal. The loot-reroll path reuses the same grounding step.
    */
   #creatureContext(signal) {
     return {
@@ -1573,65 +1321,20 @@ export class GeneratorApp extends SpfApp {
   }
 
   /**
-   * Grounded spell selection: first ask the AI for a thematic focus (so the
-   * compendium query below can be narrowed instead of dumping every spell in
-   * the tradition), then fetch that narrowed, level-capped list and let the
-   * AI pick the actual spells from it. The first-draft spells from
-   * generateConcept() are UNCONSTRAINED (the AI free-invents plausible names
-   * as "inspiration" only) — if this grounded pass doesn't produce a real,
-   * compendium-backed list, spells are dropped rather than left as unvetted
-   * draft names, same fail-closed behavior as feats elsewhere in the pipeline.
+   * Hooks the character chain (pc-pipeline.mjs) reports through. Labels stay
+   * localized here so the pipeline itself never talks to the window.
    */
-  #refineSpells(concept, signal) {
-    return refineSpells(concept, this.#creatureContext(signal));
-  }
-
-  /**
-   * Caster dedication spells: the same grounded flow as #refineSpells, with the
-   * archetype's own tradition, per-rank caps and maximum rank. Fail closed: no
-   * candidates or an AI failure leaves the archetype list empty; pc-builder
-   * builds the entry without spells rather than inventing any.
-   */
-  async #refineArchetypeSpells(concept, signal) {
-    const plan = concept?.archetypeSpellcasting;
-    if (!plan) return;
-    try {
-      const candidates = await getSpellCandidates(plan.tradition, plan.maxRank, [], plan.plannedPicks);
-      if (!candidates.length) {
-        console.warn(`${MODULE_ID} | no archetype spell candidates found — archetype spells left empty`);
-        return;
+  #pcContext(signal) {
+    return {
+      ...this.#creatureContext(signal),
+      labels: {
+        ...this.#creatureContext(signal).labels,
+        concept: game.i18n.localize("SIMPLYSF2E.Progress.PCConcept"),
+        abc: game.i18n.localize("SIMPLYSF2E.Progress.ABC"),
+        characterChoices: game.i18n.localize("SIMPLYSF2E.Progress.CharacterChoices"),
+        noSupportedClasses: game.i18n.localize("SIMPLYSF2E.Generator.NoSupportedClasses")
       }
-      const { spells, usage, timing } = await selectSpells({
-        concept: { ...concept, spellcasting: { tradition: plan.tradition, spells: [] } },
-        candidates,
-        focusCandidates: [],
-        maxRank: plan.maxRank,
-        plannedPicks: plan.plannedPicks,
-        preparationMode: plan.preparationMode,
-        signatureRanks: [],
-        onProgress: (p) => this._onAIProgress({
-          ...p,
-          call: game.i18n.localize("SIMPLYSF2E.Progress.Spells")
-        }), signal
-      });
-      this._recordTokens(game.i18n.localize("SIMPLYSF2E.Progress.Spells"), usage, timing);
-      plan.spells = spells;
-    } catch (err) {
-      if (err?.cancelled || err?.runLimit) throw err;
-      console.warn(`${MODULE_ID} | archetype spell selection failed — archetype spells left empty`, err);
-    }
-  }
-
-  /**
-   * Grounded equipment selection: fetch real, level-capped items from the
-   * equipment compendium (narrowed by keywords drawn from the first-draft
-   * gear names and strikes — no separate AI focus pass needed, unlike spells)
-   * and let the AI pick the creature's carried gear from that list. The
-   * final creation resolver accepts only retained candidate references.
-   * Creatures designed to carry nothing (beasts, mindless) are skipped.
-   */
-  #refineEquipment(concept, signal) {
-    return refineEquipment(concept, this.#creatureContext(signal));
+    };
   }
 
   /**
@@ -1647,32 +1350,6 @@ export class GeneratorApp extends SpfApp {
    */
   #refineLoot(concept, signal) {
     return refineLoot(concept, this.#creatureContext(signal));
-  }
-
-  /**
-   * PC counterpart of the NPC pipeline's built-in first-draft loot: NPCs get
-   * one from their main generateConcept() call, but PCs never had any, so
-   * 100% of starting wealth became raw coin with nothing actually purchased
-   * (feature request: wealth should buy magic items). Drafts a small
-   * wishlist via generatePCLoot() (mirrors generateLoot's shape/reuse of
-   * lootGuide, framed as purchases rather than drops), then runs it through
-   * the EXISTING shared #refineLoot() grounding step unchanged. If either
-   * step fails, concept.loot just stays empty — applyTreasureBudget() (still
-   * called afterward by the caller) then pads with coin only, same as before
-   * this feature — never a hard failure.
-   */
-  async #refinePCLoot(concept, signal) {
-    try {
-      const { loot: draft, usage } = await generatePCLoot({
-        concept, amount: this.#input.treasureAmount, onProgress: (p) => this._onAIProgress(p), signal
-      });
-      this._recordTokens(game.i18n.localize("SIMPLYSF2E.Progress.Loot"), usage);
-      concept.loot = normalizeLoot(draft);
-      await this.#refineLoot(concept, signal);
-    } catch (err) {
-      if (err?.cancelled || err?.runLimit) throw err;
-      console.warn(`${MODULE_ID} | PC starting-wealth item drafting failed, wealth will be all coin`, err);
-    }
   }
 
   /** Create only the preview that belongs to the active mode. */

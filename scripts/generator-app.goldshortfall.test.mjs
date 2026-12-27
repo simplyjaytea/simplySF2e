@@ -2,11 +2,12 @@
 // more than 25% of the wealth target is still sitting as credits, the PC
 // pipeline triggers ONE more generatePCLoot purchase pass. This checks the
 // trigger predicate that gates that extra pass.
-// The predicate lives in generator-app.mjs #generatePC (heavy Foundry deps, not
-// importable). parseCoins / lootValueGp are production helpers.
+// The predicate lives in pc-pipeline.mjs generatePC. parseCoins / lootValueGp
+// are production helpers. The source pin keeps the 25% check on that chain.
 // Run: node scripts/generator-app.goldshortfall.test.mjs
 
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { parseCoins, lootValueGp } from "./builder.mjs";
 
 function needsExtraPurchasePass(loot, wealthTarget) {
@@ -34,5 +35,9 @@ assert.equal(needsExtraPurchasePass(atThreshold, target), false, "exactly 25% is
 
 const noCoin = [{ name: "Bag of Holding", resolvedValue: 500, quantity: 1 }];
 assert.equal(needsExtraPurchasePass(noCoin, target), false, "a coinless haul never triggers an extra pass");
+
+const pipelineSource = await readFile(new URL("./pc-pipeline.mjs", import.meta.url), "utf8");
+assert.match(pipelineSource, /coinGp > lootBudget \* 0\.25/,
+  "the extra purchase pass must still fire only above a quarter of the loot budget");
 
 console.log("generator-app gold-shortfall regression check: all assertions passed");

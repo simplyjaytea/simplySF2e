@@ -116,10 +116,13 @@ const mocks = {
 };
 const source = await readFile(new URL("./generator-app.mjs", import.meta.url), "utf8");
 const pipelineSource = await readFile(new URL("./creature-pipeline.mjs", import.meta.url), "utf8");
-// creature-pipeline.mjs is linked from the same mocks, so the shared step chain runs against them.
+const pcPipelineSource = await readFile(new URL("./pc-pipeline.mjs", import.meta.url), "utf8");
+// creature-pipeline.mjs and pc-pipeline.mjs are linked from the same mocks, so the shared step chain runs against them.
 const pipelineModule = new vm.SourceTextModule(pipelineSource, { context });
+const pcPipelineModule = new vm.SourceTextModule(pcPipelineSource, { context });
 const linkWith = (text) => (specifier) => {
   if (specifier === "./creature-pipeline.mjs") return pipelineModule;
+  if (specifier === "./pc-pipeline.mjs") return pcPipelineModule;
   const imports = [...text.matchAll(/import\s*\{([^}]+)\}\s*from\s*"([^"]+)"/g)]
     .filter((match) => match[2] === specifier).flatMap((match) => match[1].split(",").map((name) => name.trim()));
   return new vm.SyntheticModule(imports, function () {
@@ -127,6 +130,7 @@ const linkWith = (text) => (specifier) => {
   }, { context });
 };
 await pipelineModule.link(linkWith(pipelineSource));
+await pcPipelineModule.link(linkWith(pcPipelineSource));
 const appModule = new vm.SourceTextModule(source, { context });
 await appModule.link(linkWith(source));
 await appModule.evaluate();
@@ -363,7 +367,7 @@ releaseBudget();
 await cancelledRun;
 assert.equal(creates, createsBeforeCancel, "a late cancelled one-click PC run must not create an actor");
 assert.equal(cancelledApp.context.pcPreview, null);
-assert.equal(cancelledApp.context.error, "cancelled");
+assert.equal(cancelledApp.context.error, "SIMPLYSF2E.Errors.Cancelled");
 budgetPending = budgetStarted = null;
 
 // Re-entrant Generate is also rejected while a previous request owns the app.

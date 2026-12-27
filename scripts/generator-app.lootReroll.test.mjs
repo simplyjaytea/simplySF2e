@@ -114,10 +114,13 @@ const mocks = {
   createActor: async () => { writes++; throw new Error("native create must not run"); }
 };
 const pipelineSource = await readFile(new URL("./creature-pipeline.mjs", import.meta.url), "utf8");
-// creature-pipeline.mjs is linked from the same mocks, so the shared step chain runs against them.
+const pcPipelineSource = await readFile(new URL("./pc-pipeline.mjs", import.meta.url), "utf8");
+// creature-pipeline.mjs and pc-pipeline.mjs are linked from the same mocks, so the shared step chain runs against them.
 const pipelineModule = new vm.SourceTextModule(pipelineSource, { context });
+const pcPipelineModule = new vm.SourceTextModule(pcPipelineSource, { context });
 const linkWith = (text) => (specifier) => {
   if (specifier === "./creature-pipeline.mjs") return pipelineModule;
+  if (specifier === "./pc-pipeline.mjs") return pcPipelineModule;
   const imports = [...text.matchAll(/import\s*\{([^}]+)\}\s*from\s*"([^"]+)"/g)]
     .filter((match) => match[2] === specifier)
     .flatMap((match) => match[1].split(",").map((name) => name.trim()));
@@ -126,6 +129,7 @@ const linkWith = (text) => (specifier) => {
   }, { context });
 };
 await pipelineModule.link(linkWith(pipelineSource));
+await pcPipelineModule.link(linkWith(pcPipelineSource));
 const module = new vm.SourceTextModule(source, { context });
 await module.link(linkWith(source));
 await module.evaluate();
@@ -264,7 +268,12 @@ for (const omitted of [false, true]) {
   const app = new App();
   const concept = { level: 1, equipment: [{ name: "Healing Potion" }], strikes: [] };
   equipmentSelection = { equipment: [], omitted };
-  await app._test_refineEquipment(concept);
+  await pipelineModule.namespace.refineEquipment(concept, {
+    signal: abortController?.signal,
+    onProgress() {},
+    onTokens() {},
+    labels: {}
+  });
   assert.equal(concept.equipment.length, omitted ? 0 : 1,
     "only an explicit optional-equipment omission clears the draft");
 }
