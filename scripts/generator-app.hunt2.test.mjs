@@ -143,15 +143,32 @@ const mocks = {
   reskinRenameTargets: () => [],
   loadRelevelSources: async () => ({})
 };
-const module = new vm.SourceTextModule(source, { context });
-await module.link((specifier) => {
-  const imports = [...source.matchAll(/import\s*\{([^}]+)\}\s*from\s*"([^"]+)"/g)]
+const pcPipelineSource = await readFile(new URL("./pc-pipeline.mjs", import.meta.url), "utf8");
+const pcPipelineModule = new vm.SourceTextModule(pcPipelineSource, { context });
+const creaturePipelineModule = new vm.SyntheticModule(
+  ["generateCreature", "generateEncounter", "refineSpells", "refineEquipment", "refineLoot"],
+  function () {
+    this.setExport("generateCreature", mocks.generateCreature ?? (() => { throw new Error("Unexpected dependency: generateCreature"); }));
+    this.setExport("generateEncounter", mocks.generateEncounter);
+    this.setExport("refineSpells", mocks.refineSpells);
+    this.setExport("refineEquipment", mocks.refineEquipment);
+    this.setExport("refineLoot", mocks.refineLoot);
+  },
+  { context }
+);
+const linkWith = (text) => (specifier) => {
+  if (specifier === "./creature-pipeline.mjs") return creaturePipelineModule;
+  if (specifier === "./pc-pipeline.mjs") return pcPipelineModule;
+  const imports = [...text.matchAll(/import\s*\{([^}]+)\}\s*from\s*"([^"]+)"/g)]
     .filter((match) => match[2] === specifier)
     .flatMap((match) => match[1].split(",").map((name) => name.trim()));
   return new vm.SyntheticModule(imports, function () {
     for (const name of imports) this.setExport(name, mocks[name] ?? (() => { throw new Error(`Unexpected dependency: ${name}`); }));
   }, { context });
-});
+};
+await pcPipelineModule.link(linkWith(pcPipelineSource));
+const module = new vm.SourceTextModule(source, { context });
+await module.link(linkWith(source));
 await module.evaluate();
 const App = module.namespace.GeneratorApp;
 

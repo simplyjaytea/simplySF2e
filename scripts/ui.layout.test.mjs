@@ -27,7 +27,7 @@ const readWindow = async (name) => (await Promise.all(["status", "brief", "resul
   .map((part) => read(`templates/${name}-${part}.hbs`)))).join("\n");
 for (const name of ["shop", "treasure"]) withStatusbar(name, await readWindow(name));
 
-const [generator, itemForge, providerSetup, managePresets, sources, progress, generatorApp, itemForgeApp, appBase, css, langJson, creaturePipeline] = await Promise.all([
+const [generator, itemForge, providerSetup, managePresets, sources, progress, generatorApp, itemForgeApp, appBase, css, langJson, creaturePipeline, pcPipeline] = await Promise.all([
   readWindow("generator").then((template) => withStatusbar("generator", template)),
   readWindow("itemforge").then((template) => withStatusbar("item forge", template)),
   read("templates/provider-setup.hbs"),
@@ -40,7 +40,8 @@ const [generator, itemForge, providerSetup, managePresets, sources, progress, ge
   read("module.json").then(async (manifest) =>
     (await Promise.all(JSON.parse(manifest).styles.map(read))).join("\n")),
   read("lang/en.json"),
-  read("scripts/creature-pipeline.mjs")
+  read("scripts/creature-pipeline.mjs"),
+  read("scripts/pc-pipeline.mjs")
 ]);
 
 for (const [name, template] of [
@@ -459,7 +460,12 @@ assert.match(
 );
 assert.match(
   generatorApp,
-  /generatePCConcept\(\{[^}]*?preset: run\.recipe\.preset/,
+  /preset: run\.recipe\.preset/,
+  "character generation must pass the selected preset into the PC pipeline"
+);
+assert.match(
+  pcPipeline,
+  /generatePCConcept\(\{[\s\S]*?preset,/,
   "character generation must honor the selected preset"
 );
 assert.match(generatorApp, /preset: isRandom \|\| this\.#input\.mode === "reskin" \? null : findPreset\(this\.#input\.preset\)\?\.prompt \?\? null/,

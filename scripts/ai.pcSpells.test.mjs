@@ -167,13 +167,15 @@ try {
 // Static wiring is not live ApplicationV2 QA. Guard the ownership and fallback
 // boundary while provider and builder tests exercise the real functions.
 const generator = readFileSync(new URL("./generator-app.mjs", import.meta.url), "utf8");
+const pcPipeline = readFileSync(new URL("./pc-pipeline.mjs", import.meta.url), "utf8");
 // The grounded spell pass moved to creature-pipeline.mjs with the creature chain.
 const pipeline = readFileSync(new URL("./creature-pipeline.mjs", import.meta.url), "utf8");
 // The Generator window renders three part templates (window-parts.mjs).
 const template = ["status", "brief", "result"]
   .map((part) => readFileSync(new URL(`../templates/generator-${part}.hbs`, import.meta.url), "utf8")).join("\n");
 const locale = JSON.parse(readFileSync(new URL("../lang/en.json", import.meta.url), "utf8"));
-assert.match(generator, /pcSpellcastingProfile\(resolved\.classDoc\)/);
+assert.match(pcPipeline, /pcSpellcastingProfile\(resolved\.classDoc\)/);
+assert.match(generator, /generatePC\(/);
 assert.match(pipeline, /plannedPicks: selectionPicks/);
 assert.match(pipeline, /selectionPicks = spellcasting\.selectionPicks \?\? spellcasting\.plannedPicks/);
 assert.match(pipeline, /database: spellcasting\.database === true/);
@@ -181,7 +183,7 @@ assert.match(pipeline, /preparationMode: spellcasting\.preparationMode/);
 assert.match(pipeline, /signatureRanks: spellcasting\.signatureRanks/);
 assert.match(pipeline, /const \{ spells, focusSpells, usage, timing \} = await ctx\.ai\.selectSpells\(/,
   "the generator must retain grounded focus spells returned by the shared selector");
-assert.match(generator, /plannedPicks = plan\.picks/);
+assert.match(pcPipeline, /plannedPicks = plan\.picks/);
 assert.match(template, /role="status">\{\{pcPreview\.signatureSummary\}\}/);
 assert.match(template, /\{\{#if this\.signature\}\}/);
 assert.match(pipeline, /if \(spellcasting\.plannedPicks\) return;[\s\S]*?concept\.spellcasting = null;/,

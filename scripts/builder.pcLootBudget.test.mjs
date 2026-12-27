@@ -136,11 +136,11 @@ const { dedupeLootAgainstEquipment, enforceNamedLootBudget } = await import("./b
 }
 
 /* ---------------------------------------------------------------------- *
- * generator-app.mjs wiring: source-pattern checks, same technique as
- * builder.equipmentValueGp.test.mjs, since GeneratorApp extends a Foundry
- * Application class and isn't importable outside a live world.
+ * pc-pipeline.mjs wiring: source-pattern checks, same technique as
+ * builder.equipmentValueGp.test.mjs. The loot budget moved out of
+ * generator-app.mjs with the character chain.
  * ---------------------------------------------------------------------- */
-const appSource = await readFile(new URL("./generator-app.mjs", import.meta.url), "utf8");
+const appSource = await readFile(new URL("./pc-pipeline.mjs", import.meta.url), "utf8");
 
 assert.match(
   appSource,

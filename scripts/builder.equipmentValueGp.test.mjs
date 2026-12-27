@@ -56,10 +56,10 @@ assert.equal(await equipmentValueGp([...plain, ...unmatched]), 32, "equipmentVal
 assert.equal(await equipmentValueGp([]), 0, "an empty equipment list must value at 0");
 assert.equal(await equipmentValueGp(undefined), 0, "a missing equipment list must value at 0, not throw");
 
-/* ---- generator-app.mjs wiring: source-pattern checks, same technique as
-   pc-builder.grants.test.mjs, since GeneratorApp extends a Foundry
-   Application class and isn't importable outside a live world. ---- */
-const appSource = await readFile(new URL("./generator-app.mjs", import.meta.url), "utf8");
+/* ---- pc-pipeline.mjs wiring: source-pattern checks, same technique as
+   pc-builder.grants.test.mjs. The wealth deduction moved out of
+   generator-app.mjs with the character chain. ---- */
+const appSource = await readFile(new URL("./pc-pipeline.mjs", import.meta.url), "utf8");
 
 assert.match(
   appSource,
