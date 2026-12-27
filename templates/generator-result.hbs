@@ -181,6 +181,15 @@
     </p>
   {{/if}}
 
+  {{#if draftPreview}}
+  <section class="spf-preview spf-card" data-result="draft" aria-label="{{draftPreview.name}}">
+    <header class="spf-statblock-header">
+      <h2>{{draftPreview.name}}</h2>
+    </header>
+    {{#if draftPreview.blurb}}<p class="spf-blurb"><em>{{draftPreview.blurb}}</em></p>{{/if}}
+  </section>
+  {{/if}}
+
   {{#if preview}}
   <section class="spf-preview spf-card" data-result="preview">
     <header class="spf-statblock-header">

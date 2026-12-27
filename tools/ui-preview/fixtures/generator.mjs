@@ -130,6 +130,7 @@ export function generatorContext(mode, patch = {}) {
     threats: Object.keys(THREATS).map((key) => ({ value: key, label: `SIMPLYSF2E.Threat.${cap(key)}`, selected: input.threat === key })),
     treasureAmounts: Object.keys(TREASURE_AMOUNT_MULTIPLIER).map((key) => ({ value: key, label: `SIMPLYSF2E.TreasureAmount.${cap(key)}`, selected: input.treasureAmount === key })),
     preview: null,
+    draftPreview: null,
     encounterPreview: null,
     party: null,
     pcPreview: null,
@@ -327,7 +328,62 @@ export default [
   {
     id: "generator-busy-no-progress",
     app: "generator",
-    context: generatorContext("monster", { busy: true, busyMessage: "Creating the actor…", showEmptyState: false })
+    context: generatorContext("monster", {
+      input: { level: 4, prompt: "A mercenary half-fused with a failing warp lattice" },
+      busy: true, canCancel: false, showEmptyState: false,
+      progress: progressAt([
+        ["art", localize("SIMPLYSF2E.Progress.CreateArt")],
+        ["write", localize("SIMPLYSF2E.Progress.CreateActor")],
+        ["check", localize("SIMPLYSF2E.Progress.CreateCheck")]
+      ], 1, { phase: "local", percent: 40, detail: localize("SIMPLYSF2E.Progress.CreateActor") }),
+      preview: creaturePreview(concept({ rarity: "uncommon", specialAbilities: [], resistances: ["fire"], weaknesses: ["cold-iron"] }), RICH)
+    })
+  },
+  {
+    id: "generator-busy-draft",
+    app: "generator",
+    context: generatorContext("monster", {
+      input: { level: 4, prompt: "A mercenary half-fused with a failing warp lattice" },
+      busy: true, canCancel: true, showEmptyState: false,
+      progress: progressAt(MONSTER_STEPS, 1, { phase: "writing", percent: 18, detail: "Writing… ≈ 220 tokens" }),
+      draftPreview: { name: "Rift-Scarred Vanguard", blurb: "A mercenary half-fused with a failing warp lattice." }
+    })
+  },
+  {
+    id: "generator-busy-encounter",
+    app: "generator",
+    context: generatorContext("encounter", {
+      input: { level: 4, prompt: "A smuggler ring" },
+      party: { name: "The Drift Runners", count: 4, size: 4, level: 5 },
+      busy: true, canCancel: true, showEmptyState: false,
+      progress: (() => {
+        const steps = [
+          ["design", localize("SIMPLYSF2E.Progress.Design")],
+          ["member0", localize("SIMPLYSF2E.Progress.Member", { index: 1, total: 3 })],
+          ["member1", localize("SIMPLYSF2E.Progress.Member", { index: 2, total: 3 })],
+          ["member2", localize("SIMPLYSF2E.Progress.Member", { index: 3, total: 3 })],
+          ["match", localize("SIMPLYSF2E.Progress.Match")]
+        ];
+        const view = progressAt(steps, 0, { phase: "writing", percent: 22, detail: "Writing… ≈ 180 tokens" });
+        view.steps[0].state = "done";
+        view.steps[0].elapsed = "0.8s";
+        view.steps[1].state = "done";
+        view.steps[1].elapsed = "12s";
+        view.steps[2].state = "active";
+        view.steps[2].elapsed = "4.2s";
+        view.steps[3].state = "active";
+        view.steps[3].elapsed = "4.2s";
+        view.encounterStatus = localize("SIMPLYSF2E.Progress.EncounterBuild", { done: 1, building: 2, total: 3 });
+        return view;
+      })()
+    })
+  },
+  {
+    id: "generator-testing-connection",
+    app: "generator",
+    context: generatorContext("monster", {
+      providerTestStatus: localize("SIMPLYSF2E.ProviderSetup.Testing")
+    })
   },
   {
     id: "generator-error",

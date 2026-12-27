@@ -105,6 +105,19 @@ export default [
   { id: "shop-prompt-error", app: "shop", context: shopContext({ promptError: true }) },
   { id: "shop-empty-attention", app: "shop", context: shopContext({ ...PROVIDER_ATTENTION }) },
   {
+    id: "shop-busy-create",
+    app: "shop",
+    optionalKeys: ["busyMessage"],
+    context: shopContext({
+      input: { prompt: PROMPT }, busy: true, canCancel: false, showEmptyState: false,
+      progress: progressAt([
+        ["write", localize("SIMPLYSF2E.Progress.CreateMerchant")],
+        ["check", localize("SIMPLYSF2E.Progress.CreateCheck")]
+      ], 0, { phase: "local", percent: 20, detail: localize("SIMPLYSF2E.Progress.CreateMerchant") }),
+      preview: preview()
+    })
+  },
+  {
     id: "shop-busy",
     app: "shop",
     optionalKeys: ["busyMessage"],

@@ -884,12 +884,12 @@ Generate a level 7 NPC with a limited cone breath (name "Frost Breath", cold), a
 
 | # | Step | Expected | Where to look | Result | Evidence |
 | --- | --- | --- | --- | --- | --- |
-| 14h.1 | Generator, Monster: generate a level 4 creature and watch the step list until the bar finishes. | Each finished step shows how long it took after its name ("0.8s", "12s", "1m 05s"), small, muted and not in capitals. The current step says "running" and blinks; the steps still to come are dots. The percent and the token line are unchanged. | Generator progress card | | |
+| 14h.1 | Generator, Monster: generate a level 4 creature and watch the step list until the bar finishes. | Each finished step shows how long it took after its name ("0.8s", "12s", "1m 05s"), small, muted and not in capitals. The current step shows a live elapsed time that keeps counting; the steps still to come are dots. The percent and the token line are unchanged. There is no ETA. | Generator progress card | | |
 | 14h.2 | Same run: watch the time on a step that has just finished. | The time appears the moment the next step starts, without the card flickering or the bar jumping back. A step the run skipped shows no time. | Generator progress card | | |
-| 14h.3 | Run Item Forge, Shop and Treasure once each. | The same per-step times and "running" value appear on their progress cards. | Item Forge, Shop, Treasure | | |
+| 14h.3 | Run Item Forge, Shop and Treasure once each. | The same per-step finished times and live elapsed time on the active step appear on their progress cards. | Item Forge, Shop, Treasure | | |
 | 14h.4 | Open Welcome fresh (Help > Welcome, or a world with no provider). | The legends read "Choose a provider" and "Connect", without numbers. OpenRouter is pressed; Connect is enabled once a key is entered; nothing is dimmed. | Welcome | | |
 | 14h.5 | Welcome: pick OpenRouter, then Ollama. | Picking a tile presses it and focuses the key field (OpenRouter) or the address field (Ollama). Connect is the only solid magenta button. | Welcome | | |
-| 14h.6 | Welcome: enter a key and press Connect. | "Checking your connection" lists the three checks one per line; the first says "running" at the end of its line, the other two are dots. No new animation besides the existing spinners. | Welcome | | |
+| 14h.6 | Welcome: enter a key and press Connect. | "Checking your connection" lists the three checks one per line. Load model list is active first. After the model list returns, that check is done and Choose model is active. After a model is set, Test connection is active. The bar stays the native indeterminate bar. No module sheen bar. No new animation besides the existing spinners. | Welcome | | |
 | 14h.7 | Screen reader on the Welcome provider group (supersedes 14f.2). | The group is announced as "Choose a provider". | Welcome | | |
 
 ## 15. Review batch R3 (2026-11-10 code and UI review)
@@ -1340,3 +1340,17 @@ JT decisions for this pass: Provider Setup groups tiles like Welcome, Custom sta
 | 36.7 | Manage presets with a long preset name, at about 460 px. | The full name wraps onto the next line. It is not cut off with an ellipsis. | Manage presets | | |
 | 36.8 | Open What's new by hand after this update. | One note covers the 2026-12-27 local setup. A newer note covers this setup and recovery pass. | What's new | | |
 | 36.9 | Let a run hit its token budget. | The error names the active cost profile's token budget in AI Provider Setup and Run token budget in Module Settings. | Any tool window | | |
+
+## 37. Progress feedback (2026-12-27)
+
+JT decisions: live elapsed time on the active step (screen reader still hears running; no ETA); Welcome Connect checks advance; Create uses the existing progress card with real write steps and no Cancel; Encounter shows done and building counts and does not clear the status line when a sibling finishes; after the concept returns, Monster and NPC show name and blurb only; Load models, Save & test, and Test connection show a sentence in the window. Local steps keep their label on the status line. The bar is still not driven by tokens.
+
+| ID | Step | Expected | Where | Result | Notes |
+| --- | --- | --- | --- | --- | --- |
+| 37.1 | Start a Monster Preview first run and watch the active step for a few seconds. Turn on reduced motion and repeat. | The active step shows a time that advances. It does not say "running". There is no remaining-time estimate. Under reduced motion the time still advances and the sheen and spinner stop. | Generator | | |
+| 37.2 | Start an Item Forge run and watch the first local step. | The status line names that step, for example Finding published passive effects, until the model thinks or writes. | Item Forge | | |
+| 37.3 | Welcome: press Connect and watch the three checks. | The active check moves from Load model list to Choose model to Test connection as each finishes. The bar is still the native indeterminate bar. | Welcome | | |
+| 37.4 | From a monster preview, press Create actor. Repeat Create on Item Forge, Shop, and Treasure. | Each Create shows the progress card with its real write steps. There is no Cancel generation button. The percent is the step budget, not a timer. | Generator, Item Forge, Shop, Treasure | | |
+| 37.5 | Generate an encounter of at least three creatures on a hosted Standard profile. | The card shows how many creatures are done and how many are building. A member is not marked done before that creature finishes. The status line is not cleared when a sibling finishes. | Generator, Encounter | | |
+| 37.6 | Preview first a monster. Watch after the concept returns, before the full card. | The creature's name and blurb appear. AC, HP, and the stat strip do not. Encounter members stay on the progress card only. | Generator | | |
+| 37.7 | Press Load models, then Save & test, in Provider Setup. Press Test connection on the Generator status bar. | Each wait shows a sentence in the window, the button spinner stays, and the toast still reports the result. | Provider Setup, Generator | | |

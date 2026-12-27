@@ -240,7 +240,17 @@ Templates: `templates/_progress.hbs`, `templates/welcome.hbs`. Supply in: `progr
 | `progress.steps[].elapsed` (new) | string | `formatElapsed(elapsedMs)` on a done step ("0.8s", "12s", "1m 05s"); `""` otherwise. Rendered as the step's `.spf-num.spf-step-elapsed` status value. | `generator-busy-progress`: `"0.8 s"`, `"12 s"`, `"1 m 05 s"`, then `""` |
 | `progress.totalElapsed` (new) | string | The done steps' `elapsedMs` summed and formatted; `""` before the first step finishes. Supplied for later use; not rendered on the card (the card's other lines are unchanged). | `generator-busy-progress`: `"1 m 18 s"` |
 
-The active step shows `SIMPLYSF2E.Progress.Running` ("running"), not a ticking time: a stream tick only patches the bar and the detail line (`_paintProgress`), and nothing re-renders the card on a timer. A step change also patches in place (`SpfApp._paintStepList` in `scripts/app-base.mjs`), so that method writes the same value (`stepElapsed(step)` or the running label) into `.spf-step-elapsed`. The Welcome connecting list has no timing data (WelcomeApp renders once when the check starts and once when it ends), so its first line shows the same "running" status value and the others stay dots.
+The active step shows its live elapsed time (`activeElapsed`), not the word "running". The screen-reader state stays `Progress.Running` / `Progress.StepActive`. A 250 ms timer (`SpfApp._paintElapsed`) updates only `.spf-step-elapsed`; it is text, not animation, and it still updates under reduced motion. There is no ETA. A local step keeps its label on the status line until the model thinks or writes. Encounter members can be active together; `progress.encounterStatus` is the done/building line. Welcome advances `connectSteps` as Connect proceeds and keeps the native indeterminate bar.
+
+## Progress feedback (2026-12-27)
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `draftPreview` | `{name, blurb}` or null | Generator Monster/NPC: name and blurb after the concept returns, while the run continues. No AC/HP. |
+| `providerTestStatus` | string or null | Status-strip sentence while Test connection runs. |
+| `busyStatus` | string | Provider Setup sentence while Load models or Save & test runs. |
+| `connectSteps` | `{id, label, state}[]` | Welcome Connect checks: models, choose, test. |
+| `progress.encounterStatus` | string | Encounter done/building counts. |
 
 ## UI revamp slice 3: brief fold and result arrival (2026-11-14)
 

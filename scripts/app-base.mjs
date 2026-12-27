@@ -28,8 +28,12 @@ import { beginRunBudget, endRunBudget } from "./run-budget.mjs";
 import { ProviderSetupApp } from "./provider-setup-app.mjs";
 import {
   PHASE_FILL,
+  activeElapsed,
   applyStep,
   createProgress,
+  encounterMemberPercent,
+  markMemberActive,
+  markMemberDone,
   progressPercent,
   progressPhaseClass,
   resetStreamPhase,
@@ -148,6 +152,10 @@ export class SpfApp extends HandlebarsApplicationMixin(ApplicationV2) {
   /** Exact token usage per AI call of the last generation: [{label, usage}]. */
   _tokenUsage = [];
   _progress = null;
+  /** Sentence shown in the status strip while Test connection runs. */
+  _providerTestStatus = null;
+  /** Interval that paints the active step's elapsed time. Cleared when the run ends. */
+  _elapsedTimer = null;
   /** Compact last finished run: {total, estimated} or null. */
   _lastRunCost = null;
   _generationAbort = null;
@@ -286,6 +294,7 @@ export class SpfApp extends HandlebarsApplicationMixin(ApplicationV2) {
       this._cancelGeneration();
     }
     this._closed = true;
+    this._stopElapsedTimer();
     return super.close(options);
   }
 
@@ -675,6 +684,7 @@ export class SpfApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const originalClass = icon?.className;
     target.disabled = true;
     if (icon) icon.className = "fa-solid fa-spinner fa-spin";
+    this._paintProviderTestStatus(game.i18n.localize("SIMPLYSF2E.ProviderSetup.Testing"));
     try {
       const usage = await testProviderConnection();
       const { provider, model } = getProviderRequestConfig();
@@ -693,7 +703,17 @@ export class SpfApp extends HandlebarsApplicationMixin(ApplicationV2) {
     } finally {
       target.disabled = false;
       if (icon && originalClass) icon.className = originalClass;
+      this._paintProviderTestStatus("");
     }
+  }
+
+  /** In-window sentence while Test connection runs. The toast still reports the result. */
+  _paintProviderTestStatus(text) {
+    this._providerTestStatus = text || null;
+    const node = this.element?.querySelector?.(".spf-provider-test-status");
+    if (!node) return;
+    node.textContent = text || "";
+    node.hidden = !text;
   }
 
   /**
@@ -855,6 +875,7 @@ export class SpfApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const cost = lastRunTokenTotal(this._tokenUsage);
     if (cost) this._lastRunCost = { ...cost, money: this._runCostInfo() };
     this._progress = null;
+    this._stopElapsedTimer();
     this._disarmCancel();
   }
 
@@ -865,14 +886,50 @@ export class SpfApp extends HandlebarsApplicationMixin(ApplicationV2) {
     // tokens already spent and the run's deadline still apply.
     if (reuseRunSignal && this._generationAbort) {
       this._progress = createProgress(defs);
+      this._startElapsedTimer();
       return this._generationAbort.signal;
     }
     this._disarmCancel();
     this._progress = createProgress(defs);
+    this._startElapsedTimer();
     return this._armCancel({ cancellable });
   }
 
-  /** Mark `key` active, everything before it done, and paint without remounting the bar. */
+  /** Keep the active step's elapsed time current. Text only; no animation. */
+  _startElapsedTimer() {
+    this._stopElapsedTimer();
+    if (typeof setInterval !== "function") return;
+    this._elapsedTimer = setInterval(() => this._paintElapsed(), 250);
+  }
+
+  _stopElapsedTimer() {
+    if (this._elapsedTimer == null) return;
+    clearInterval(this._elapsedTimer);
+    this._elapsedTimer = null;
+  }
+
+  /** Paint only the elapsed values, so the bar and the sheen stay mounted. */
+  _paintElapsed() {
+    const progress = this._progress;
+    const root = this.element;
+    if (!progress || !root) return;
+    const items = root.querySelectorAll?.(".spf-progress-steps li");
+    const steps = progress.steps;
+    if (!items || !steps || items.length !== steps.length) return;
+    const units = this._elapsedUnits();
+    steps.forEach((step, i) => {
+      const elapsed = items[i]?.querySelector?.(".spf-step-elapsed");
+      if (!elapsed) return;
+      elapsed.textContent = step.state === "active"
+        ? activeElapsed(step, units)
+        : stepElapsed(step, units);
+    });
+  }
+
+  /**
+   * Mark `key` active, everything before it done, and paint without remounting the bar.
+   * Local steps keep their label on the status line until the model thinks or writes.
+   */
   async _setStep(key) {
     this._throwIfCancelled();
     const progress = this._progress;
@@ -880,7 +937,8 @@ export class SpfApp extends HandlebarsApplicationMixin(ApplicationV2) {
     if (!applyStep(progress.steps, key)) return;
     resetStreamPhase(progress);
     progress.phase = "local";
-    progress.detail = "";
+    const active = progress.steps.find((step) => step.state === "active");
+    progress.detail = active?.label ?? "";
     progress.percent = progressPercent({
       steps: progress.steps,
       activeKey: key,
@@ -892,6 +950,38 @@ export class SpfApp extends HandlebarsApplicationMixin(ApplicationV2) {
       return;
     }
     // The card is not on screen yet: render the part that holds it.
+    await this.render(this.constructor.WINDOW_ID ? { parts: ["result"] } : {});
+  }
+
+  /**
+   * Encounter members run in parallel. Mark this member active or done
+   * without touching its siblings, and leave the status line alone.
+   */
+  async _setEncounterMember(index, state, { done = 0, building = 0, total = 0 } = {}) {
+    this._throwIfCancelled();
+    const progress = this._progress;
+    if (!progress) return;
+    const key = `member${index}`;
+    if (state === "done") markMemberDone(progress.steps, key);
+    else markMemberActive(progress.steps, key);
+    progress.encounterDone = done;
+    progress.encounterBuilding = building;
+    progress.encounterTotal = total;
+    progress.encounterStatus = total
+      ? game.i18n.format("SIMPLYSF2E.Progress.EncounterBuild", { done, building, total })
+      : "";
+    progress.percent = encounterMemberPercent({
+      steps: progress.steps,
+      finished: done,
+      building,
+      floor: progress.percent
+    });
+    if (this._paintStepList()) {
+      this._paintProgress();
+      const line = this.element?.querySelector?.(".spf-progress-encounter");
+      if (line) line.textContent = progress.encounterStatus;
+      return;
+    }
     await this.render(this.constructor.WINDOW_ID ? { parts: ["result"] } : {});
   }
 
@@ -947,7 +1037,7 @@ export class SpfApp extends HandlebarsApplicationMixin(ApplicationV2) {
       const elapsed = li.querySelector(".spf-step-elapsed");
       if (elapsed) {
         elapsed.textContent = step.state === "active"
-          ? game.i18n.localize("SIMPLYSF2E.Progress.Running")
+          ? activeElapsed(step, this._elapsedUnits())
           : stepElapsed(step, this._elapsedUnits());
       }
       const icon = li.querySelector("i");
@@ -989,6 +1079,8 @@ export class SpfApp extends HandlebarsApplicationMixin(ApplicationV2) {
     if (bar) bar.setAttribute("aria-valuenow", String(progress.percent));
     if (pct) pct.textContent = `${progress.percent}%`;
     if (detail) detail.textContent = progress.detail;
+    const encounter = root.querySelector(".spf-progress-encounter");
+    if (encounter && progress.encounterStatus) encounter.textContent = progress.encounterStatus;
     if (progress.phase === "cancelling") {
       const announce = root.querySelector(".spf-progress-announce");
       if (announce) announce.textContent = progress.detail;

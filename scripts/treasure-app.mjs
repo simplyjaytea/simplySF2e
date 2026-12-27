@@ -128,6 +128,7 @@ export class TreasureApp extends SpfApp {
       connectionName: authState.connectionName,
       connections: authState.connections ?? [],
       canSwitchConnection: (authState.connections?.length ?? 0) > 1,
+      providerTestStatus: this._providerTestStatus,
       providerReady: !authWarningKey,
       sourcesReady: equipmentPacks.length > 0,
       sourcePackCount: equipmentPacks.length,
@@ -410,6 +411,12 @@ export class TreasureApp extends SpfApp {
     this.#error = null;
     let actor = null;
     try {
+      this._beginProgress([
+        ["assemble", game.i18n.localize("SIMPLYSF2E.Progress.CreateAssemble")],
+        ["write", game.i18n.localize("SIMPLYSF2E.Progress.CreateHoard")],
+        ["check", game.i18n.localize("SIMPLYSF2E.Progress.CreateCheck")]
+      ], { cancellable: false });
+      await this._setStep("assemble");
       await this.render();
       const items = this.#items.map((row) => foundry.utils.deepClone(row.itemData));
       // Removed rows hand their price back, so the Credstick holds whatever
@@ -422,7 +429,9 @@ export class TreasureApp extends SpfApp {
         items.push(credstick);
       }
       if (!items.length) throw new Error(game.i18n.localize("SIMPLYSF2E.Treasure.NoItems"));
+      await this._setStep("write");
       actor = await Actor.create(treasureActorData(this.#concept, this.#level, items));
+      await this._setStep("check");
       verifyCreatedActor(actor, { complete: true }, items);
       const created = actor;
       actor = null;
@@ -459,6 +468,7 @@ export class TreasureApp extends SpfApp {
       this._recordFailure(err, "treasure creation", this.#error);
     } finally {
       this.#busy = false;
+      this._finishRun();
       await this.render();
     }
   }

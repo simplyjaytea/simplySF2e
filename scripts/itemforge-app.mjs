@@ -151,6 +151,7 @@ export class ItemForgeApp extends SpfApp {
       connectionName: authState.connectionName,
       connections: authState.connections ?? [],
       canSwitchConnection: (authState.connections?.length ?? 0) > 1,
+      providerTestStatus: this._providerTestStatus,
       providerReady: !authWarningKey,
       sourcesReady: equipmentPacks.length > 0,
       sourcePackCount: equipmentPacks.length,
@@ -478,11 +479,17 @@ export class ItemForgeApp extends SpfApp {
     this.#busy = true;
     this.#error = null;
     try {
+      this._beginProgress([
+        ["build", game.i18n.localize("SIMPLYSF2E.Progress.CreateBuild")],
+        ["write", game.i18n.localize("SIMPLYSF2E.Progress.CreateItem")]
+      ], { cancellable: false });
+      await this._setStep("build");
       await this.render();
       const concept = this.#concept;
       const data = CONCEPT_ITEM_KINDS.has(this.#kind)
         ? await buildMagicItemData(concept)
         : this.#itemData;
+      await this._setStep("write");
       const item = await Item.create(data);
       if (!item?.id) throw new Error(game.i18n.localize("SIMPLYSF2E.ItemForge.CreateFailed"));
 
@@ -510,6 +517,7 @@ export class ItemForgeApp extends SpfApp {
       this._recordFailure(err, "item creation", this.#error);
     } finally {
       this.#busy = false;
+      this._finishRun();
       await this.render();
     }
   }

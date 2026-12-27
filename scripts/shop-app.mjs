@@ -152,6 +152,7 @@ export class ShopApp extends SpfApp {
       connectionName: authState.connectionName,
       connections: authState.connections ?? [],
       canSwitchConnection: (authState.connections?.length ?? 0) > 1,
+      providerTestStatus: this._providerTestStatus,
       providerReady: !authWarningKey,
       sourcesReady: equipmentPacks.length > 0,
       sourcePackCount: equipmentPacks.length,
@@ -480,11 +481,17 @@ export class ShopApp extends SpfApp {
     this.#error = null;
     let actor = null;
     try {
+      this._beginProgress([
+        ["write", game.i18n.localize("SIMPLYSF2E.Progress.CreateMerchant")],
+        ["check", game.i18n.localize("SIMPLYSF2E.Progress.CreateCheck")]
+      ], { cancellable: false });
+      await this._setStep("write");
       await this.render();
       const items = this.#stock.map((row) => foundry.utils.deepClone(row.itemData));
       actor = await Actor.create(shopActorData(this.#concept, this.#level, items, {
         shopkeeperLabel: game.i18n.localize("SIMPLYSF2E.Shop.Shopkeeper")
       }));
+      await this._setStep("check");
       verifyCreatedActor(actor, { complete: true }, items);
       const created = actor;
       actor = null;
@@ -521,6 +528,7 @@ export class ShopApp extends SpfApp {
       this._recordFailure(err, "shop creation", this.#error);
     } finally {
       this.#busy = false;
+      this._finishRun();
       await this.render();
     }
   }

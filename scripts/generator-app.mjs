@@ -163,6 +163,8 @@ export class GeneratorApp extends SpfApp {
   #reskinSources = {};
   #busy = false;
   #busyMessage = null;
+  /** Name and blurb of the creature draft, shown while the rest of the run continues. */
+  #draftPreview = null;
   /** Inline prompt validation (D5): set when a generate is refused for an empty prompt. */
   #promptError = false;
   #error = null;
@@ -420,6 +422,7 @@ export class GeneratorApp extends SpfApp {
       connectionName: authState.connectionName,
       connections: authState.connections ?? [],
       canSwitchConnection: (authState.connections?.length ?? 0) > 1,
+      providerTestStatus: this._providerTestStatus,
       providerReady: !authWarningKey,
       sourcesReady: sources?.ready ?? true,
       jevSource: jevKeySource(),
@@ -486,6 +489,7 @@ export class GeneratorApp extends SpfApp {
       // Keep each mode's previous result available when the GM switches back,
       // but never render an incompatible preview under the active form.
       preview: creaturePreviewActive ? this.#buildPreviewContext() : null,
+      draftPreview: this.#busy && this.#draftPreview && !creaturePreviewActive ? this.#draftPreview : null,
       creatureBlockers: creaturePreviewActive
         ? this.#manifest?.unresolved?.map(({ name }) => name).join(", ") ?? "" : "",
       encounterPreview: this.#input.mode === "encounter" ? this.#buildEncounterPreviewContext() : null,
@@ -598,7 +602,7 @@ export class GeneratorApp extends SpfApp {
   #creaturePreviewActive() {
     const mode = this.#input.mode;
     const previewMode = this.#previewMeta?.mode ?? this.#manifest?.mode ?? mode;
-    return Boolean(this.#concept && (mode === "monster" || mode === "npc") && previewMode === mode);
+    return Boolean(this.#concept && this.#resolved && (mode === "monster" || mode === "npc") && previewMode === mode);
   }
 
 
@@ -1099,7 +1103,14 @@ export class GeneratorApp extends SpfApp {
         treasureAmount: this.#input.treasureAmount,
         ...this.#creatureContext(signal),
         // The draft is shown as soon as it exists, before its grounding steps.
-        onDraft: (concept) => { this.#concept = concept; },
+        onDraft: async (concept) => {
+          this.#concept = concept;
+          this.#draftPreview = {
+            name: concept?.name ?? "",
+            blurb: concept?.blurb ?? ""
+          };
+          await this.render({ parts: ["result"] });
+        },
         onStep: (id, state) => {
           if (state.concept) this.#concept = state.concept;
           return this._setStep(id);
@@ -1193,7 +1204,9 @@ export class GeneratorApp extends SpfApp {
         local: isLikelyKeylessLocalEndpoint(getSetting(SETTINGS.apiBaseUrl)),
         ...context,
         concurrency: this._activeCostProfile?.().concurrency,
-        onStep: (id) => this._setStep(id)
+        onStep: (id) => this._setStep(id),
+        onMemberStart: (index, counts) => this._setEncounterMember(index, "active", counts),
+        onMemberDone: (index, counts) => this._setEncounterMember(index, "done", counts)
       });
       this.#markPreview(run);
       console.debug(`${MODULE_ID} | token usage`, this._tokenUsage);
@@ -1675,14 +1688,22 @@ export class GeneratorApp extends SpfApp {
     let actor = null;
     let committed = false;
     try {
+      this._beginProgress([
+        ["art", game.i18n.localize("SIMPLYSF2E.Progress.CreateArt")],
+        ["write", game.i18n.localize("SIMPLYSF2E.Progress.CreateActor")],
+        ["check", game.i18n.localize("SIMPLYSF2E.Progress.CreateCheck")]
+      ], { cancellable: false });
+      await this._setStep("art");
       await this.render();
       assertComplete(this.#manifest);
       // Art: borrowed from the closest-matching bestiary creature.
       const scaffold = await findBestiaryScaffold(this.#concept);
       if (!scaffold) throw new Error(game.i18n.localize("SIMPLYSF2E.Errors.NoBestiaryScaffold"));
       const img = scaffoldArt(scaffold);
+      await this._setStep("write");
       const created = await createActor(this.#concept, this.#resolved, { img, scaffold });
       actor = created.actor;
+      await this._setStep("check");
       verifyCreatedActor(actor, this.#manifest, created.expectedItems);
       // The actor now exists. Clear the retryable plan before any presentation
       // work so a sheet-render failure cannot create a duplicate on retry.
@@ -1730,7 +1751,7 @@ export class GeneratorApp extends SpfApp {
         console.warn(`${MODULE_ID} | actor committed, but completion presentation failed`, err);
       }
     } finally {
-      this.#endBusy();
+      this.#endBusy({ finishRun: true });
       await this.render();
     }
   }
@@ -1961,11 +1982,18 @@ export class GeneratorApp extends SpfApp {
         return;
       }
       this.#error = null;
+      this._beginProgress([
+        ["folder", game.i18n.localize("SIMPLYSF2E.Progress.CreateFolder")],
+        ["write", game.i18n.localize("SIMPLYSF2E.Progress.CreateActors")],
+        ["check", game.i18n.localize("SIMPLYSF2E.Progress.CreateCheck")]
+      ], { cancellable: false });
+      await this._setStep("folder");
       await this.render();
       let parentId = null;
       try { parentId = await generatedFolderId("Actor", "root"); }
       catch (err) { console.warn(`${MODULE_ID} | could not find the generated folder for the encounter`, err); }
       folder = await Folder.create({ name: this.#encounter.name, type: "Actor", folder: parentId });
+      await this._setStep("write");
       let created = 0;
       for (const member of this.#encounter.members) {
         if (member.count < 1) continue;
@@ -1984,6 +2012,7 @@ export class GeneratorApp extends SpfApp {
             update["prototypeToken.name"] = update.name;
           }
           await actor.update(update);
+          await this._setStep("check");
           verifyCreatedActor(actor, member.manifest, createdActor.expectedItems);
           created++;
         }
@@ -2034,7 +2063,7 @@ export class GeneratorApp extends SpfApp {
       } else this.#error = String(err?.message ?? err ?? "");
       this._recordFailure(err, "encounter creation", this.#error);
     } finally {
-      this.#endBusy();
+      this.#endBusy({ finishRun: true });
       await this.render();
     }
   }
@@ -2192,9 +2221,15 @@ export class GeneratorApp extends SpfApp {
     this.#beginBusy();
     this.#error = null;
     try {
+      this._beginProgress([
+        ["relevel", game.i18n.localize("SIMPLYSF2E.Progress.CreateRelevel")],
+        ["write", game.i18n.localize("SIMPLYSF2E.Progress.CreateActor")]
+      ], { cancellable: false });
+      await this._setStep("relevel");
       await this.render();
       const { data: releveled } = await relevelReskin(await this.#reskinSourceData(), this.#reskinTargetLevel(), (uuid) => fromUuid(uuid));
       const data = reskinActorData(releveled, flavor);
+      await this._setStep("write");
       const actor = await Actor.create(data);
       this.#reskinFlavor = null;
       this.#previewMeta = null;
@@ -2211,7 +2246,7 @@ export class GeneratorApp extends SpfApp {
       this.#error = err?.message ?? String(err);
       this._recordFailure(err, "reskin creation", this.#error);
     } finally {
-      this.#endBusy();
+      this.#endBusy({ finishRun: true });
       await this.render();
     }
   }
@@ -2725,6 +2760,7 @@ export class GeneratorApp extends SpfApp {
   #endBusy({ finishRun = false } = {}) {
     this.#busy = false;
     this.#busyMessage = null;
+    this.#draftPreview = null;
     this.#briefOverride = null;   // a finished run or create puts the brief back on automatic
     if (finishRun) this._finishRun();
   }
@@ -2740,6 +2776,7 @@ export class GeneratorApp extends SpfApp {
     const entry = this.#capturePreview();
     if (entry) this.#recent = rememberRecent(this.#recent, entry);
     this.#concept = null;
+    this.#draftPreview = null;
     this.#resolved = null;
     this.#manifest = null;
     this.#encounter = null;

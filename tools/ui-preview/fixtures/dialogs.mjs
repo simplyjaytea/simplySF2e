@@ -116,6 +116,7 @@ function providerSetup(selected, patch = {}) {
       };
     }),
     showLocalHint: selected in LOCAL_SERVER_STEPS,
+    busyStatus: "",
     ...localSetup(selected),
     ...patch
   };
@@ -162,6 +163,16 @@ const preset = (id, name) => ({ id, name });
 
 export default [
   { id: "provider-setup-saved", app: "provider-setup", context: providerSetup("openrouter"), open: ["details[data-section='cost-profiles']"] },
+  {
+    id: "provider-setup-loading-models",
+    app: "provider-setup",
+    context: providerSetup("openrouter", { busyStatus: localize("SIMPLYSF2E.ProviderSetup.LoadingModels") })
+  },
+  {
+    id: "provider-setup-saving-testing",
+    app: "provider-setup",
+    context: providerSetup("openrouter", { busyStatus: localize("SIMPLYSF2E.ProviderSetup.SavingAndTesting") })
+  },
   {
     id: "provider-setup-fresh",
     app: "provider-setup",

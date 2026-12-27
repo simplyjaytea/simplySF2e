@@ -14,8 +14,12 @@ if (!vm.SourceTextModule) {
 
 import {
   PHASE_FILL,
+  activeElapsed,
   applyStep,
   createProgress,
+  encounterMemberPercent,
+  markMemberActive,
+  markMemberDone,
   progressPercent,
   progressPhaseClass,
   resetStreamPhase,
@@ -109,8 +113,12 @@ const mocks = {
     async _refreshForConnectionChange() { this.refreshed += 1; }
   },
   PHASE_FILL,
+  activeElapsed,
   applyStep,
   createProgress,
+  encounterMemberPercent,
+  markMemberActive,
+  markMemberDone,
   progressPercent,
   progressPhaseClass,
   resetStreamPhase,
@@ -350,7 +358,7 @@ await app._setStep("concept");
 assert.equal(app._progress.steps[0].state, "active");
 assert.equal(domSteps[0].className, "spf-step-active");
 assert.ok(domFill.style.width.endsWith("%"));
-assert.equal(domElapsed[0].textContent, "SIMPLYSF2E.Progress.Running", "the active step paints the running label");
+assert.match(domElapsed[0].textContent, /^\d+\.\ds$/, "the active step paints its live elapsed time");
 assert.equal(domElapsed[1].textContent, "", "a pending step paints no status value");
 
 // AI progress streaming
@@ -368,14 +376,15 @@ assert.equal(app._progress.steps[1].state, "active");
 assert.equal(domSteps[0].className, "spf-step-done");
 assert.equal(domSteps[1].className, "spf-step-active");
 assert.match(domElapsed[0].textContent, /^\d+\.\ds$/, "a finished step paints its elapsed time in place");
-assert.equal(domElapsed[1].textContent, "SIMPLYSF2E.Progress.Running");
+assert.match(domElapsed[1].textContent, /^\d+\.\ds$/, "the newly active step paints its live elapsed time");
 
 // A live repaint uses the app's localized unit letters, not the defaults.
 unitLabels["SIMPLYSF2E.Progress.UnitSeconds"] = "sek";
 unitLabels["SIMPLYSF2E.Progress.UnitMinutes"] = "min";
 app._paintStepList();
 assert.match(domElapsed[0].textContent, /^\d+\.\dsek$/, "the in-place repaint ends with the localized seconds letter");
-assert.equal(domElapsed[1].textContent, "SIMPLYSF2E.Progress.Running", "the active step still paints the running label");
+assert.match(domElapsed[1].textContent, /^\d+\.\dsek$/, "the active step still paints its live elapsed time with localized units");
+app._finishRun();
 
 // 4. Provider switching & testing (the progress tests above left a run open on this window)
 app._progress = null;

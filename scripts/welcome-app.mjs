@@ -35,6 +35,8 @@ export class WelcomeApp extends HandlebarsApplicationMixin(ApplicationV2) {
   #modelChoice = false;
   #connectionSnapshot = null;
   #busy = false;
+  /** Connect check in progress: "models", "choose", or "test". */
+  #connectStep = "models";
   #connected = false;
   #connectedProvider = "";
   #errorMessage = "";
@@ -87,6 +89,21 @@ export class WelcomeApp extends HandlebarsApplicationMixin(ApplicationV2) {
       baseUrl: this.#baseUrl ?? preset.baseUrl,
       model: this.#model ?? preset.model
     };
+  }
+
+  #connectSteps() {
+    const order = ["models", "choose", "test"];
+    const labels = {
+      models: "SIMPLYSF2E.Welcome.StepValidate",
+      choose: "SIMPLYSF2E.Welcome.StepModel",
+      test: "SIMPLYSF2E.Welcome.StepTest"
+    };
+    const active = order.indexOf(this.#connectStep);
+    return order.map((id, index) => ({
+      id,
+      label: labels[id],
+      state: index < active ? "done" : index === active ? "active" : "pending"
+    }));
   }
 
   #connectDisabled() {
@@ -156,6 +173,7 @@ export class WelcomeApp extends HandlebarsApplicationMixin(ApplicationV2) {
       modelChoice: this.#modelChoice,
       connectDisabled: this.#connectDisabled(),
       connecting: this.#busy,
+      connectSteps: this.#connectSteps(),
       connected: this.#connected,
       connectionProvider: this.#connectedProvider || preset.label,
       errorMessage: this.#errorMessage,
@@ -289,6 +307,7 @@ export class WelcomeApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const { preset, baseUrl } = this.#draft();
     try {
       this.#busy = true;
+      this.#connectStep = this.#modelChoice ? "test" : "models";
       this.#errorMessage = "";
       await this.render();
       if (!this.#modelChoice) {
@@ -299,6 +318,8 @@ export class WelcomeApp extends HandlebarsApplicationMixin(ApplicationV2) {
         const warningKey = getProviderAuthWarningKey(undefined, globalThis.location?.protocol, false);
         if (warningKey) throw new Error(game.i18n.localize(warningKey));
         const models = await listProviderModels();
+        this.#connectStep = "choose";
+        await this.render();
         const choice = resolveModelChoice(models, {
           defaultModel: preset.model,
           anthropicOnly: this.#anthropicOnly
@@ -322,6 +343,8 @@ export class WelcomeApp extends HandlebarsApplicationMixin(ApplicationV2) {
       });
       const warningKey = getProviderAuthWarningKey();
       if (warningKey) throw new Error(game.i18n.localize(warningKey));
+      this.#connectStep = "test";
+      await this.render();
       await testProviderConnection();
       this.#connectionSnapshot = null;
       this.#connected = true;

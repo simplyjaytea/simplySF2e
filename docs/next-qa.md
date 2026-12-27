@@ -118,3 +118,15 @@ Queued for the milestone PR that carries the UI revamp:
 | Recovery copy, 36.3, 36.4 and 36.9 | A missing model names Provider Setup and Welcome. Load models on a stopped local server lists the same three checks as Save & test. A run budget stop names the cost profile and Module Settings. |
 | Empty states, 36.5, 36.6, 36.7 and 12.4 | Shop no-stock names Generate shop and offers no bug report. An empty Sources category does not use the world-empty sentence. A long preset name wraps. Empty prompts name their field. |
 | What's new, 36.8 | The three 2026-12-27 local-setup notes are one note. This pass has its own note. |
+
+## Progress feedback (2026-12-27)
+
+| Workflow | Checks to run in Foundry |
+| --- | --- |
+| Active step time, 37.1 and 14h.1 | The active step shows a live elapsed time, not "running", and no ETA. Reduced motion still updates the time. |
+| Local step label, 37.2 | A local step names itself on the status line. |
+| Welcome Connect, 37.3 and 14h.6 | The three checks advance. The bar stays native and indeterminate. |
+| Create steps, 37.4 | Create uses the progress card with real write steps and no Cancel. |
+| Encounter counts, 37.5 | Done and building counts. A member is done only after its pipeline returns. |
+| Draft name, 37.6 | Name and blurb after the concept. No AC/HP yet. |
+| Setup sentences, 37.7 | Load models, Save & test, and Test connection show a sentence in the window. |

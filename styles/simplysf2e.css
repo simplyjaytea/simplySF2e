@@ -1346,6 +1346,24 @@
 
 /* Steps: one line each, read top to bottom, in two columns where there is
    room (columns, not a grid, so the order runs down the first column). */
+.simplysf2e .spf-provider-test-status {
+  margin: 0;
+  color: var(--spf-text-muted);
+  font-size: var(--spf-text-sm);
+}
+
+.simplysf2e .spf-provider-test-status[hidden] {
+  display: none;
+}
+
+.simplysf2e .spf-progress-encounter {
+  margin: 0;
+  color: var(--spf-text-muted);
+  font-family: var(--spf-font-mono);
+  font-size: var(--spf-text-sm);
+  font-weight: 400;
+}
+
 .simplysf2e .spf-progress-steps {
   columns: 2 14rem;
   column-gap: var(--spf-space-xl);

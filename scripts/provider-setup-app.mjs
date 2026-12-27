@@ -316,6 +316,7 @@ export class ProviderSetupApp extends HandlebarsApplicationMixin(ApplicationV2) 
       pricesSummary,
       jevOpen: jev.jevOnTypeSafe || jev.hasJevKey || this.#jevOpen,
       showLocalHint: LOCAL_PRESET_IDS.has(selected),
+      busyStatus: "",
       ...localSetupContext(selected)
     };
   }
@@ -540,7 +541,7 @@ export class ProviderSetupApp extends HandlebarsApplicationMixin(ApplicationV2) 
    * Otherwise a second action or a mid-request edit can make the dialog show
    * a different configuration from the one that was saved and tested.
    */
-  #beginBusy(target) {
+  #beginBusy(target, statusKey) {
     if (this.#busy) return null;
     this.#busy = true;
     const element = this.element;
@@ -551,6 +552,7 @@ export class ProviderSetupApp extends HandlebarsApplicationMixin(ApplicationV2) 
     for (const control of controls) control.disabled = true;
     if (icon) icon.className = "fa-solid fa-spinner fa-spin";
     element.setAttribute?.("aria-busy", "true");
+    this.#paintBusyStatus(statusKey ? game.i18n.localize(statusKey) : "");
     // Foundry clears this.element when a successful Save & Test closes the
     // application. Keep the element that was made busy so cleanup remains
     // safe even after the dialog has been destroyed.
@@ -565,7 +567,15 @@ export class ProviderSetupApp extends HandlebarsApplicationMixin(ApplicationV2) 
       state.icon.className = state.originalIconClass;
     }
     state.element?.removeAttribute?.("aria-busy");
+    this.#paintBusyStatus("");
     this.#busy = false;
+  }
+
+  #paintBusyStatus(text) {
+    const node = this.element?.querySelector?.(".spf-provider-busy");
+    if (!node) return;
+    node.textContent = text || "";
+    node.hidden = !text;
   }
 
   /** Fields the GM edited on the connection being left, as form field names. */
@@ -1034,7 +1044,7 @@ export class ProviderSetupApp extends HandlebarsApplicationMixin(ApplicationV2) 
 
   /** Save/bind the displayed endpoint first, then populate model suggestions. */
   static async #onLoadModels(_event, target) {
-    const busy = this.#beginBusy(target);
+    const busy = this.#beginBusy(target, "SIMPLYSF2E.ProviderSetup.LoadingModels");
     if (!busy) return;
     try {
       const saved = await ProviderSetupApp.#saveSettings.call(this, {
@@ -1073,7 +1083,7 @@ export class ProviderSetupApp extends HandlebarsApplicationMixin(ApplicationV2) 
 
   /** Save first, then exercise the exact production request path. */
   static async #onSaveAndTest(_event, target) {
-    const busy = this.#beginBusy(target);
+    const busy = this.#beginBusy(target, "SIMPLYSF2E.ProviderSetup.SavingAndTesting");
     if (!busy) return;
     try {
       const jev = await ProviderSetupApp.#saveJevKey.call(this);

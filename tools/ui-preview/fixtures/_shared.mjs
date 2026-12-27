@@ -38,6 +38,7 @@ export function providerContext(overrides = {}) {
     connectionName: "OpenRouter",
     connections: [{ id: "c1", name: "OpenRouter", active: true }],
     canSwitchConnection: false,
+    providerTestStatus: null,
     providerReady: true,
     canAuthorizeApiKey: false,
     model: "anthropic/claude-sonnet-5",
@@ -98,7 +99,11 @@ export function progressAt(defs, activeIndex, extra = {}) {
     if (index > 0) clock += PREVIEW_STEP_MS[(index - 1) % PREVIEW_STEP_MS.length];
     applyStep(progress.steps, progress.steps[index].key);
   }
-  return progressView({ ...progress, ...extra });
+  clock += 4200;
+  const { encounterStatus, ...rest } = extra;
+  const view = progressView({ ...progress, ...rest }, undefined, { now: () => clock });
+  if (encounterStatus) view.encounterStatus = encounterStatus;
+  return view;
 }
 
 export const MONSTER_STEPS = [

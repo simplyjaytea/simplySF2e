@@ -175,6 +175,14 @@
   color: var(--spf-magenta);
 }
 
+.simplysf2e .spf-welcome-step-done {
+  color: var(--spf-text-muted);
+}
+
+.simplysf2e .spf-welcome-step-done > i {
+  color: var(--spf-success-fg);
+}
+
 /* Pending steps: the same small solid dot the shared .spf-step-pending i
    rule gives the progress list (S4). */
 .simplysf2e .spf-welcome-step-pending {
