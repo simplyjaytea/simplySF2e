@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  MIN_SYSTEM_VERSION, compareVersions, welcomeReadinessIssue, welcomeState, shouldAutoOpenWelcome
+  MIN_SYSTEM_VERSION, compareVersions, welcomePresetIdForBaseUrl, welcomeReadinessIssue, welcomeState, shouldAutoOpenWelcome
 } from "./welcome.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -70,6 +70,16 @@ assert.equal(shouldAutoOpenWelcome({ isGM: true, systemId: "sf2e", dismissed: tr
 assert.equal(shouldAutoOpenWelcome({ isGM: false, systemId: "sf2e", dismissed: false, providerReady: false }), false, "players never see it");
 assert.equal(shouldAutoOpenWelcome({ isGM: true, systemId: "pf2e", dismissed: false, providerReady: false }), false, "wrong system shows its own error instead");
 
+const welcomePresets = [
+  { id: "openrouter", baseUrl: "https://openrouter.ai/api/v1" },
+  { id: "ollama", baseUrl: "http://localhost:11434/v1" },
+  { id: "basalt", baseUrl: "http://localhost:8080/v1" }
+];
+assert.equal(welcomePresetIdForBaseUrl("http://localhost:8080/v1/", welcomePresets), "basalt", "a saved Basalt URL reopens on the Basalt tile");
+assert.equal(welcomePresetIdForBaseUrl("http://localhost:11434/v1", welcomePresets), "ollama");
+assert.equal(welcomePresetIdForBaseUrl("http://localhost:8080", welcomePresets), "", "another local port is not guessed onto a tile");
+assert.equal(welcomePresetIdForBaseUrl("", welcomePresets), "");
+
 // Every data-action in the template has a handler in the app.
 const template = readFileSync(join(root, "templates/welcome.hbs"), "utf8");
 const app = readFileSync(join(root, "scripts/welcome-app.mjs"), "utf8");
@@ -80,6 +90,7 @@ for (const action of actions) assert.match(app, new RegExp(`\\b${action}: Welcom
 // Connect writes the active connection (saveProviderConnection), so it must refuse
 // while a generation runs in another window, like Provider Setup's save/switch do.
 assert.match(app, /import \{ anotherRunInProgress \} from "\.\/app-base\.mjs";/, "Welcome imports the shared run check");
+assert.match(app, /#hydrateSavedConnection\(\)/, "Welcome reopens on the connection this browser already saved");
 const connectStart = app.indexOf("static async #onConnect()");
 const connectBody = app.slice(connectStart, app.indexOf("static #onSample", connectStart));
 assert.match(connectBody, /anotherRunInProgress\(this\)/, "Connect refuses while another window runs");

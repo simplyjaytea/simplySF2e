@@ -5,7 +5,7 @@ import {
 import { listProviderModels, testProviderConnection } from "./ai.mjs";
 import { sourceReadiness, describeMissingSources } from "./compendium.mjs";
 import { jevKeySource } from "./jev.mjs";
-import { welcomeReadinessIssue, welcomeState } from "./welcome.mjs";
+import { welcomePresetIdForBaseUrl, welcomeReadinessIssue, welcomeState } from "./welcome.mjs";
 import {
   findProviderPreset, resolveModelChoice, restoreProviderConnection,
   saveProviderConnection, snapshotProviderConnection
@@ -40,6 +40,7 @@ export class WelcomeApp extends HandlebarsApplicationMixin(ApplicationV2) {
   #errorMessage = "";
   #focusTarget = null;
   #advancedOpen = false;
+  #hydrated = false;
 
   constructor(options = {}, openGenerator = null) {
     super(options);
@@ -98,7 +99,24 @@ export class WelcomeApp extends HandlebarsApplicationMixin(ApplicationV2) {
     return !(current.hasConfiguredApiKey && normalizeApiBaseUrl(current.baseUrl) === normalizeApiBaseUrl(baseUrl));
   }
 
+  /** Show the connection this browser already saved, including a local server. */
+  #hydrateSavedConnection() {
+    if (this.#hydrated) return;
+    this.#hydrated = true;
+    let current;
+    try { current = getProviderRequestConfig(); }
+    catch { return; }
+    if (!current?.baseUrl) return;
+    const presets = WELCOME_PROVIDER_IDS.map((id) => this.#preset(id));
+    const match = welcomePresetIdForBaseUrl(current.baseUrl, presets);
+    if (!match) return;
+    this.#selectedId = match;
+    this.#baseUrl = current.baseUrl;
+    this.#model = current.model || this.#preset(match).model;
+  }
+
   async _prepareContext() {
+    this.#hydrateSavedConnection();
     const state = welcomeState({
       systemId: game.system?.id,
       systemVersion: game.system?.version,

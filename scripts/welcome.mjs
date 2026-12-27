@@ -58,6 +58,19 @@ export function welcomeState({
   };
 }
 
+/**
+ * Welcome tile for a saved API Base URL. Exact preset addresses only, so a
+ * custom local port does not light Ollama, LM Studio, or Basalt.
+ * @returns {string} preset id, or "" when no Welcome tile owns that address
+ */
+export function welcomePresetIdForBaseUrl(baseUrl, presets = []) {
+  const canon = (value) => String(value ?? "").trim().replace(/\/+$/, "").toLowerCase();
+  const url = canon(baseUrl);
+  if (!url) return "";
+  const match = presets.find((preset) => canon(preset?.baseUrl) === url);
+  return match?.id ?? "";
+}
+
 /** One readiness warning at most: provider setup has its own form and errors. */
 export function welcomeReadinessIssue(state) {
   if (!state?.system?.ready) return "system";
