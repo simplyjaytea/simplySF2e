@@ -56,7 +56,7 @@ Use the **Welcome** window for first-run setup:
    | **Anthropic via OpenRouter** (Advanced) | `https://openrouter.ai/api/v1` | Choose an `anthropic/*` model |
 
    Hosted providers sit in one row. Ollama, LM Studio and Basalt sit under **This computer**. **Advanced** holds Anthropic, Jev and TypeSafe. Their setup is in the full **AI Provider Setup** window, opened with **Set up AI connection**.
-2. Paste the provider's API key. Ollama and other local keyless servers show their **API Base URL** instead.
+2. Paste the provider's API key. Ollama, LM Studio and Basalt need no key. They show the **API Base URL** and a four-step checklist for the model on this computer. Follow that checklist before you click **Connect**.
 3. Click **Connect** (or press Enter in the key/URL field). Connect loads the provider's models through `/models`. It uses the preset's default only when that exact ID is listed. Otherwise, pick a returned model and click **Test & connect**. The chosen model gets a small connection test. If Connect fails, it restores your previous connection when possible.
 4. Click **Generate a sample monster** to open a level-1 Monster preview with a fixed sample prompt. Nothing is created until you click **Create actor**.
 
@@ -66,23 +66,27 @@ For named connections, custom endpoints, manual model IDs or saving without a te
 
 **Keys are tied to one exact endpoint.** When you save, the key is authorized only for the API Base URL shown in the window. If you later change the URL without entering a new key, the old key is cleared, so it is never sent to a different service. If the generator ever says "Stored API key is not authorized for the current API Base URL and will not be sent", it shows the endpoint and an **Authorize for this endpoint** button. Click it only if that endpoint is the one you meant.
 
-**Local and keyless providers.** Addresses on `localhost`, `*.local`, or private network ranges (for example `127.x`, `10.x`, `192.168.x`) are treated as local, and no key is required for them. Choosing Ollama, LM Studio, Basalt or Custom in AI Provider Setup shows a four-step checklist, with **Copy** for this Foundry address:
+**Local and keyless providers.** Addresses on `localhost`, `*.local`, or private network ranges (for example `127.x`, `10.x`, `192.168.x`) need no API key. Welcome and AI Provider Setup both show the same four-step checklist when you pick a local server. **Copy** copies this Foundry address: the scheme and host only, such as `https://foundry.example.com`, with no `/game` path.
 
-- **Ollama:** add your Foundry address to `OLLAMA_ORIGINS`.
-- **LM Studio:** enable CORS (Developer → Server Settings, or `lms server start --cors`) and authentication.
-- **Basalt:** start it with `--cors-origin` and your Foundry address, or put that address under `cors-origin` in its server config.
-- The local server must already be running before you test or generate.
-- A Foundry page served over **HTTPS** cannot call a provider on plain **HTTP** at a network address: browsers block that request. The exception is your own computer: `localhost`, `127.x` and `[::1]` providers (Ollama, LM Studio, Basalt) work from an HTTPS page in Chrome, Firefox and the Foundry desktop app. Safari still blocks them; there, serve the provider over HTTPS or open Foundry over HTTP on the same trusted network.
+A Foundry page served over **HTTPS** can call a model on this same computer at `http://localhost`, `http://127.x` or `http://[::1]` in Chrome, Firefox and the Foundry desktop app. It cannot call plain `http://` on another machine, including a `192.168.x` address. Safari still blocks `localhost` from an HTTPS page. In Safari, serve the model over HTTPS, or open Foundry over HTTP.
 
-**Foundry on a server, the model on your computer.** The module runs in your browser, so `localhost` is the computer you are sitting at, not the machine that hosts Foundry. Your own computer can do the AI work while Foundry runs on a VPS or a hosting service:
+**Set up a model on this computer.** Do this on the computer whose browser has Foundry open. Foundry itself can stay on a VPS or a hosting service. `localhost` means that computer, not the Foundry server.
 
-1. Install Ollama, LM Studio or Basalt on your computer and download a model. Basalt runs on NVIDIA Blackwell cards, such as the RTX 50 series.
-2. Allow your Foundry address and nothing else. For Ollama, set `OLLAMA_ORIGINS` to the address AI Provider Setup shows (for example `https://foundry.example.com`), then restart Ollama. For Basalt, start it with `--cors-origin` and that address, and leave its host at the default, `127.0.0.1`. Do not use `*`: it lets every website you visit use your model.
-3. Give the model room. Ollama's default context window is 4,096 tokens, which can cut off the module's longer requests. Set `OLLAMA_CONTEXT_LENGTH` to 8192 or more if your graphics card has the memory. Basalt's `--max-context` already defaults to 8,192.
-4. In Foundry, on that computer, open AI Provider Setup and choose your server: **Ollama** (`http://localhost:11434/v1`), **LM Studio** (`http://localhost:1234/v1`) or **Basalt** (`http://localhost:8080/v1`). Copy the Foundry address the checklist shows, finish that server's CORS step, press **Load models**, pick a model and press **Save & test**.
-5. If the browser asks whether the site may reach apps or devices on your computer or local network (Chrome and Edge 142 and later ask once), allow it. If you blocked it, turn local network access back on in the site's settings.
+1. Install one server on this computer and download a model:
+   - **Ollama**, default address `http://localhost:11434/v1`
+   - **LM Studio**, default address `http://localhost:1234/v1`
+   - **Basalt**, default address `http://localhost:8080/v1`, on NVIDIA Blackwell cards such as the RTX 50 series
+2. Start the server and leave it running. Basalt should stay on `127.0.0.1`.
+3. In Foundry, open **Welcome** or **AI Provider Setup**. Under **This computer**, pick the server you started. The checklist shows this Foundry address. Press **Copy**.
+4. Allow only that address:
+   - **Ollama:** set `OLLAMA_ORIGINS` to the copied address, then restart Ollama. On Windows, set the `OLLAMA_ORIGINS` user environment variable, quit Ollama from the tray, and start it again. On macOS or Linux, run `OLLAMA_ORIGINS=https://foundry.example.com ollama serve`, using your copied address. Do not use `*`.
+   - **LM Studio:** turn on CORS in Developer → Server Settings, or start the server with `lms server start --cors`. Leave authentication as LM Studio requires.
+   - **Basalt:** start it with `--cors-origin` and the copied address, or put that address in `cors-origin` in its server config.
+5. Give the model at least 8,192 tokens of context. Ollama's default is 4,096, which can cut off a long request. Set `OLLAMA_CONTEXT_LENGTH` to 8192 or more if the graphics card has the memory. Basalt's `--max-context` already defaults to 8,192.
+6. If the browser asks to let this site reach apps on this computer, choose **Allow**. Chrome and Edge 142 and later ask once. If you blocked it, turn local network access back on in the site settings.
+7. Press **Connect** in Welcome, or **Load models** and **Save & test** in AI Provider Setup. Pick the model the server lists. Then generate.
 
-Only the browser on that computer reaches the model. The connection URL stays in that browser, so a co-GM on another computer keeps their own route and their own `localhost`. Keep the computer and the model server running while you generate. A local server builds an encounter's creatures one at a time. If the local server does not answer, the error names the three checks on this computer. The browser hides which one failed.
+The model runs only while that computer and that server stay on. A co-GM on another computer uses their own `localhost`, not yours. Encounters build one creature at a time on a local server. If the server does not answer, the error names the checks above. The browser does not say which check failed.
 
 **Saved connections (the connection bank).** You can keep several named connections, for example a hosted model and a local one, and switch between them.
 
@@ -338,8 +342,9 @@ When a run fails, the red error box in the Generator, Item Forge, Shop or Treasu
 | "Stored API key is not authorized for the current API Base URL and will not be sent." | The URL changed after the key was saved. Check the endpoint shown, then click **Authorize for this endpoint**, or re-enter the key and click **Save & test**. |
 | "No model is set." | Enter a model in AI Provider Setup, or use **Load models**. |
 | An error from the provider with a status code (for example 401, 404, 429, 5xx) | 401/403: check the key and authorize it for this endpoint. 404: check the API Base URL and the exact model ID. 429: wait, or check your account's quota and billing. 5xx: the provider is having trouble, so retry shortly. SimplySF2e may retry a 429 or 5xx response once automatically. When the provider asks for a wait longer than 30 seconds, it stops at once instead of retrying. |
-| "Could not reach the AI provider: …" | Wrong URL, the server is not running, or (for local servers) CORS is not enabled or the browser was not allowed to reach the server. See the Ollama, LM Studio and Basalt notes and "Foundry on a server, the model on your computer" above. |
-| "Foundry is open over https://, but the AI provider address starts with http://…" | Browsers block this. Serve the provider over HTTPS, or open Foundry over HTTP on a trusted local network. |
+| "Could not reach the AI provider: …" | Wrong URL, the server is not running, or (for local servers) CORS is not enabled or the browser was not allowed to reach the server. See "Set up a model on this computer" above. |
+| "Could not reach the model on this computer: …" | Start the local server, allow the Foundry address the checklist shows, and allow the browser prompt if it appears. Then Connect or Save & test again. |
+| "Foundry is open over https://, but the AI provider address starts with http://…" | The address is not this computer. Use `http://localhost`, `http://127.0.0.1`, or an `https://` provider. A `192.168.x` address stays blocked from an HTTPS Foundry page. Safari also blocks localhost; use Chrome, Firefox, or the Foundry desktop app. |
 | "This run used its …-token budget and stopped." | Raise **Run token budget**, or set it to 0 to disable the limit. Then start a new run. |
 | "This run passed its time limit and stopped." | Raise **Run deadline (minutes)**, or set it to 0 to disable the limit. Then start a new run. |
 | "The AI provider sent no data for N seconds, so the request was stopped." | Check the model name and the provider's status. For a local model, make sure it is loaded and the server is not busy. Then retry, or raise **Request timeout (seconds)**. |

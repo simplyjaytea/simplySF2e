@@ -101,7 +101,7 @@
       "StaleConnection": "The active connection changed in another window. This form was reloaded; check it and save again.",
       "ChooseProvider": "Choose provider",
       "LocalLead": "The browser on this computer talks to the model. Foundry can stay on a server.",
-      "LocalAllowOrigin": "Allow this Foundry address, and nothing else.",
+      "LocalAllowOrigin": "Copy this Foundry address. It is the site only, with no page path.",
       "CopyOrigin": "Copy",
       "OriginCopied": "Foundry address copied.",
       "OriginCopyFailed": "Could not copy. Select {origin} and copy it yourself.",
@@ -110,9 +110,9 @@
       "LocalStartLmStudio": "Start the LM Studio server on this computer.",
       "LocalStartBasalt": "Start Basalt on this computer. Keep it on 127.0.0.1.",
       "LocalStartCustom": "Start the local server on this computer.",
-      "LocalServerOllama": "Add that address to OLLAMA_ORIGINS, then restart Ollama.",
-      "LocalServerLmStudio": "Enable CORS (Developer → Server Settings, or lms server start --cors) and authentication.",
-      "LocalServerBasalt": "Start Basalt with --cors-origin and that address.",
+      "LocalServerOllama": "Set OLLAMA_ORIGINS to that address, then restart Ollama. Do not use *.",
+      "LocalServerLmStudio": "Turn on CORS in LM Studio: Developer, Server Settings, or lms server start --cors.",
+      "LocalServerBasalt": "Restart Basalt with --cors-origin and that address. Leave it on 127.0.0.1.",
       "LocalServerCustom": "The server's CORS settings must allow that address.",
       "LocalContextOllama": "Give the model at least 8,192 tokens of context. Ollama's default is 4,096.",
       "LocalContextLmStudio": "Give the model at least 8,192 tokens of context.",
@@ -261,6 +261,12 @@
       "Disable": "Don't show for updates",
       "Earlier": "Earlier changes ({count})",
       "Note": {
+        "LocalGuide": {
+          "Title": "Clearer local model setup",
+          "B1": "Copy takes the Foundry site address, with no page path.",
+          "B2": "Each local server step says what to change and restart.",
+          "B3": "A failed local connection lists the checks to try again."
+        },
         "WelcomeLocal": {
           "Title": "Welcome splits hosted and local AI",
           "B1": "Hosted providers and this computer sit in two groups.",
@@ -1367,7 +1373,7 @@
       "ApiServerHint": "The provider is unavailable or had an internal error. Wait a few minutes and try again, or check its status page.",
       "ApiRequestHint": "Check the API Base URL and the model name, then try again.",
       "NetworkError": "Could not reach the AI provider: {message}. Check the API Base URL and your internet connection. For a local or self-hosted provider, make sure it is running and allows requests from Foundry (CORS), and that the browser may reach it: allow its local network prompt, or turn local network access on in this site's settings.",
-      "LocalNetworkError": "Could not reach the model on this computer: {message}. The browser hides whether the server is stopped, CORS refused {origin}, or the local-network prompt was blocked. Start the server, allow that Foundry address, then try again.",
+      "LocalNetworkError": "Could not reach the model on this computer: {message}. Check that the server is running, that it allows {origin}, and that the browser may reach apps on this computer. Then try again.",
       "InvalidResponse": "The AI provider sent back a reply the module could not read. Check that the API Base URL points to the provider's chat API, which usually ends in /v1.",
       "EmptyResponse": "The AI provider sent back an empty answer. Check the provider's status page and the model name, then try again.",
       "ReasoningWithoutJson": "The AI sent back reasoning text but no answer. Try again. If it keeps happening, choose a different model.",
