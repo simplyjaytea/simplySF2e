@@ -1,7 +1,7 @@
 import {
   MODULE_ID, SETTINGS, apiBaseUrlCredentialInfo, createProviderConnection, deleteProviderConnection,
   ensureProviderBank, getActiveCostProfiles, getActiveProviderPrices, getJevRequestConfig, getProviderAuthWarningKey, getProviderRequestConfig,
-  normalizeApiBaseUrl, selectProviderConnection
+  isLikelyKeylessLocalEndpoint, normalizeApiBaseUrl, selectProviderConnection
 } from "./settings.mjs";
 import { COST_PROFILE_IDS, COST_PROFILE_LABEL_KEYS, costProfilesKey, profilesFromForm } from "./cost-profiles.mjs";
 import {
@@ -285,11 +285,15 @@ export class ProviderSetupApp extends HandlebarsApplicationMixin(ApplicationV2) 
     const pricesSummary = (prices.inputPerM == null && prices.outputPerM == null)
       ? null
       : { input: prices.inputPerM == null ? "—" : `$${prices.inputPerM}`, output: prices.outputPerM == null ? "—" : `$${prices.outputPerM}` };
+    const providers = PROVIDER_PRESETS.map((provider) => ({
+      ...provider,
+      selected: provider.id === selected
+    }));
     return {
-      providers: PROVIDER_PRESETS.map((provider) => ({
-        ...provider,
-        selected: provider.id === selected
-      })),
+      providers,
+      hostedProviders: providers.filter((provider) => provider.id === "deepseek" || provider.id === "openai" || provider.id === "openrouter"),
+      localProviders: providers.filter((provider) => provider.id === "ollama" || provider.id === "lmstudio" || provider.id === "basalt"),
+      customProvider: providers.find((provider) => provider.id === "custom"),
       connections: state.connections,
       connectionName: state.connectionName,
       canDeleteConnection: state.connections.length > 1,
@@ -1052,8 +1056,15 @@ export class ProviderSetupApp extends HandlebarsApplicationMixin(ApplicationV2) 
       });
     } catch (err) {
       console.error("simplysf2e | provider model discovery failed", err);
-      ui.notifications.error("SIMPLYSF2E.ProviderSetup.ModelsFailed", {
-        localize: true, format: { message: err?.message ?? String(err) }, escape: true
+      const baseUrl = this.element?.querySelector?.("[name='apiBaseUrl']")?.value ?? getProviderRequestConfig().baseUrl;
+      const local = isLikelyKeylessLocalEndpoint(baseUrl);
+      ui.notifications.error(local ? "SIMPLYSF2E.ProviderSetup.ModelsFailedLocal" : "SIMPLYSF2E.ProviderSetup.ModelsFailed", {
+        localize: true,
+        format: {
+          message: err?.message ?? String(err),
+          ...(local ? { origin: localFoundryOrigin() } : {})
+        },
+        escape: true
       });
     } finally {
       this.#endBusy(busy);

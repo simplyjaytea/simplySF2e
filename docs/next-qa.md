@@ -108,3 +108,13 @@ Queued for the milestone PR that carries the UI revamp:
 | Copy origin, 35.2 | Copy puts that address on the clipboard. A blocked clipboard names the address to copy by hand. |
 | Per-browser URL, 35.3 | GM A saves `http://localhost:11434/v1`. GM B, in another browser, still has their own URL and model. |
 | Local miss, 35.4 | Stop the local server and press Save & test. The error lists the server, the Foundry address, and the browser permission, and does not claim which check failed. |
+
+## Setup and recovery copy (2026-12-27)
+
+| Workflow | Checks to run in Foundry |
+| --- | --- |
+| Provider Setup groups, 36.1 and 12j.2 | Hosted and This computer are separate groups. Custom is a full row and still shows the four local steps. |
+| Credential warning, 36.2 and 16.8 | A saved URL with a secret says it is stored with this browser's connection, and asks the GM to put the secret in the API key field. |
+| Recovery copy, 36.3, 36.4 and 36.9 | A missing model names Provider Setup and Welcome. Load models on a stopped local server lists the same three checks as Save & test. A run budget stop names the cost profile and Module Settings. |
+| Empty states, 36.5, 36.6, 36.7 and 12.4 | Shop no-stock names Generate shop and offers no bug report. An empty Sources category does not use the world-empty sentence. A long preset name wraps. Empty prompts name their field. |
+| What's new, 36.8 | The three 2026-12-27 local-setup notes are one note. This pass has its own note. |

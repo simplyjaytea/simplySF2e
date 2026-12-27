@@ -17,7 +17,7 @@
       },
       "ApiKey": {
         "Name": "API Key",
-        "Hint": "API key for the current API Base URL. It stays in this browser and is never synced to the world or other users. Manage it through AI Provider Setup, which masks the value and authorizes it only for the displayed endpoint. Leave blank for a keyless local server such as Ollama or LM Studio."
+        "Hint": "API key for the current API Base URL. It stays in this browser and is never synced to the world or other users. Manage it through AI Provider Setup, which masks the value and authorizes it only for the displayed endpoint. Leave blank for a keyless local server such as Ollama, LM Studio or Basalt."
       },
       "JevApiKey": {
         "Name": "Jev API Key",
@@ -100,6 +100,8 @@
       "BusySwitch": "A run is in progress. Wait for it to finish before switching connections.",
       "StaleConnection": "The active connection changed in another window. This form was reloaded; check it and save again.",
       "ChooseProvider": "Choose provider",
+      "Hosted": "Hosted",
+      "ThisComputer": "This computer",
       "LocalLead": "The browser on this computer talks to the model. Foundry can stay on a server.",
       "LocalAllowOrigin": "Copy this Foundry address. It is the site only, with no page path.",
       "CopyOrigin": "Copy",
@@ -131,6 +133,7 @@
       "LoadModels": "Load models",
       "ModelsLoaded": "Loaded {count} available model IDs. Choose one from the Model field.",
       "ModelsFailed": "Could not load models: {message}. Check the API Base URL and API key, then try again.",
+      "ModelsFailedLocal": "Could not load models: {message}. Check that the server is running, that it allows {origin}, and that the browser may reach apps on this computer. Then try again.",
       "ModelsEmpty": "The provider returned no model IDs. For LM Studio, load a model or enable Just-In-Time loading; otherwise enter the exact ID manually.",
       "ModelsInvalid": "The provider's model-list response was not valid JSON.",
       "ApiKeyLabel": "API key (this browser only)",
@@ -187,10 +190,10 @@
       "Configure": "Configure AI provider",
       "TestConnection": "Test provider connection",
       "InvalidBaseUrl": "Enter a complete HTTP or HTTPS API Base URL.",
-      "BaseUrlHasUserinfo": "The API Base URL contains a user name or password. Every player's browser can read this URL. Remove them and enter the secret in the API key field.",
-      "BaseUrlHasSecret": "The API Base URL contains a secret in its query string ({name}). Every player's browser can read this URL. Remove that parameter and enter the secret in the API key field.",
-      "StoredUrlHasUserinfo": "This saved URL contains a user name or password, and every player's browser can read it. Remove them here, put the secret in the API key field, and save. Then change that password at the provider.",
-      "StoredUrlHasSecret": "This saved URL contains a secret in its query string ({name}), and every player's browser can read it. Remove that parameter here, put the secret in the API key field, and save. Then replace that key at the provider.",
+      "BaseUrlHasUserinfo": "The API Base URL contains a user name or password. This URL is saved with this browser's connection. Remove them and enter the secret in the API key field.",
+      "BaseUrlHasSecret": "The API Base URL contains a secret in its query string ({name}). This URL is saved with this browser's connection. Remove that parameter and enter the secret in the API key field.",
+      "StoredUrlHasUserinfo": "This saved URL contains a user name or password, and it is stored with this browser's connection. Remove them here, put the secret in the API key field, and save. Then change that password at the provider.",
+      "StoredUrlHasSecret": "This saved URL contains a secret in its query string ({name}), and it is stored with this browser's connection. Remove that parameter here, put the secret in the API key field, and save. Then replace that key at the provider.",
       "Saved": "Saved {provider} with model {model}.",
       "SavedAuthorized": "Saved {provider} with model {model}; the key is authorized for this endpoint.",
       "SavedNeedsKey": "Saved {provider} with model {model}, but this remote provider still needs an API key.",
@@ -261,23 +264,19 @@
       "Disable": "Don't show for updates",
       "Earlier": "Earlier changes ({count})",
       "Note": {
-        "LocalGuide": {
-          "Title": "Clearer local model setup",
-          "B1": "Copy takes the Foundry site address, with no page path.",
-          "B2": "Each local server step says what to change and restart.",
-          "B3": "A failed local connection lists the checks to try again."
+        "SetupFixes": {
+          "Title": "Clearer setup and recovery",
+          "B1": "Provider Setup groups Hosted and This computer. Custom stays a full row.",
+          "B2": "Missing model, local model list, and run budget errors name the fix.",
+          "B3": "A saved URL with a secret says the URL is stored in this browser.",
+          "B4": "An empty description names its field. An empty shop stock offers no bug report."
         },
-        "WelcomeLocal": {
-          "Title": "Welcome splits hosted and local AI",
-          "B1": "Hosted providers and this computer sit in two groups.",
-          "B2": "Ollama, LM Studio and Basalt are on the first screen.",
-          "B3": "A local choice shows the same setup steps and Copy."
-        },
-        "LocalSetup": {
-          "Title": "Local AI setup on this computer",
-          "B1": "Provider Setup lists the steps for a model on this computer.",
-          "B2": "Copy puts this Foundry address on the clipboard.",
-          "B3": "Each browser keeps its own connection URL and model."
+        "LocalModelSetup": {
+          "Title": "Local AI on this computer",
+          "B1": "Welcome and Provider Setup group Hosted and This computer.",
+          "B2": "A local choice shows four steps. Copy takes this Foundry address, the site only.",
+          "B3": "Each browser keeps its own connection URL and model.",
+          "B4": "A failed local connection lists the checks to try again."
         },
         "LocalAi": {
           "Title": "AI on your own computer",
@@ -449,7 +448,7 @@
           "B2": "Creature spellcasters keep their cantrips at cantrip rank.",
           "B3": "Re-leveling a creature far down no longer gives zero or negative AC, saves or damage.",
           "B4": "Reskinning a world creature makes a fresh copy: full health, no conditions, GM-only ownership.",
-          "B5": "An API Base URL containing a password or key is refused, because players can read it."
+          "B5": "An API Base URL containing a password or key is refused when you save."
         },
         "TidierWindows": {
           "Title": "Tidier windows",
@@ -826,14 +825,14 @@
       "RollbackEncounterActor": "Encounter actor",
       "OpenCharacter": "Open character",
       "DismissReview": "Dismiss report",
-      "NoApiKey": "No API key is saved for this remote provider. Add one in AI Provider Setup, or use a keyless local Ollama or LM Studio endpoint.",
+      "NoApiKey": "No API key is saved for this remote provider. Add one in AI Provider Setup, or use a keyless local Ollama, LM Studio or Basalt endpoint.",
       "ApiKeyNotAuthorized": "The stored API key is not authorized for the current endpoint, so it will not be sent. Authorize it for this endpoint in AI Provider Setup.",
       "ApiKeyEndpoint": "Endpoint:",
       "AuthorizeApiKey": "Authorize for this endpoint",
       "ApiKeyAuthorized": "API key authorized for the current endpoint.",
       "ApiKeyAuthorizationFailed": "The API endpoint changed before authorization completed. Review it and try again.",
-      "StoredUrlUserinfo": "The saved provider URL contains a user name or password that every player's browser can read. Open AI Provider Setup to remove it, then change that password at the provider.",
-      "StoredUrlSecret": "The saved provider URL contains a secret in its query string ({name}) that every player's browser can read. Open AI Provider Setup to remove it, then replace that key at the provider.",
+      "StoredUrlUserinfo": "The saved provider URL contains a user name or password stored with this browser's connection. Open AI Provider Setup to remove it, put the secret in the API key field, then change that password at the provider.",
+      "StoredUrlSecret": "The saved provider URL contains a secret in its query string ({name}) stored with this browser's connection. Open AI Provider Setup to remove it, put the secret in the API key field, then replace that key at the provider.",
       "ProviderReady": "Provider configuration is ready",
       "CompendiumContent": "Compendium content",
       "JevRow": "Fast picks: Jev",
@@ -1156,6 +1155,7 @@
       "Heritages": "Heritages",
       "Default": "default",
       "NonePacksFound": "No compendium packs with matching content were found in this world. Install an SF2e or homebrew compendium pack, then reopen this window.",
+      "NoneInCategory": "No compendium packs with matching content were found for this category.",
       "BestiaryActors": "Bestiary Actors",
       "Save": "Save",
       "Reset": "Reset to defaults",
@@ -1359,9 +1359,12 @@
     },
     "Errors": {
       "GMOnly": "Only a GM can use SimplySF2e generation and provider setup. Ask a GM to do this.",
-      "NoPrompt": "Fill in the Describe box first, then try again.",
+      "NoPrompt": "Describe the creature first.",
+      "NoPromptNpc": "Describe the NPC first.",
+      "NoPromptCharacter": "Describe the character first.",
+      "NoPromptReskin": "Fill in the Reskin theme first.",
       "NoBaseUrl": "No API Base URL is set. Open AI Provider Setup and enter your provider's address. It is also under Welcome > Advanced.",
-      "NoModel": "No model is set. Enter a model name in AI Provider Setup (also under Welcome > Advanced) or Module Settings → SimplySF2e, then try again.",
+      "NoModel": "No model is set. Enter a model name in AI Provider Setup, also under Welcome, Advanced, then try again.",
       "InsecureKeyEndpoint": "This AI address starts with http://, so your API key would travel unencrypted. The key was not sent. Use an https:// address, or a provider on this computer or your local network.",
       "MixedContentProvider": "Foundry is open over https://, but the AI provider address starts with http://, and the browser blocks that. Use an https:// API Base URL in AI Provider Setup, or open Foundry over http:// if both are on your local network. AI Provider Setup is also under Welcome > Advanced.",
       "ApiError": "The AI provider returned an error ({status}): {detail} {hint}",
@@ -1378,7 +1381,7 @@
       "EmptyResponse": "The AI provider sent back an empty answer. Check the provider's status page and the model name, then try again.",
       "ReasoningWithoutJson": "The AI sent back reasoning text but no answer. Try again. If it keeps happening, choose a different model.",
       "Truncated": "The AI ran out of room before finishing its answer. Try again, use a shorter prompt, or choose a different model. Raise Max response tokens in Module Settings only if its value is below {max}.",
-      "RunBudgetExceeded": "This run used its {limit}-token budget and stopped. To allow more, raise Run token budget in Module Settings → SimplySF2e (0 turns the limit off), then start a new run.",
+      "RunBudgetExceeded": "This run used its {limit}-token budget and stopped. To allow more, raise the active cost profile's token budget in AI Provider Setup, or raise Run token budget in Module Settings, SimplySF2e. 0 turns the limit off. Then start a new run.",
       "RunDeadline": "This run passed its time limit and stopped. To allow more time, raise Run deadline (minutes) in Module Settings → SimplySF2e (0 turns the limit off), then start a new run.",
       "Timeout": "The AI provider sent no data for {seconds} seconds, so the request was stopped. Check the API Base URL and the provider's status. If the provider is slow, raise Request timeout (seconds) in Module Settings → SimplySF2e, then try again.",
       "Cancelled": "Generation cancelled.",
@@ -1420,10 +1423,10 @@
       "Rarity": "Rarest stock",
       "Generate": "Generate shop",
       "GenerateAnotherVersion": "Generate another shop",
-      "NoPrompt": "Describe the shop first.",
+      "NoPrompt": "Say what the shop sells, and who runs it, first.",
       "NoEquipmentPack": "No equipment compendium is enabled. Check Compendium Sources.",
       "NoCandidates": "No equipment at this level and rarity was found in your compendiums. Raise Rarest stock or Shop level, or enable more packs in Compendium Sources.",
-      "NoStock": "None of the chosen items could be stocked. Press Generate again.",
+      "NoStock": "None of the chosen items could be stocked. Press {button}.",
       "EmptyHint": "Describe the shop, then press Generate shop to stock it from your sf2e equipment compendium.",
       "ProgressConcept": "Naming the shop",
       "ProgressCandidates": "Finding matching items",

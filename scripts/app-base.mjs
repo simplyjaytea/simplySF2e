@@ -53,9 +53,9 @@ export function anotherRunInProgress(self) {
 
 /**
  * Non-blocking status-bar warning when the saved provider URL itself carries a
- * credential (userinfo or a key-like query parameter): every connected player's
- * browser can read the world-saved URL, so the tool windows surface the same
- * warning Provider Setup shows in its form. `state` is a getProviderRequestConfig()
+ * credential (userinfo or a key-like query parameter). The live URL is stored
+ * with this browser's connection, so the tool windows surface the same warning
+ * Provider Setup shows in its form. `state` is a getProviderRequestConfig()
  * result; the reason comes from it, the parameter name from a fresh scan.
  */
 export function baseUrlCredentialWarning(state = getProviderRequestConfig()) {

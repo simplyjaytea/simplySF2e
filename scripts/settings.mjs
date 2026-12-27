@@ -452,8 +452,8 @@ function findSecretQueryName(url) {
 
 /**
  * Why an API Base URL must not be saved, or null. "userinfo" = user:pass@ in the
- * URL; "query-secret" = a key-like query parameter name. The world setting is
- * readable by every player, so credentials belong in the client-scoped API key.
+ * URL; "query-secret" = a key-like query parameter name. The live URL is saved
+ * with this browser's connection, so credentials belong in the API key field.
  * Unparseable input returns null (the protocol check reports it).
  */
 export function apiBaseUrlCredentialReason(value) {

@@ -300,6 +300,9 @@ Provider Setup fold `details[data-section='cost-profiles']`, from `ProviderSetup
 | `costProfilesOpen` | boolean | Fold open. Also forced open while `costProfileError` is set. | `false` |
 | `costProfileError` | string or null | Budget or width validation message. | `null` |
 | `localCostProfile` | boolean | Show the local-server width note. | `true` for Ollama and LM Studio fixtures |
+| `hostedProviders` | tile[] | DeepSeek, OpenAI, OpenRouter. | `providerSetup()` in `fixtures/dialogs.mjs` |
+| `localProviders` | tile[] | Ollama, LM Studio, Basalt. | same |
+| `customProvider` | tile | Custom, rendered as a full row under the two groups. | same |
 | `showLocalHint` | boolean | Show the local checklist. | `true` for Ollama, LM Studio, Basalt and Custom |
 | `localFoundryOrigin` | string | This page's origin, shown for Copy. | `http://localhost:30000` in the harness |
 | `localStartStep` | string | Step 1, already localized for the chosen server. | Basalt: start and keep 127.0.0.1 |

@@ -40,7 +40,7 @@
 
 .simplysf2e .spf-manage-list li {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--spf-space-sm);
   padding: var(--spf-space-xs) var(--spf-space-xs) var(--spf-space-xs) var(--spf-space-sm);
   border-radius: var(--spf-radius);
@@ -58,12 +58,10 @@
 .simplysf2e .spf-manage-name {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
   color: var(--spf-text);
   font-size: var(--spf-text-sm);
   font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .simplysf2e .spf-manage-buttons {

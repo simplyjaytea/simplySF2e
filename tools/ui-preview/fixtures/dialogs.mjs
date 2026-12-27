@@ -67,6 +67,9 @@ function providerSetup(selected, patch = {}) {
   const connectionName = patch.connectionName ?? "OpenRouter";
   return {
     providers: PROVIDER_PRESETS.map((provider) => ({ ...provider, selected: provider.id === selected })),
+    hostedProviders: PROVIDER_PRESETS.filter((provider) => ["deepseek", "openai", "openrouter"].includes(provider.id)).map((provider) => ({ ...provider, selected: provider.id === selected })),
+    localProviders: PROVIDER_PRESETS.filter((provider) => LOCAL_PRESETS.includes(provider.id)).map((provider) => ({ ...provider, selected: provider.id === selected })),
+    customProvider: { ...PROVIDER_PRESETS.find((provider) => provider.id === "custom"), selected: selected === "custom" },
     connections: [
       { id: "c1", name: connectionName, active: true },
       { id: "c2", name: "Home Ollama", active: false }
