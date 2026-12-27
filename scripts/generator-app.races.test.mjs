@@ -288,6 +288,7 @@ const npc = (uuid, name = "Source") => ({
 {
   const app = makeApp();
   app._test_concept = memberConcept("Dock Guard");
+  app._test_resolved = { abilities: [], spells: [], feats: [], equipment: [], loot: [] };
   app._test_manifest = { mode: "monster", complete: true };
   app._test_previewMeta = { mode: "monster" };
   assert.equal(app._test_creaturePreviewActive(), true);

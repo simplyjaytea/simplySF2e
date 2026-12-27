@@ -38,12 +38,14 @@ const DEFAULT_AI = {
  * token rows and progress detail; a missing label stays undefined, so a
  * headless caller can omit them.
  */
-function makeContext({ ai, labels, onStep, onDraft, onProgress, onTokens, signal } = {}) {
+function makeContext({ ai, labels, onStep, onDraft, onMemberStart, onMemberDone, onProgress, onTokens, signal } = {}) {
   return {
     ai: { ...DEFAULT_AI, ...ai },
     labels: labels ?? {},
     onStep,
     onDraft,
+    onMemberStart,
+    onMemberDone,
     onProgress: onProgress ?? (() => {}),
     onTokens: onTokens ?? (() => {}),
     signal
@@ -432,13 +434,17 @@ export async function generateEncounter(input) {
   const memberAbort = new AbortController();
   const memberSignal = AbortSignal.any([ctx.signal, memberAbort.signal].filter(Boolean));
   inheritRunBudget(ctx.signal, memberSignal); // encounter members share the encounter run's budget
-  // Several creatures run at once, so the progress list counts finished
-  // creatures: step N is active until N creatures are done.
+  // Several creatures run at once. Each member is marked active when its
+  // pipeline starts and done only when that pipeline returns. A sibling
+  // finishing must not mark another member done.
   let finished = 0;
-  await ctx.onStep?.("member0", {});
-  const members = await runPool(composition.members.length, encounterConcurrency({ local, width: input.concurrency }), async (i) => {
+  let building = 0;
+  const total = composition.members.length;
+  const members = await runPool(total, encounterConcurrency({ local, width: input.concurrency }), async (i) => {
     const slot = composition.members[i];
     throwIfCancelled(ctx);
+    building += 1;
+    await ctx.onMemberStart?.(i, { done: finished, building, total });
     const memberCtx = { ...ctx, signal: memberSignal };
     const label = ctx.labels.member?.(i);
     const concept = await draftConcept(memberCtx, {
@@ -461,8 +467,9 @@ export async function generateEncounter(input) {
     await refineCreatureFeats(concept, memberCtx);
     await refineEquipment(concept, memberCtx);
     await refineLoot(concept, memberCtx);
-    finished++;
-    if (finished < composition.members.length) await ctx.onStep?.(`member${finished}`, {});
+    building = Math.max(0, building - 1);
+    finished += 1;
+    await ctx.onMemberDone?.(i, { done: finished, building, total });
     return { ...slot, concept };
   }, { onError: () => memberAbort.abort() });
 

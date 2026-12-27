@@ -134,7 +134,7 @@ export function carryOpenFolds(prior, next) {
  * @returns {{foldable: boolean, collapsed: boolean, hasResult: boolean}}
  */
 export function briefFoldContext(context = {}, { auto = null, override = null } = {}) {
-  const hasResult = Boolean(context.preview || context.encounterPreview || context.pcPreview
+  const hasResult = Boolean(context.preview || context.draftPreview || context.encounterPreview || context.pcPreview
     || context.reskinPreview || context.created || context.characterReview);
   const wanted = context.busy ? auto === true : hasResult;
   const foldable = !context.reskinMode && wanted;

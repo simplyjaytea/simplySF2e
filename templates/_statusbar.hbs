@@ -42,6 +42,7 @@
     <i class="fa-solid {{#if providerReady}}fa-circle-check{{else}}fa-triangle-exclamation{{/if}} spf-provider-state" role="img" aria-label="{{#if providerReady}}{{localize 'SIMPLYSF2E.Generator.ProviderReady'}}{{else}}{{apiKeyWarning}}{{/if}}" data-tooltip="{{#if providerReady}}{{localize 'SIMPLYSF2E.Generator.ProviderReady'}}{{else}}{{apiKeyWarning}}{{/if}}"></i>
   </span>
 </div>
+<p class="spf-provider-test-status" role="status" {{#unless providerTestStatus}}hidden{{/unless}}>{{providerTestStatus}}</p>
 {{! Compendium + Jev readiness. Healthy: one compact row whose details
     expand on click (open state kept per window, like Welcome's Advanced).
     Missing compendium content is a warning: both rows render expanded and

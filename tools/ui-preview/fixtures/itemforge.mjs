@@ -90,6 +90,19 @@ export default [
     context: itemforgeContext("wondrous", { ...PROVIDER_ATTENTION })
   },
   {
+    id: "itemforge-busy-create",
+    app: "itemforge",
+    optionalKeys: ["busyMessage", "preview.runed"],
+    context: itemforgeContext("wondrous", {
+      input: { prompt: "A band that hides thoughts" }, busy: true, canCancel: false, showEmptyState: false,
+      progress: progressAt([
+        ["build", localize("SIMPLYSF2E.Progress.CreateBuild")],
+        ["write", localize("SIMPLYSF2E.Progress.CreateItem")]
+      ], 0, { phase: "local", percent: 12, detail: localize("SIMPLYSF2E.Progress.CreateBuild") }),
+      preview: wondrous()
+    })
+  },
+  {
     id: "itemforge-busy",
     app: "itemforge",
     // ItemForgeApp._prepareContext() has no busyMessage; _progress.hbs reads it.

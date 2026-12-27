@@ -5,10 +5,14 @@ import { AI_TASK, taskMaxTokens } from "./ai-task-profiles.mjs";
 import {
   LOCAL_STEP_WEIGHT,
   PHASE_FILL,
+  activeElapsed,
   applyStep,
   classifyRequestAbort,
   createProgress,
+  encounterMemberPercent,
   formatElapsed,
+  markMemberActive,
+  markMemberDone,
   progressPercent,
   progressPhaseClass,
   progressView,
@@ -221,8 +225,11 @@ assert.equal(formatElapsed(Number.NaN), "");
 
 assert.equal(stepElapsed({ state: "done", elapsedMs: 800 }), "0.8s");
 assert.equal(stepElapsed({ state: "done", elapsedMs: null }), "");
-assert.equal(stepElapsed({ state: "active", elapsedMs: 800 }), "", "only done steps show a time");
+assert.equal(stepElapsed({ state: "active", elapsedMs: 800 }), "", "a finished-step helper does not time the active step");
 assert.equal(stepElapsed({ state: "pending" }), "");
+assert.equal(activeElapsed({ state: "active", startedAt: 1000 }, undefined, () => 5200), "4.2s");
+assert.equal(activeElapsed({ state: "done", startedAt: 1000 }, undefined, () => 5200), "");
+assert.equal(activeElapsed({ state: "active" }, undefined, () => 5200), "");
 
 // Context shape the apps hand _progress.hbs.
 assert.equal(progressView(null), null);
@@ -233,7 +240,7 @@ assert.deepEqual(
     ["concept", "done", "0.8s"],
     ["spells", "done", "3.2s"],
     ["equipment", "done", ""],
-    ["match", "active", ""]
+    ["match", "active", "0.0s"]
   ]
 );
 assert.equal(view.totalElapsed, "4.0s", "total sums the timed finished steps");
@@ -261,6 +268,7 @@ assert.equal(formatElapsed(4200, {}), "4.2s", "missing seconds falls back to the
 assert.equal(formatElapsed(4200, { seconds: 7 }), "4.2s", "non-string unit falls back to the default");
 assert.equal(stepElapsed({ state: "done", elapsedMs: 4200 }, { seconds: "sek" }), "4.2sek");
 assert.equal(stepElapsed({ state: "active", elapsedMs: 4200 }, { seconds: "sek" }), "");
+assert.equal(activeElapsed({ state: "active", startedAt: 0 }, { seconds: "sek" }, () => 4200), "4.2sek");
 
 // progressView passes units to each step's elapsed and to totalElapsed.
 const unitTimed = progressView(
@@ -277,5 +285,29 @@ const withUnits = progressView(finished, { seconds: "sek", minutes: "min" });
 assert.deepEqual(withUnits.steps.map((s) => s.elapsed), ["4.2sek", "1min 05sek"]);
 assert.equal(withUnits.totalElapsed, "1min 09sek", "total uses the units too");
 assert.equal(progressView(finished).totalElapsed, "1m 09s", "no units argument keeps defaults");
+
+// Parallel encounter members: a sibling finishing must not mark another done.
+{
+  let clockMs = 0;
+  const encounter = createProgress([
+    ["design", "Design"],
+    ["member0", "Member 1/2"],
+    ["member1", "Member 2/2"],
+    ["match", "Match"]
+  ], { now: () => clockMs });
+  applyStep(encounter.steps, "design");
+  clockMs = 800;
+  applyStep(encounter.steps, "member0");
+  markMemberActive(encounter.steps, "member1");
+  assert.equal(encounter.steps[1].state, "active");
+  assert.equal(encounter.steps[2].state, "active", "both members can be active at once");
+  clockMs = 2000;
+  markMemberDone(encounter.steps, "member1");
+  assert.equal(encounter.steps[2].state, "done");
+  assert.equal(encounter.steps[1].state, "active", "member 0 stays active until its own pipeline returns");
+  assert.equal(encounter.steps[2].elapsedMs, 1200);
+  const pct = encounterMemberPercent({ steps: encounter.steps, finished: 1, building: 1, floor: 0 });
+  assert.ok(pct >= 1 && pct <= 99);
+}
 
 console.log("progress.test.mjs: weighted monotonic progress assertions passed");

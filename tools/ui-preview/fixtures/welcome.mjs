@@ -38,6 +38,11 @@ function welcome(patch = {}) {
     modelChoice: false,
     connectDisabled: true,
     connecting: false,
+    connectSteps: [
+      { id: "models", label: "SIMPLYSF2E.Welcome.StepValidate", state: "pending" },
+      { id: "choose", label: "SIMPLYSF2E.Welcome.StepModel", state: "pending" },
+      { id: "test", label: "SIMPLYSF2E.Welcome.StepTest", state: "pending" }
+    ],
     connected: false,
     connectionProvider: "",
     errorMessage: "",
@@ -74,7 +79,28 @@ export default [
   {
     id: "welcome-connecting",
     app: "welcome",
-    context: welcome({ apiKey: "sk-or-v1-preview-only", connecting: true })
+    context: welcome({
+      apiKey: "sk-or-v1-preview-only",
+      connecting: true,
+      connectSteps: [
+        { id: "models", label: "SIMPLYSF2E.Welcome.StepValidate", state: "active" },
+        { id: "choose", label: "SIMPLYSF2E.Welcome.StepModel", state: "pending" },
+        { id: "test", label: "SIMPLYSF2E.Welcome.StepTest", state: "pending" }
+      ]
+    })
+  },
+  {
+    id: "welcome-connecting-test",
+    app: "welcome",
+    context: welcome({
+      apiKey: "sk-or-v1-preview-only",
+      connecting: true,
+      connectSteps: [
+        { id: "models", label: "SIMPLYSF2E.Welcome.StepValidate", state: "done" },
+        { id: "choose", label: "SIMPLYSF2E.Welcome.StepModel", state: "done" },
+        { id: "test", label: "SIMPLYSF2E.Welcome.StepTest", state: "active" }
+      ]
+    })
   },
   {
     id: "welcome-model-choice",

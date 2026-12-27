@@ -104,6 +104,20 @@ export default [
   { id: "treasure-empty", app: "treasure", context: treasureContext() },
   { id: "treasure-empty-attention", app: "treasure", context: treasureContext({ ...PROVIDER_ATTENTION, party: null }) },
   {
+    id: "treasure-busy-create",
+    app: "treasure",
+    optionalKeys: ["busyMessage"],
+    context: treasureContext({
+      input: { prompt: PROMPT }, busy: true, canCancel: false, showEmptyState: false,
+      progress: progressAt([
+        ["assemble", localize("SIMPLYSF2E.Progress.CreateAssemble")],
+        ["write", localize("SIMPLYSF2E.Progress.CreateHoard")],
+        ["check", localize("SIMPLYSF2E.Progress.CreateCheck")]
+      ], 1, { phase: "local", percent: 48, detail: localize("SIMPLYSF2E.Progress.CreateHoard") }),
+      preview: preview()
+    })
+  },
+  {
     id: "treasure-busy",
     app: "treasure",
     optionalKeys: ["busyMessage"],

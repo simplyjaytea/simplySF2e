@@ -131,6 +131,9 @@
       "PriceOutputInvalid": "Output price must be empty or a number of 0 or more.",
       "ModelHint": "Use Load models for IDs exposed by the saved provider, or enter an exact ID manually. LM Studio lists loaded models unless Just-In-Time loading is enabled.",
       "LoadModels": "Load models",
+      "LoadingModels": "Loading models…",
+      "SavingAndTesting": "Saving and testing…",
+      "Testing": "Testing the connection…",
       "ModelsLoaded": "Loaded {count} available model IDs. Choose one from the Model field.",
       "ModelsFailed": "Could not load models: {message}. Check the API Base URL and API key, then try again.",
       "ModelsFailedLocal": "Could not load models: {message}. Check that the server is running, that it allows {origin}, and that the browser may reach apps on this computer. Then try again.",
@@ -264,6 +267,14 @@
       "Disable": "Don't show for updates",
       "Earlier": "Earlier changes ({count})",
       "Note": {
+        "ProgressFeedback": {
+          "Title": "Clearer waits while work runs",
+          "B1": "The active progress step shows how long it has been running.",
+          "B2": "Welcome advances its three Connect checks as each one finishes.",
+          "B3": "Create shows a short step list for the write, with no Cancel.",
+          "B4": "An encounter run counts creatures done and still building.",
+          "B5": "A monster or NPC shows its name and blurb after the concept returns."
+        },
         "SetupFixes": {
           "Title": "Clearer setup and recovery",
           "B1": "Provider Setup groups Hosted and This computer. Custom stays a full row.",
@@ -1117,7 +1128,19 @@
       "CloseTitle": "Stop generation?",
       "CloseConfirm": "A generation is still running. Close this window and stop it? Tokens already used are not refunded.",
       "Apply": "Applying character",
-      "Reskin": "Writing new fiction"
+      "Reskin": "Writing new fiction",
+      "EncounterBuild": "{done} of {total} creatures done · {building} building",
+      "CreateArt": "Finding art",
+      "CreateActor": "Writing the actor",
+      "CreateActors": "Writing the actors",
+      "CreateCheck": "Checking the sheet",
+      "CreateFolder": "Creating the folder",
+      "CreateRelevel": "Re-leveling the copy",
+      "CreateBuild": "Building the item",
+      "CreateItem": "Writing the item",
+      "CreateMerchant": "Writing the merchant",
+      "CreateAssemble": "Assembling the hoard",
+      "CreateHoard": "Writing the hoard"
     },
     "Tokens": {
       "Heading": "Token usage",

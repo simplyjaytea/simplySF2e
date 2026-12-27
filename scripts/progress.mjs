@@ -161,22 +161,109 @@ export function stepElapsed(step, units = DEFAULT_ELAPSED_UNITS) {
 }
 
 /**
- * Template context for `_progress.hbs`: the progress object plus `elapsed`
- * per step (formatted, done steps only) and `totalElapsed` (the finished
- * steps' times summed, formatted; "" before the first step finishes).
- * The active step shows the `Progress.Running` label, not a time: nothing
- * re-renders the card on a timer. Returns null for no progress.
+ * The value an active step shows: how long it has been running, from
+ * `startedAt` to `now`. "" when the step is not active or has no start.
+ * This is elapsed time, never an ETA.
  */
-export function progressView(progress, units = DEFAULT_ELAPSED_UNITS) {
+export function activeElapsed(step, units = DEFAULT_ELAPSED_UNITS, now = Date.now) {
+  if (step?.state !== "active" || !Number.isFinite(step.startedAt)) return "";
+  const at = typeof now === "function" ? Number(now()) : Number(now);
+  if (!Number.isFinite(at)) return "";
+  return formatElapsed(Math.max(0, at - step.startedAt), units);
+}
+
+/**
+ * Template context for `_progress.hbs`: the progress object plus `elapsed`
+ * per step (a finished step's time, or the active step's live elapsed time)
+ * and `totalElapsed` (the finished steps' times summed, formatted; "" before
+ * the first step finishes). The active step's screen-reader state stays
+ * `Progress.Running`. `now` is the clock for the active time (tests and the
+ * harness pass a fake one). Returns null for no progress.
+ */
+export function progressView(progress, units = DEFAULT_ELAPSED_UNITS, { now } = {}) {
   if (!progress) return null;
   const steps = Array.isArray(progress.steps) ? progress.steps : [];
   const timed = steps.filter((step) => step.state === "done" && Number.isFinite(step.elapsedMs));
   const total = timed.reduce((sum, step) => sum + step.elapsedMs, 0);
+  const clock = typeof now === "function" ? now
+    : typeof steps.clock === "function" ? steps.clock
+      : Date.now;
   return {
     ...progress,
-    steps: steps.map((step) => ({ ...step, elapsed: stepElapsed(step, units) })),
-    totalElapsed: timed.length ? formatElapsed(total, units) : ""
+    steps: steps.map((step) => ({
+      ...step,
+      elapsed: step.state === "active" ? activeElapsed(step, units, clock) : stepElapsed(step, units)
+    })),
+    totalElapsed: timed.length ? formatElapsed(total, units) : "",
+    encounterStatus: progress.encounterStatus ?? null
   };
+}
+
+/**
+ * Mark one encounter member active without changing any other step.
+ * Several members run at once, so the sequential `applyStep` would mark a
+ * sibling done before that sibling's pipeline returned.
+ */
+export function markMemberActive(steps, key, { now } = {}) {
+  const list = Array.isArray(steps) ? steps : [];
+  const step = list.find((entry) => entry.key === key);
+  if (!step) return false;
+  const clock = typeof now === "function" ? now
+    : typeof list.clock === "function" ? list.clock
+      : Date.now;
+  if (step.state !== "active") {
+    step.state = "active";
+    step.startedAt = Number(clock());
+    step.elapsedMs = null;
+  }
+  return true;
+}
+
+/** Mark one encounter member done. Other members keep their own state. */
+export function markMemberDone(steps, key, { now } = {}) {
+  const list = Array.isArray(steps) ? steps : [];
+  const step = list.find((entry) => entry.key === key);
+  if (!step) return false;
+  const clock = typeof now === "function" ? now
+    : typeof list.clock === "function" ? list.clock
+      : Date.now;
+  const at = Number(clock());
+  if (step.state === "active" && Number.isFinite(step.startedAt) && Number.isFinite(at)) {
+    step.elapsedMs = Math.max(0, at - step.startedAt);
+  }
+  step.state = "done";
+  return true;
+}
+
+/**
+ * Encounter bar fill while members build in parallel. Design is done, each
+ * finished member contributes its full weight, and members still building
+ * contribute the start fill. Never rewinds `floor`. Caps at 99.
+ */
+export function encounterMemberPercent({ steps, finished = 0, building = 0, floor = 0 } = {}) {
+  const list = Array.isArray(steps) ? steps : [];
+  const floorClamped = Math.max(0, Math.min(100, Number(floor) || 0));
+  if (!list.length) return floorClamped;
+  const totalWeight = list.reduce((sum, step) => sum + (Number(step.weight) || 0), 0) || 1;
+  let doneWeight = 0;
+  let memberWeight = 0;
+  let memberCount = 0;
+  for (const step of list) {
+    if (/^member\d+$/.test(step.key)) {
+      memberWeight += Number(step.weight) || 0;
+      memberCount += 1;
+    } else if (step.state === "done") {
+      doneWeight += Number(step.weight) || 0;
+    }
+  }
+  const finishedCount = Math.max(0, Math.min(memberCount, Number(finished) || 0));
+  const buildingCount = Math.max(0, Number(building) || 0);
+  const memberFrac = memberCount
+    ? Math.min(0.92, (finishedCount + (buildingCount ? PHASE_FILL.start : 0)) / memberCount)
+    : 0;
+  const raw = ((doneWeight + memberFrac * memberWeight) / totalWeight) * 100;
+  const next = Math.round(Math.max(0, Math.min(99, raw)));
+  return Math.max(floorClamped, Math.max(1, next));
 }
 
 export function resetStreamPhase(progress) {
