@@ -45,17 +45,42 @@
   padding: 0;
 }
 
-/* Provider choices: three option tiles. The chosen one takes the cyan edge,
-   tint and lit lower edge with full text; the others stay full-contrast,
-   quiet. */
+/* Hosted and This computer match Welcome. Each group is three option tiles.
+   The chosen one takes the cyan edge, tint and lit lower edge with full text;
+   the others stay full-contrast, quiet. */
+.simplysf2e .spf-provider-groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spf-space-md);
+}
+
+.simplysf2e .spf-provider-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spf-space-sm);
+}
+
+.simplysf2e .spf-provider-group-label {
+  margin: 0;
+  color: var(--spf-text-muted);
+  font-family: var(--spf-font-display);
+  font-size: var(--spf-text-2xs);
+  font-weight: 500;
+  letter-spacing: var(--spf-label-tracking);
+  text-transform: uppercase;
+}
+
 .simplysf2e .spf-provider-presets {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--spf-space-sm);
 }
 
-/* Custom, the way to any other server, is a full row under the six named
-   presets, so no tile sits alone in the last row at either width. */
+/* Custom, the way to any other server, is a full row under the two groups. */
+.simplysf2e .spf-provider-presets-custom {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .simplysf2e .spf-provider-presets button[data-provider="custom"] {
   grid-column: 1 / -1;
 }
@@ -256,8 +281,13 @@
    Narrow windows (down to 360px)
    -------------------------------------------------------------------------- */
 @container spf-window (max-width: 520px) {
+  /* Three tiles in each group stay on one row, so a narrow window does not
+     leave one hosted or local tile alone. Custom stays the full row below. */
   .simplysf2e .spf-provider-presets {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .simplysf2e .spf-provider-presets-custom {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

@@ -183,6 +183,7 @@ const mocks = {
   getJevRequestConfig: () => jevStored,
   getProviderAuthWarningKey: () => null,
   getProviderRequestConfig: () => providerState,
+  isLikelyKeylessLocalEndpoint: (value) => /^https?:\/\/(localhost|127\.|\[::1\])/i.test(String(value ?? "")),
   normalizeApiBaseUrl: (value) => String(value ?? "").trim().replace(/\/+$/, ""),
   anotherRunInProgress: (self) => [...runningApps.values()].some((app) => app !== self && (app?._progress || app?._generationAbort)),
   refreshOtherConnectionViews: async (self) => { refreshCalls.push(self); },

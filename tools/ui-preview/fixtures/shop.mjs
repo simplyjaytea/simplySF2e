@@ -125,8 +125,8 @@ export default [
     id: "shop-no-stock",
     app: "shop",
     context: shopContext({
-      input: { prompt: PROMPT }, showEmptyState: false, canReportBug: true,
-      error: localize("SIMPLYSF2E.Shop.NoStock")
+      input: { prompt: PROMPT }, showEmptyState: false, canReportBug: false,
+      error: localize("SIMPLYSF2E.Shop.NoStock", { button: localize("SIMPLYSF2E.Shop.Generate") })
     })
   },
   {

@@ -27,13 +27,36 @@
       <input id="spf-connection-name" type="text" name="connectionName" value="{{connectionName}}" required spellcheck="false" autocomplete="off" placeholder="{{localize 'SIMPLYSF2E.ProviderSetup.ConnectionNamePlaceholder'}}">
     </div>
 
-    <div class="spf-provider-presets" role="group" aria-label="{{localize 'SIMPLYSF2E.ProviderSetup.ChooseProvider'}}">
-      {{#each providers}}
-        <button type="button" data-action="chooseProvider" data-provider="{{this.id}}" class="{{#if this.selected}}spf-provider-preset-active{{/if}}" aria-pressed="{{#if this.selected}}true{{else}}false{{/if}}">
-          <i aria-hidden="true" class="fa-solid {{this.icon}}"></i>
-          <span>{{this.label}}</span>
+    <div class="spf-provider-groups" role="group" aria-label="{{localize 'SIMPLYSF2E.ProviderSetup.ChooseProvider'}}">
+      <div class="spf-provider-group">
+        <p class="spf-provider-group-label" id="spf-provider-hosted">{{localize "SIMPLYSF2E.ProviderSetup.Hosted"}}</p>
+        <div class="spf-provider-presets" role="group" aria-labelledby="spf-provider-hosted">
+          {{#each hostedProviders}}
+            <button type="button" data-action="chooseProvider" data-provider="{{this.id}}" class="{{#if this.selected}}spf-provider-preset-active{{/if}}" aria-pressed="{{#if this.selected}}true{{else}}false{{/if}}">
+              <i aria-hidden="true" class="fa-solid {{this.icon}}"></i>
+              <span>{{this.label}}</span>
+            </button>
+          {{/each}}
+        </div>
+      </div>
+      <div class="spf-provider-group">
+        <p class="spf-provider-group-label" id="spf-provider-local">{{localize "SIMPLYSF2E.ProviderSetup.ThisComputer"}}</p>
+        <div class="spf-provider-presets" role="group" aria-labelledby="spf-provider-local">
+          {{#each localProviders}}
+            <button type="button" data-action="chooseProvider" data-provider="{{this.id}}" class="{{#if this.selected}}spf-provider-preset-active{{/if}}" aria-pressed="{{#if this.selected}}true{{else}}false{{/if}}">
+              <i aria-hidden="true" class="fa-solid {{this.icon}}"></i>
+              <span>{{this.label}}</span>
+            </button>
+          {{/each}}
+        </div>
+      </div>
+      {{! Custom stays a full row under the two groups (JT, 2026-12-27). }}
+      <div class="spf-provider-presets spf-provider-presets-custom">
+        <button type="button" data-action="chooseProvider" data-provider="{{customProvider.id}}" class="{{#if customProvider.selected}}spf-provider-preset-active{{/if}}" aria-pressed="{{#if customProvider.selected}}true{{else}}false{{/if}}">
+          <i aria-hidden="true" class="fa-solid {{customProvider.icon}}"></i>
+          <span>{{customProvider.label}}</span>
         </button>
-      {{/each}}
+      </div>
     </div>
     {{! Local checklist: the browser on this computer calls the model. provider-setup-app.mjs swaps the server steps on a preset click. }}
     <div class="spf-provider-local-hint" {{#unless showLocalHint}}hidden{{/unless}}>

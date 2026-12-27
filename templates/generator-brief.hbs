@@ -135,7 +135,7 @@
       <label for="spf-generator-prompt">{{localize "SIMPLYSF2E.Generator.Prompt"}}</label>
       <textarea id="spf-generator-prompt" name="prompt" rows="3" placeholder="{{promptPlaceholder}}"{{#if promptError}} aria-invalid="true" aria-describedby="spf-prompt-error"{{/if}}>{{input.prompt}}</textarea>
     {{/if}}
-    {{#if promptError}}<p id="spf-prompt-error" class="spf-field-error" role="alert">{{localize "SIMPLYSF2E.Errors.NoPrompt"}}</p>{{/if}}
+    {{#if promptError}}<p id="spf-prompt-error" class="spf-field-error" role="alert">{{#if characterMode}}{{localize "SIMPLYSF2E.Errors.NoPromptCharacter"}}{{else if reskinMode}}{{localize "SIMPLYSF2E.Errors.NoPromptReskin"}}{{else if npcMode}}{{localize "SIMPLYSF2E.Errors.NoPromptNpc"}}{{else}}{{localize "SIMPLYSF2E.Errors.NoPrompt"}}{{/if}}</p>{{/if}}
   </div>
   {{#unless reskinMode}}
   <div class="spf-level-primary">

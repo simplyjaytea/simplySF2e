@@ -355,7 +355,10 @@ export class ShopApp extends SpfApp {
           itemData
         });
       }
-      if (!rows.length) throw new Error(game.i18n.localize("SIMPLYSF2E.Shop.NoStock"));
+      if (!rows.length) {
+        const button = game.i18n.localize(this.#concept ? "SIMPLYSF2E.Shop.GenerateAnotherVersion" : "SIMPLYSF2E.Shop.Generate");
+        throw Object.assign(new Error(game.i18n.format("SIMPLYSF2E.Shop.NoStock", { button })), { recoverable: true });
+      }
       rows.sort((a, b) => a.type.localeCompare(b.type) || a.level - b.level || a.name.localeCompare(b.name));
       this.#concept = concept;
       this.#stock = rows;
@@ -368,7 +371,9 @@ export class ShopApp extends SpfApp {
       if (err?.cancelled) console.warn(`${MODULE_ID} | shop generation cancelled`);
       else console.error(`${MODULE_ID} | shop generation failed`, err);
       this.#error = String(err?.message ?? err ?? "");
-      this._recordFailure(err, "shop generation", this.#error);
+      // An empty stock is a recoverable miss, not a module failure: no bug report.
+      if (!err?.recoverable) this._recordFailure(err, "shop generation", this.#error);
+      else this._failure = null;
     } finally {
       this.#busy = false;
       this._finishRun();
