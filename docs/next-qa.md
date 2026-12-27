@@ -83,7 +83,7 @@ JT runs Foundry on a VPS and plays from a desktop browser, and asked whether the
 
 | Workflow | Checks to run in Foundry |
 | --- | --- |
-| Hosted Foundry, local Ollama, 12j.4 | The checklist wording; one browser prompt, then Save & test passes and a monster comes from the local model; blocked prompt or missing `OLLAMA_ORIGINS` gives the error that names the three checks. |
+| Hosted Foundry, local Ollama, 12j.4 | Step 2 says Copy takes the site only. One browser prompt, then Save & test passes and a monster comes from the local model. A blocked prompt or missing `OLLAMA_ORIGINS` gives the error that lists the server, the Foundry address, and the browser permission. |
 | Basalt preset, 12j.2 and 12j.5 | The tile grid at both widths, with Custom a full row; each local tile's own checklist step; Basalt from Load models to a generated monster; the Basalt tile still lit after reopening; the error without `--cors-origin`. |
 
 ## Cyberdeck look (2026-12-14, `t3/revamp-unslop-ui`)
@@ -103,8 +103,8 @@ Queued for the milestone PR that carries the UI revamp:
 
 | Workflow | Checks to run in Foundry |
 | --- | --- |
-| Local checklist, 35.1 and 12j.2 | Hosted tiles hide the checklist. Ollama, LM Studio, Basalt and Custom show four steps, the live Foundry address, and Copy. Welcome shows the same local group and steps. |
+| Local checklist, 35.1 and 12j.2 | Hosted tiles hide the checklist. Ollama, LM Studio, Basalt and Custom show four steps, the live Foundry address, and Copy. Step 2 says Copy takes the site only, with no page path. Welcome shows the same local group and steps. |
 | Welcome groups, 12t.6 and 12t.8 | Hosted and This computer are separate groups. LM Studio and Basalt are on the first screen. Advanced no longer lists LM Studio. |
 | Copy origin, 35.2 | Copy puts that address on the clipboard. A blocked clipboard names the address to copy by hand. |
 | Per-browser URL, 35.3 | GM A saves `http://localhost:11434/v1`. GM B, in another browser, still has their own URL and model. |
-| Local miss, 35.4 | Stop the local server and press Save & test. The error names the three checks and the Foundry address. |
+| Local miss, 35.4 | Stop the local server and press Save & test. The error lists the server, the Foundry address, and the browser permission, and does not claim which check failed. |
