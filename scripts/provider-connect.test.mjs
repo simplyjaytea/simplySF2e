@@ -53,12 +53,10 @@ assert.equal(snapshot.providerBank.connections[0].model, "old-model");
 const restored = {};
 await restoreProviderConnection(snapshot, async (key, value) => { restored[key] = value; }, async (key) => restored[key]);
 assert.deepEqual(restored, {
-  apiBaseUrl: "https://old.example/v1",
-  model: "old-model",
   apiKey: "old-key",
   apiKeyBaseUrl: "https://old.example/v1",
   providerBank: { activeId: "old", connections: [{ id: "old", model: "old-model" }] }
-});
+}, "restore writes the bank and key, not the world URL or model seed");
 assert.notEqual(restored.providerBank, snapshot.providerBank, "restore does not share mutable bank objects");
 await assert.rejects(
   restoreProviderConnection(snapshot, async () => {}, async () => ""),

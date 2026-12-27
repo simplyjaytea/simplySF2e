@@ -17,7 +17,7 @@ const values = new Map();
 // Called after each stored write, before set() resolves: lets a test start a
 // second call at an exact point, or fail one write.
 let onSet = null;
-const WORLD_KEYS = new Set([SETTINGS.apiBaseUrl, SETTINGS.model]);
+const WORLD_KEYS = new Set();
 
 globalThis.game = {
   i18n: { localize: (key) => key, format: (key) => key },
@@ -107,12 +107,11 @@ assert.equal(stored("B").apiKey, "key-b", "(a) B's own key survives an overlappi
 assert.equal(stored("A").apiKey, "key-a");
 assert.equal(getProviderRequestConfig().apiKey, "key-c");
 
-// (b) Another GM client switched the world endpoint/model (and this client's
-// onChange cleared the key binding). This client's bank still says X.
+// (b) Another GM client changed the legacy world endpoint/model. This browser's
+// bank still owns the live route, so X keeps its stored values.
 const otherBrowser = () => {
   values.set(SETTINGS.apiBaseUrl, "https://other.example/v1");
   values.set(SETTINGS.model, "other-model");
-  values.set(SETTINGS.apiKeyBaseUrl, "");
 };
 const bankXY = [
   conn("X", "https://x.example/v1", "model-x", "key-x"),
@@ -125,11 +124,12 @@ const xKept = (label) => assert.deepEqual(
 );
 seed(bankXY, "X");
 otherBrowser();
+assert.equal(getProviderRequestConfig().baseUrl, "https://x.example/v1", "(b) a world URL change does not move this browser's live route");
 assert.equal(await selectProviderConnection("Y"), true);
 xKept("(b) a switch after another client's world change keeps X's stored endpoint, model and binding");
-assert.equal(warnings.length, 1, "the skipped copy warns once");
-assert.ok(warnings[0].startsWith(`${MODULE_ID} |`), "the warning carries the module id prefix");
+assert.equal(warnings.length, 0, "the client route ignores the world URL, so the copy is not skipped");
 assert.equal(getProviderRequestConfig().apiKey, "key-y");
+assert.equal(getProviderRequestConfig().baseUrl, "https://y.example/v1");
 
 seed(bankXY, "X");
 otherBrowser();
@@ -188,15 +188,16 @@ assert.equal(stored("X").model, "model-2");
 assert.equal(stored("X").apiKey, "edited-key");
 assert.equal(getProviderRequestConfig().apiKey, "edited-key");
 
-// (d, raced) Another client changes the world endpoint during the save: the
-// profile keeps its stored values and the key is not bound to the other URL.
+// (d, raced) Another client changes the legacy world endpoint during the save.
+// This browser still stores the form URL, not the other client's world URL.
 seed(bankXY, "X");
 onSet = (key, _value, phase) => {
-  if (phase === "after" && key === SETTINGS.model) { onSet = null; otherBrowser(); }
+  if (phase === "after" && key === SETTINGS.providerBank) { onSet = null; otherBrowser(); }
 };
 await saveProviderConnection({ baseUrl: "https://edited.example/v1", model: "edited-model", enteredApiKey: "edited-key", notify: false });
-xKept("(d) a save raced by another client's world change does not store that endpoint");
-assert.equal(warnings.length, 1);
+assert.equal(stored("X").apiBaseUrl, "https://edited.example/v1", "(d) a save stores this browser's form URL");
+assert.equal(getProviderRequestConfig().baseUrl, "https://edited.example/v1");
+assert.equal(values.get(SETTINGS.apiBaseUrl), "https://other.example/v1", "the world seed can change without moving the live route");
 
 // A save queued behind a switch runs after it, against the switched-to profile.
 seed(bankXY, "X");
@@ -232,8 +233,8 @@ for (const [prices, field] of [
   );
 }
 assert.deepEqual(values.get(SETTINGS.providerBank), before, "a rejected price writes no bank change");
-assert.equal(values.get(SETTINGS.apiBaseUrl), "https://x.example/v1", "a rejected price leaves the live endpoint");
-assert.equal(values.get(SETTINGS.model), "model-x");
+assert.equal(getProviderRequestConfig().baseUrl, "https://x.example/v1", "a rejected price leaves the live endpoint");
+assert.equal(getProviderRequestConfig().model, "model-x");
 assert.equal(values.get(SETTINGS.apiKey), "key-x");
 
 // Endpoint changed and prices not edited: the old provider's prices are cleared, not re-applied.

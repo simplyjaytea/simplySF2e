@@ -300,5 +300,10 @@ Provider Setup fold `details[data-section='cost-profiles']`, from `ProviderSetup
 | `costProfilesOpen` | boolean | Fold open. Also forced open while `costProfileError` is set. | `false` |
 | `costProfileError` | string or null | Budget or width validation message. | `null` |
 | `localCostProfile` | boolean | Show the local-server width note. | `true` for Ollama and LM Studio fixtures |
+| `showLocalHint` | boolean | Show the local checklist. | `true` for Ollama, LM Studio, Basalt and Custom |
+| `localFoundryOrigin` | string | This page's origin, shown for Copy. | `http://localhost:30000` in the harness |
+| `localStartStep` | string | Step 1, already localized for the chosen server. | Basalt: start and keep 127.0.0.1 |
+| `localServerStep` | string | Step 2 CORS sentence for the chosen server. | Basalt: `--cors-origin` |
+| `localContextStep` | string | Step 4 context-window sentence. | Ollama names the 4,096 default |
 
 Behaviour: the status select calls `setActiveCostProfile` and is refused while a run is in progress. Saving Provider Setup writes all three rows in the same queued step as the connection; the Model field is the active profile's model. An encounter of more than four creatures confirms before the run, with the estimate from `encounterTokenEstimate`.

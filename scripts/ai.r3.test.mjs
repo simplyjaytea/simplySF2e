@@ -273,7 +273,7 @@ const hasCap = (body) => "max_tokens" in body || "max_completion_tokens" in body
     beginRunBudget(ac.signal, { tokenBudget: 1e9, deadlineMs: 0 });
     globalThis.fetch = async () => { throw new TypeError("Failed to fetch"); };
     const { error } = await settle(chooseSpellFocus({ concept, tradition: "arcane", signal: ac.signal }));
-    assert.match(error.message, /NetworkError/);
+    assert.match(error.message, /LocalNetworkError/);
     assert.equal(getRunBudget(ac.signal).tokensSpent, 0, "connect failure charges nothing");
     assert.equal(error.usage?.total ?? 0, 0);
   }
@@ -335,7 +335,7 @@ const hasCap = (body) => "max_tokens" in body || "max_completion_tokens" in body
   };
   const { error } = await settle(chooseSpellFocus({ concept, tradition: "arcane", signal: ac.signal }));
   assert.ok(error instanceof AIRequestError, "a mid-stream TypeError is wrapped");
-  assert.match(error.message, /^SIMPLYSF2E\.Errors\.NetworkError:/, "same key as a connect-time failure");
+  assert.match(error.message, /^SIMPLYSF2E\.Errors\.LocalNetworkError:/, "same key as a connect-time failure");
   assert.match(error.message, /network error/);
   assert.equal(error.retryable, false, "a POST that may have been billed is not retried");
   assert.equal(posts, 1);

@@ -233,6 +233,8 @@ export function registerSettings(SourcesConfigApp, ProviderSetupApp, WelcomeApp,
   game.settings.register(MODULE_ID, SETTINGS.apiBaseUrl, {
     name: "SIMPLYSF2E.Settings.ApiBaseUrl.Name",
     hint: "SIMPLYSF2E.Settings.ApiBaseUrl.Hint",
+    // Legacy world seed only. The live route is the client connection bank, so
+    // one GM's localhost URL cannot rewrite another GM's connection.
     scope: "world",
     // ProviderSetupApp owns this value alongside the key and model. Keeping
     // it registered but hidden preserves saved worlds and script access
@@ -301,6 +303,8 @@ export function registerSettings(SourcesConfigApp, ProviderSetupApp, WelcomeApp,
   game.settings.register(MODULE_ID, SETTINGS.model, {
     name: "SIMPLYSF2E.Settings.Model.Name",
     hint: "SIMPLYSF2E.Settings.Model.Hint",
+    // Legacy world seed, same as apiBaseUrl. The live model is the active
+    // client connection, so a local model id stays on the GM who chose it.
     scope: "world",
     // See apiBaseUrl above: provider identity is configured together in the
     // guided provider dialog, not piecemeal in ordinary module settings.
@@ -386,7 +390,28 @@ export function registerSettings(SourcesConfigApp, ProviderSetupApp, WelcomeApp,
 }
 
 export function getSetting(key) {
+  // Once this browser has a connection bank, the active profile owns the URL
+  // and model. The world settings remain only as the seed for a browser that
+  // has not built its bank yet.
+  if (key === SETTINGS.apiBaseUrl || key === SETTINGS.model) {
+    const fromBank = clientProviderRoute(key);
+    if (fromBank != null) return fromBank;
+  }
   return game.settings.get(MODULE_ID, key);
+}
+
+/** Active client connection URL or model, or null when this browser has no bank yet. */
+function clientProviderRoute(key) {
+  let raw;
+  try { raw = game.settings.get(MODULE_ID, SETTINGS.providerBank); }
+  catch { return null; }
+  const connections = Array.isArray(raw?.connections) ? raw.connections : [];
+  if (!connections.length) return null;
+  const activeId = String(raw?.activeId ?? "").trim();
+  const active = connections.find((connection) => connection?.id === activeId) ?? connections[0];
+  if (!active || typeof active !== "object") return null;
+  if (key === SETTINGS.apiBaseUrl) return normalizeApiBaseUrl(active.apiBaseUrl);
+  return String(active.model ?? "").trim();
 }
 
 /**
@@ -804,8 +829,8 @@ function applyActiveProfileModel(connection) {
 async function applyConnectionToSettings(connection) {
   return withProviderConnectionGuard(async () => {
     const profile = applyActiveProfileModel(connection);
-    await game.settings.set(MODULE_ID, SETTINGS.apiBaseUrl, connection.apiBaseUrl);
-    await game.settings.set(MODULE_ID, SETTINGS.model, profile?.model ?? connection.model);
+    // URL and model stay on the client bank. Writing the world settings would
+    // push this browser's localhost onto every other GM.
     await game.settings.set(MODULE_ID, SETTINGS.apiKey, connection.apiKey);
     await game.settings.set(MODULE_ID, SETTINGS.apiKeyBaseUrl, connection.apiKeyBaseUrl);
     if (profile && Number.isFinite(profile.tokenBudget)) {
@@ -971,7 +996,19 @@ export async function upsertActiveProviderConnectionUnlocked(patch = {}, applied
   const bank = await ensureProviderBankUnlocked();
   const active = bank.connections.find((connection) => connection.id === bank.activeId);
   if (!active) return null;
-  copyLiveSettingsOnto(active, applied ?? active);
+  if (applied) {
+    // A deliberate save writes the form's URL and model onto this browser's
+    // profile. Live keys still come from the client key settings.
+    active.apiBaseUrl = normalizeApiBaseUrl(applied.apiBaseUrl);
+    active.model = String(applied.model ?? "").trim();
+    const live = snapshotLiveProviderSettings();
+    active.apiKey = live.apiKey;
+    active.apiKeyBaseUrl = live.apiKeyBaseUrl;
+    const profiles = active.costProfiles;
+    if (profiles?.active && profiles[profiles.active]) profiles[profiles.active].model = active.model;
+  } else {
+    copyLiveSettingsOnto(active, active);
+  }
   if (patch.name !== undefined) {
     const name = String(patch.name ?? "").trim();
     if (name) active.name = name;
@@ -1011,7 +1048,8 @@ async function selectProviderConnectionUnlocked(id) {
  */
 export function createProviderConnection({ name, apiBaseUrl, model } = {}) {
   return runProviderBankExclusive(async () => {
-    // Fail closed before any write: the URL is stored world-scoped.
+    // Fail closed before any write: a credential in the URL would be stored
+    // on this browser's connection and shown in Provider Setup.
     assertApiBaseUrlHasNoCredential(apiBaseUrl);
     const bank = await ensureProviderBankUnlocked();
     const leaving = bank.connections.find((connection) => connection.id === bank.activeId);
@@ -1199,6 +1237,8 @@ async function clearApiKeyBindingForChangedKey() {
 
 async function clearApiKeyBindingForChangedBaseUrl(value) {
   if (isApplyingProviderConnection()) return;
+  // Once this browser has a bank, the world seed is not the live route.
+  if (clientProviderRoute(SETTINGS.apiBaseUrl) != null) return;
   const nextBaseUrl = normalizeApiBaseUrl(value);
   const boundBaseUrl = normalizeApiBaseUrl(getSetting(SETTINGS.apiKeyBaseUrl));
   if (boundBaseUrl && boundBaseUrl !== nextBaseUrl) {

@@ -63,11 +63,34 @@ const LOCAL_SERVER_STEPS = Object.freeze({
 });
 const LOCAL_PRESET_IDS = new Set(Object.keys(LOCAL_SERVER_STEPS));
 
-/** The local-server hint for one preset: the shared advice around that server's own step. */
-function localServerHintText(presetId) {
-  const origin = globalThis.location?.origin ?? "Foundry";
-  const server = game.i18n.format(LOCAL_SERVER_STEPS[presetId] ?? LOCAL_SERVER_STEPS.custom, { origin });
-  return game.i18n.format("SIMPLYSF2E.ProviderSetup.LocalServerHint", { server });
+const LOCAL_START_STEPS = Object.freeze({
+  ollama: "SIMPLYSF2E.ProviderSetup.LocalStartOllama",
+  lmstudio: "SIMPLYSF2E.ProviderSetup.LocalStartLmStudio",
+  basalt: "SIMPLYSF2E.ProviderSetup.LocalStartBasalt",
+  custom: "SIMPLYSF2E.ProviderSetup.LocalStartCustom"
+});
+const LOCAL_CONTEXT_STEPS = Object.freeze({
+  ollama: "SIMPLYSF2E.ProviderSetup.LocalContextOllama",
+  lmstudio: "SIMPLYSF2E.ProviderSetup.LocalContextLmStudio",
+  basalt: "SIMPLYSF2E.ProviderSetup.LocalContextBasalt",
+  custom: "SIMPLYSF2E.ProviderSetup.LocalContextCustom"
+});
+
+/** Foundry origin the local server must allow. */
+export function localFoundryOrigin() {
+  return globalThis.location?.origin ?? "Foundry";
+}
+
+/** Checklist lines for one local preset. */
+export function localSetupContext(presetId) {
+  const origin = localFoundryOrigin();
+  const id = LOCAL_PRESET_IDS.has(presetId) ? presetId : "custom";
+  return {
+    localFoundryOrigin: origin,
+    localStartStep: game.i18n.localize(LOCAL_START_STEPS[id]),
+    localServerStep: game.i18n.format(LOCAL_SERVER_STEPS[id], { origin }),
+    localContextStep: game.i18n.localize(LOCAL_CONTEXT_STEPS[id])
+  };
 }
 
 /**
@@ -226,6 +249,7 @@ export class ProviderSetupApp extends HandlebarsApplicationMixin(ApplicationV2) 
     },
     actions: {
       chooseProvider: ProviderSetupApp.#onChooseProvider,
+      copyFoundryOrigin: ProviderSetupApp.#onCopyFoundryOrigin,
       loadModels: ProviderSetupApp.#onLoadModels,
       saveAndTest: ProviderSetupApp.#onSaveAndTest,
       saveJevKey: ProviderSetupApp.#onSaveJevKey,
@@ -288,7 +312,7 @@ export class ProviderSetupApp extends HandlebarsApplicationMixin(ApplicationV2) 
       pricesSummary,
       jevOpen: jev.jevOnTypeSafe || jev.hasJevKey || this.#jevOpen,
       showLocalHint: LOCAL_PRESET_IDS.has(selected),
-      localServerHint: localServerHintText(selected)
+      ...localSetupContext(selected)
     };
   }
 
@@ -685,6 +709,16 @@ export class ProviderSetupApp extends HandlebarsApplicationMixin(ApplicationV2) 
     await refreshOtherConnectionViews(this);
   }
 
+  static async #onCopyFoundryOrigin() {
+    const origin = localFoundryOrigin();
+    try {
+      await navigator.clipboard.writeText(origin);
+      ui.notifications.info("SIMPLYSF2E.ProviderSetup.OriginCopied", { localize: true });
+    } catch {
+      ui.notifications.warn(game.i18n.format("SIMPLYSF2E.ProviderSetup.OriginCopyFailed", { origin }));
+    }
+  }
+
   static async #onChooseProvider(_event, target) {
     if (this.#busy) return;
     const preset = PROVIDER_PRESETS.find((entry) => entry.id === target.dataset.provider);
@@ -692,9 +726,17 @@ export class ProviderSetupApp extends HandlebarsApplicationMixin(ApplicationV2) 
     this.#selectedPreset = preset.id;
     const localHint = this.element.querySelector(".spf-provider-local-hint");
     if (localHint) localHint.hidden = !LOCAL_PRESET_IDS.has(preset.id);
-    // The hint names the chosen server's own step, so it changes with the tile.
-    const localHintText = this.element.querySelector(".spf-provider-local-hint-text");
-    if (localHintText && LOCAL_PRESET_IDS.has(preset.id)) localHintText.textContent = localServerHintText(preset.id);
+    if (LOCAL_PRESET_IDS.has(preset.id)) {
+      const local = localSetupContext(preset.id);
+      const start = this.element.querySelector(".spf-provider-local-start");
+      const step = this.element.querySelector(".spf-provider-local-hint-text");
+      const context = this.element.querySelector(".spf-provider-local-context");
+      const origin = this.element.querySelector(".spf-provider-local-origin");
+      if (start) start.textContent = local.localStartStep;
+      if (step) step.textContent = local.localServerStep;
+      if (context) context.textContent = local.localContextStep;
+      if (origin) origin.textContent = local.localFoundryOrigin;
+    }
     for (const button of this.element.querySelectorAll("[data-action='chooseProvider']")) {
       const active = button === target;
       button.classList.toggle("spf-provider-preset-active", active);

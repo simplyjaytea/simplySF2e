@@ -1,5 +1,6 @@
-// API Base URL credential refusal: the URL is a world setting every player can
-// read, so user:pass@ and key-like query parameters are refused on every write path.
+// API Base URL credential refusal: the URL is shown in Provider Setup and
+// stored on this browser's connection, so user:pass@ and key-like query
+// parameters are refused on every write path.
 // Run: node scripts/provider-connect.url-secrets.test.mjs
 import assert from "node:assert/strict";
 import {
@@ -76,7 +77,7 @@ for (const [url, expectKey, mustHave] of [
 
 // Non-secret gateway parameters still save and stay after the appended path.
 await saveProviderConnection({ baseUrl: "https://gw.example/v1?api-version=2024-06-01", model: "m", notify: false });
-assert.equal(values.get(SETTINGS.apiBaseUrl), "https://gw.example/v1?api-version=2024-06-01");
+assert.equal(getProviderRequestConfig().baseUrl, "https://gw.example/v1?api-version=2024-06-01");
 assert.equal(chatCompletionsUrl("https://gw.example/v1?api-version=2024-06-01"),
   "https://gw.example/v1/chat/completions?api-version=2024-06-01");
 

@@ -50,6 +50,14 @@ const setAuth = ({ baseUrl, apiKey = "", apiKeyBaseUrl = "" }) => {
   values.set(SETTINGS.apiKey, apiKey);
   values.set(SETTINGS.apiKeyBaseUrl, apiKeyBaseUrl);
   values.set(SETTINGS.model, "test-model");
+  const bank = values.get(SETTINGS.providerBank);
+  if (Array.isArray(bank?.connections) && bank.connections.length) {
+    const active = bank.connections.find((connection) => connection.id === bank.activeId) ?? bank.connections[0];
+    active.apiBaseUrl = baseUrl;
+    active.model = "test-model";
+    active.apiKey = apiKey;
+    active.apiKeyBaseUrl = apiKeyBaseUrl;
+  }
 };
 
 assert.equal(
@@ -162,7 +170,13 @@ assert.equal(values.get(SETTINGS.apiKeyBaseUrl), "", "a stale confirmation must 
 
 afterNextSet = async (key) => {
   if (key === SETTINGS.apiKeyBaseUrl) {
-    values.set(SETTINGS.apiBaseUrl, "https://changed-during-save.example/v1");
+    const bank = values.get(SETTINGS.providerBank);
+    if (Array.isArray(bank?.connections) && bank.connections.length) {
+      const active = bank.connections.find((connection) => connection.id === bank.activeId) ?? bank.connections[0];
+      active.apiBaseUrl = "https://changed-during-save.example/v1";
+    } else {
+      values.set(SETTINGS.apiBaseUrl, "https://changed-during-save.example/v1");
+    }
   }
 };
 assert.equal(
@@ -226,15 +240,13 @@ assert.equal(
 {
   const { readFileSync } = await import("node:fs");
   const lang = JSON.parse(readFileSync(new URL("../lang/en.json", import.meta.url), "utf8")).SIMPLYSF2E;
-  const hint = lang.ProviderSetup.LocalServerHint;
-  assert.doesNotMatch(hint, /cannot call an HTTP provider/, "the hint must not say an HTTPS page can never call a local http server");
-  assert.match(hint, /even when Foundry is hosted elsewhere/, "the hint says the server can run on the GM's computer");
-  assert.match(hint, /plain http works only for localhost, and not in Safari/, "the hint keeps the mixed-content rule exact");
-  // The middle of the hint is the chosen server's own step (provider-setup-app.mjs, LOCAL_SERVER_STEPS).
-  assert.match(hint, /\{server\}/, "the hint has a slot for the chosen server's step");
-  assert.match(lang.ProviderSetup.LocalServerOllama, /\{origin\} to OLLAMA_ORIGINS/, "Ollama's step names this Foundry address for OLLAMA_ORIGINS");
-  assert.match(lang.ProviderSetup.LocalServerBasalt, /--cors-origin \{origin\}/, "Basalt's step names this Foundry address for --cors-origin");
-  assert.match(lang.ProviderSetup.LocalServerCustom, /\{origin\}/, "the general step names this Foundry address");
+  const lead = lang.ProviderSetup.LocalLead;
+  assert.match(lead, /Foundry can stay on a server/, "the checklist says the model can run here while Foundry is hosted elsewhere");
+  assert.match(lang.ProviderSetup.LocalBrowserPrompt, /plain http works only for localhost, and not in Safari/, "the checklist keeps the mixed-content rule exact");
+  assert.match(lang.ProviderSetup.LocalServerOllama, /OLLAMA_ORIGINS/, "Ollama's step names OLLAMA_ORIGINS");
+  assert.match(lang.ProviderSetup.LocalServerBasalt, /--cors-origin/, "Basalt's step names --cors-origin");
+  assert.match(lang.ProviderSetup.LocalAllowOrigin, /Foundry address/, "the allow step names this Foundry address");
+  assert.match(lang.Errors.LocalNetworkError, /\{origin\}/, "a local failure names the Foundry address the server must allow");
   assert.match(lang.Errors.NetworkError, /local network prompt/, "a failed call points at the browser's local network permission");
 }
 // (Keyless-local addresses only: an internet http URL is caught earlier by the
@@ -256,6 +268,13 @@ assert.equal(
 );
 
 values.set(SETTINGS.model, "");
+{
+  const bank = values.get(SETTINGS.providerBank);
+  if (Array.isArray(bank?.connections) && bank.connections.length) {
+    const active = bank.connections.find((connection) => connection.id === bank.activeId) ?? bank.connections[0];
+    active.model = "";
+  }
+}
 assert.equal(
   getProviderAuthWarningKey(),
   "SIMPLYSF2E.Errors.NoModel",

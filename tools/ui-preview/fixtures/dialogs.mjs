@@ -18,17 +18,36 @@ const PROVIDER_PRESETS = [
 // Presets on the GM's own computer: keyless, so they build one at a time.
 const LOCAL_PRESETS = ["ollama", "lmstudio", "basalt"];
 
-// As LOCAL_SERVER_STEPS and localServerHintText() in provider-setup-app.mjs:
-// the hint shows for these presets and names the chosen server's own step.
+// As localSetupContext() in provider-setup-app.mjs: the checklist shows for
+// these presets and names the chosen server's own start, CORS and context steps.
 const LOCAL_SERVER_STEPS = {
   ollama: "SIMPLYSF2E.ProviderSetup.LocalServerOllama",
   lmstudio: "SIMPLYSF2E.ProviderSetup.LocalServerLmStudio",
   basalt: "SIMPLYSF2E.ProviderSetup.LocalServerBasalt",
   custom: "SIMPLYSF2E.ProviderSetup.LocalServerCustom"
 };
-const localServerHint = (selected) => localize("SIMPLYSF2E.ProviderSetup.LocalServerHint", {
-  server: localize(LOCAL_SERVER_STEPS[selected] ?? LOCAL_SERVER_STEPS.custom, { origin: "http://localhost:30000" })
-});
+const LOCAL_START_STEPS = {
+  ollama: "SIMPLYSF2E.ProviderSetup.LocalStartOllama",
+  lmstudio: "SIMPLYSF2E.ProviderSetup.LocalStartLmStudio",
+  basalt: "SIMPLYSF2E.ProviderSetup.LocalStartBasalt",
+  custom: "SIMPLYSF2E.ProviderSetup.LocalStartCustom"
+};
+const LOCAL_CONTEXT_STEPS = {
+  ollama: "SIMPLYSF2E.ProviderSetup.LocalContextOllama",
+  lmstudio: "SIMPLYSF2E.ProviderSetup.LocalContextLmStudio",
+  basalt: "SIMPLYSF2E.ProviderSetup.LocalContextBasalt",
+  custom: "SIMPLYSF2E.ProviderSetup.LocalContextCustom"
+};
+const LOCAL_ORIGIN = "http://localhost:30000";
+const localSetup = (selected) => {
+  const id = selected in LOCAL_SERVER_STEPS ? selected : "custom";
+  return {
+    localFoundryOrigin: LOCAL_ORIGIN,
+    localStartStep: localize(LOCAL_START_STEPS[id]),
+    localServerStep: localize(LOCAL_SERVER_STEPS[id], { origin: LOCAL_ORIGIN }),
+    localContextStep: localize(LOCAL_CONTEXT_STEPS[id])
+  };
+};
 
 const CATEGORY_LABELS = {
   abilities: "SIMPLYSF2E.Sources.Abilities",
@@ -94,7 +113,7 @@ function providerSetup(selected, patch = {}) {
       };
     }),
     showLocalHint: selected in LOCAL_SERVER_STEPS,
-    localServerHint: localServerHint(selected),
+    ...localSetup(selected),
     ...patch
   };
 }

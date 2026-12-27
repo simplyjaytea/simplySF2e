@@ -35,8 +35,26 @@
         </button>
       {{/each}}
     </div>
-    {{! The local-server hint names the chosen server's own CORS step; provider-setup-app.mjs (#onChooseProvider) swaps the text on a preset click. }}
-    <p class="spf-hint spf-provider-local-hint" {{#unless showLocalHint}}hidden{{/unless}}><i aria-hidden="true" class="fa-solid fa-server"></i> <span class="spf-provider-local-hint-text">{{localServerHint}}</span></p>
+    {{! Local checklist: the browser on this computer calls the model. provider-setup-app.mjs swaps the server steps on a preset click. }}
+    <div class="spf-provider-local-hint" {{#unless showLocalHint}}hidden{{/unless}}>
+      <p class="spf-local-lead"><i aria-hidden="true" class="fa-solid fa-server"></i> {{localize "SIMPLYSF2E.ProviderSetup.LocalLead"}}</p>
+      <ol class="spf-local-steps">
+        <li><span class="spf-local-n">1</span><span class="spf-provider-local-start">{{localStartStep}}</span></li>
+        <li>
+          <span class="spf-local-n">2</span>
+          <span>
+            {{localize "SIMPLYSF2E.ProviderSetup.LocalAllowOrigin"}}
+            <span class="spf-origin-row">
+              <code class="spf-provider-local-origin">{{localFoundryOrigin}}</code>
+              <button type="button" data-action="copyFoundryOrigin"><i aria-hidden="true" class="fa-solid fa-copy"></i> {{localize "SIMPLYSF2E.ProviderSetup.CopyOrigin"}}</button>
+            </span>
+            <span class="spf-provider-local-hint-text">{{localServerStep}}</span>
+          </span>
+        </li>
+        <li><span class="spf-local-n">3</span><span>{{localize "SIMPLYSF2E.ProviderSetup.LocalBrowserPrompt"}}</span></li>
+        <li><span class="spf-local-n">4</span><span class="spf-provider-local-context">{{localContextStep}}</span></li>
+      </ol>
+    </div>
 
     <div class="form-group stacked">
       <label for="spf-provider-base-url">{{localize "SIMPLYSF2E.Settings.ApiBaseUrl.Name"}}</label>

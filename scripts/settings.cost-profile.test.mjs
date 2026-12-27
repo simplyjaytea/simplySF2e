@@ -55,6 +55,6 @@ const local = await createProviderConnection({
 });
 assert.equal(local.costProfiles.standard.concurrency, 1, "a local connection stores width 1");
 assert.equal(local.costProfiles.quality.concurrency, 1);
-assert.equal(values.get(SETTINGS.model), "llama");
+assert.equal(getProviderRequestConfig().model, "llama");
 
 console.log("settings.cost-profile.test.mjs: ok");

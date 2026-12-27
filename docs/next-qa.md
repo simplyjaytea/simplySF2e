@@ -98,3 +98,12 @@ Queued for the milestone PR that carries the UI revamp:
 | Tiles, progress card, result card, 34.5–34.7 | Lit cyan lower edge on every selected tile, a dim one under the pointer, and a white flare where the mode marker lands; magenta bar with a white-hot tip that glows only once the model writes; stat strip and spaced-capital labels. |
 | Motion and caution tape, 34.8–34.10, 34.12 and 34.16 | Arrival sweep down the card, the name powering on, the numbers coming in left to right, one band of light across the main button, created sweep, shake with one red flash, and the pulsing caution tape; each over within about a second, none in the way of a click; reduced motion turns it all off. |
 | Two panes, narrow, selection and focus, 34.11 and 34.15 | 900 px and up: two panes with pinned bars; about 460 px: 3 + 3 stats, cut corners intact, no sideways scroll; magenta selection; focus never hidden. |
+
+## Local setup and per-browser connections (2026-12-27)
+
+| Workflow | Checks to run in Foundry |
+| --- | --- |
+| Local checklist, 35.1 and 12j.2 | Hosted tiles hide the checklist. Ollama, LM Studio, Basalt and Custom show four steps, the live Foundry address, and Copy. |
+| Copy origin, 35.2 | Copy puts that address on the clipboard. A blocked clipboard names the address to copy by hand. |
+| Per-browser URL, 35.3 | GM A saves `http://localhost:11434/v1`. GM B, in another browser, still has their own URL and model. |
+| Local miss, 35.4 | Stop the local server and press Save & test. The error names the three checks and the Foundry address. |
